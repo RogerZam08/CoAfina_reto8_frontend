@@ -1,0 +1,771 @@
+@import "tailwindcss";
+
+/*
+ * AMATOHTLI v4 — "Caliza y Obsidiana" Design System
+ *
+ * Palette rule (Polpharma Biologics):
+ *   - 2 base colours: Caliza limestone paper (#F7F6F2) + Obsidiana volcanic ink (#141413)
+ *   - 1 accent reserved for one role: Grana cochinilla (#B52F21) exclusively for
+ *     the active journey action ("Ver el viaje"), live route trace, and passport seal.
+ *
+ * Motion curves defined ONCE (197 + Polpharma):
+ *   --ease-magic:    cubic-bezier(.33, 0, 0, 1)         (default)
+ *   --ease-osmo:     cubic-bezier(0.625, 0.05, 0, 1)    (0.6s micro-interactions)
+ *   --ease-parallax: cubic-bezier(0.7, 0.05, 0.13, 1)   (1.2s sheet page transitions)
+ */
+@theme {
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Core Caliza y Obsidiana tokens */
+  --color-canvas: #f7f6f2;
+  --color-canvas-elevated: #ffffff;
+  --color-surface: #eeece5;
+  --color-surface-strong: #e3dfd4;
+  --color-ink: #141413;
+  --color-ink-secondary: #3f3d39;
+  --color-muted: #59564f;
+  --color-border: #dbd7cc;
+  --color-border-strong: #bdb8aa;
+
+  /* Neutral primary interactive tone (Obsidiana) — keeps artwork as the colour hero */
+  --color-primary: #141413;
+  --color-primary-hover: #2d2c28;
+  --color-primary-soft: #eae7df;
+
+  /* Single reserved accent (Polpharma rule): ONLY journey CTA, active arc trace, passport stamp */
+  --color-accent: #b52f21;
+  --color-accent-hover: #962418;
+  --color-accent-soft: #f7e4e1;
+  --color-accent-on-dark: #f07465;
+
+  /* Semantic archival metadata tones (all >= 4.5:1 on canvas) */
+  --color-ochre: #8c5a00;
+  --color-ochre-text: #744900;
+  --color-terracotta: #8f3b26;
+  --color-terracotta-soft: #f4e8e3;
+
+  /* Home Colour Chapters (La boite — AA-verified) */
+  --chapter-obsidian-bg: #141413;
+  --chapter-obsidian-ink: #f7f6f2;
+  --chapter-obsidian-muted: #b8b5ad;
+  --chapter-indigo-bg: #171c24;
+  --chapter-indigo-ink: #f4f3ee;
+  --chapter-indigo-muted: #b5bcc8;
+  --chapter-caliza-bg: #f7f6f2;
+  --chapter-caliza-ink: #141413;
+  --chapter-caliza-muted: #59564f;
+  --chapter-clay-bg: #ede5db;
+  --chapter-clay-ink: #141413;
+  --chapter-clay-muted: #524b42;
+
+  /* Single-source motion curves */
+  --ease-magic: cubic-bezier(0.33, 0, 0, 1);
+  --ease-osmo: cubic-bezier(0.625, 0.05, 0, 1);
+  --ease-parallax: cubic-bezier(0.7, 0.05, 0.13, 1);
+
+  /* Type scale */
+  --text-hero: clamp(3rem, 8.2vw, 6.75rem);
+  --text-chapter: clamp(2.1rem, 4.6vw, 4rem);
+  --text-section: clamp(1.6rem, 2.8vw, 2.5rem);
+  --text-card: clamp(1.05rem, 1.35vw, 1.25rem);
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.05), 0 6px 20px rgba(20, 20, 19, 0.04);
+  --shadow-card-hover: 0 14px 36px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.06);
+  --shadow-overlay: 0 20px 56px rgba(20, 20, 19, 0.24);
+}
+
+/* Guarantee runtime availability of typography & motion tokens on :root */
+:root {
+  --text-hero: clamp(3rem, 7.6vw, 6.25rem);
+  --text-chapter: clamp(2.1rem, 4.4vw, 3.75rem);
+  --text-section: clamp(1.6rem, 2.8vw, 2.5rem);
+  --text-card: clamp(1.05rem, 1.35vw, 1.25rem);
+  --ease-magic: cubic-bezier(0.33, 0, 0, 1);
+  --ease-osmo: cubic-bezier(0.625, 0.05, 0, 1);
+  --ease-parallax: cubic-bezier(0.7, 0.05, 0.13, 1);
+}
+
+.heading-hero {
+  font-size: clamp(2.75rem, 7.2vw, 6rem);
+}
+
+.heading-chapter {
+  font-size: clamp(2rem, 4.2vw, 3.5rem);
+}
+
+.heading-section {
+  font-size: clamp(1.5rem, 2.6vw, 2.35rem);
+}
+
+/* ==========================================================================
+   MODO DE SALA — Night Drive 6 Lighting Grades (CSS-only token re-grading)
+   ========================================================================== */
+:root[data-room-mode="noche"] {
+  --color-canvas: #121211;
+  --color-canvas-elevated: #1b1b19;
+  --color-surface: #252421;
+  --color-surface-strong: #32302c;
+  --color-ink: #f4f2ec;
+  --color-ink-secondary: #d4d1c9;
+  --color-muted: #a8a49b;
+  --color-border: #2f2d29;
+  --color-border-strong: #47443e;
+  --color-primary: #f4f2ec;
+  --color-primary-hover: #dcd9d0;
+  --color-primary-soft: #262522;
+  --color-accent: #e55847;
+  --color-accent-hover: #f07465;
+  --color-accent-soft: #381d19;
+  --color-ochre-text: #e2b25c;
+}
+
+:root[data-room-mode="jade"] {
+  --color-canvas: #eef3f0;
+  --color-canvas-elevated: #f9fbfa;
+  --color-surface: #e0eae4;
+  --color-surface-strong: #cfded5;
+  --color-ink: #111c17;
+  --color-ink-secondary: #2e4037;
+  --color-muted: #4b5e54;
+  --color-border: #cad8d0;
+  --color-border-strong: #a7bdb1;
+  --color-primary: #142b22;
+  --color-primary-hover: #214436;
+  --color-primary-soft: #dce8e1;
+}
+
+:root[data-room-mode="terracota"] {
+  --color-canvas: #f5ede6;
+  --color-canvas-elevated: #fcf9f6;
+  --color-surface: #eadcd0;
+  --color-surface-strong: #dcc8b8;
+  --color-ink: #221611;
+  --color-ink-secondary: #4a332a;
+  --color-muted: #644b40;
+  --color-border: #d9c5b6;
+  --color-border-strong: #bda390;
+  --color-primary: #2e1a12;
+  --color-primary-hover: #47281c;
+  --color-primary-soft: #e9d9cc;
+}
+
+:root[data-room-mode="neutro"] {
+  --color-canvas: #fafafa;
+  --color-canvas-elevated: #ffffff;
+  --color-surface: #f0f0f0;
+  --color-surface-strong: #e4e4e4;
+  --color-ink: #171717;
+  --color-ink-secondary: #404040;
+  --color-muted: #5c5c5c;
+  --color-border: #e0e0e0;
+  --color-border-strong: #bdbdbd;
+  --color-primary: #171717;
+  --color-primary-hover: #333333;
+  --color-primary-soft: #ebebeb;
+}
+
+:root[data-room-mode="archivo"] {
+  --color-canvas: #f3ede0;
+  --color-canvas-elevated: #faf6ed;
+  --color-surface: #e7decb;
+  --color-surface-strong: #d9ccb2;
+  --color-ink: #241e14;
+  --color-ink-secondary: #463c2c;
+  --color-muted: #5f5340;
+  --color-border: #d3c7b0;
+  --color-border-strong: #b4a58a;
+  --color-primary: #241e14;
+  --color-primary-hover: #3d3323;
+  --color-primary-soft: #e5dbc7;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    transition: background-color 420ms var(--ease-magic), color 420ms var(--ease-magic);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.025em;
+  }
+
+  .font-mono-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle archival grain overlay (used on Map expedition chart & dark editorial chapters) */
+.expedition-grain {
+  background-image: radial-gradient(rgba(20, 20, 19, 0.055) 0.75px, transparent 0.75px);
+  background-size: 14px 14px;
+}
+
+/* Primary interactive surface card */
+.card-surface {
+  background-color: var(--color-canvas-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 400ms var(--ease-magic),
+    box-shadow 400ms var(--ease-magic),
+    border-color 300ms var(--ease-magic),
+    background-color 300ms var(--ease-magic);
+}
+
+.card-surface-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-border-strong);
+}
+
+/* Reserved single-accent button/seal style (Polpharma rule) */
+.btn-journey-accent {
+  background-color: var(--color-accent);
+  color: #ffffff;
+  transition:
+    background-color 280ms var(--ease-osmo),
+    transform 160ms var(--ease-magic),
+    box-shadow 280ms var(--ease-osmo);
+}
+
+.btn-journey-accent:hover {
+  background-color: var(--color-accent-hover);
+}
+
+.pressable {
+  transition: transform 150ms var(--ease-magic), background-color 220ms var(--ease-magic), border-color 220ms var(--ease-magic), color 220ms var(--ease-magic);
+}
+
+.pressable:active {
+  transform: scale(0.98);
+}
+
+/* ==========================================================================
+   DOOR v4 — Preserved v2 spring physics + 150ms mid-drag subtitle fade
+   ========================================================================== */
+.door-panel-spring {
+  transition:
+    transform 600ms var(--ease-osmo),
+    left 600ms var(--ease-osmo),
+    opacity 320ms var(--ease-magic);
+}
+
+.door-text-fade {
+  transition: opacity 150ms var(--ease-magic), transform 150ms var(--ease-magic);
+}
+
+.door-seam-glow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(247, 240, 224, 0.92) 0%,
+    rgba(235, 198, 128, 0.42) 38%,
+    rgba(235, 198, 128, 0) 74%
+  );
+  filter: blur(8px);
+}
+
+.door-reduced-fade {
+  transition: opacity 200ms var(--ease-magic);
+}
+
+/* ==========================================================================
+   SIGNATURE GESTURE 3 (197 Historias Ilustradas) — Scroll-Painted Text
+   Paragraphs start muted mist and fill with solid ink via --paint (0% -> 100%)
+   ========================================================================== */
+.scroll-paint-text {
+  --paint: 0%;
+  --paint-ink: var(--color-ink);
+  --paint-muted: color-mix(in srgb, var(--color-ink) 26%, transparent);
+  background-image: linear-gradient(
+    to bottom,
+    var(--paint-ink) 0%,
+    var(--paint-ink) var(--paint),
+    var(--paint-muted) calc(var(--paint) + 0.8em),
+    var(--paint-muted) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Passing-bar title reveal (197) */
+.passing-bar-wrap {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+}
+
+.passing-bar-sweep {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-ink);
+  transform-origin: left center;
+  animation: passing-bar 720ms var(--ease-magic) forwards;
+}
+
+@keyframes passing-bar {
+  0% {
+    transform: translateX(-101%);
+  }
+  45% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(101%);
+  }
+}
+
+/* ==========================================================================
+   SIGNATURE GESTURE 2 (197 + AUGE) — Shutter-Wave + Two-Curtain Reveal
+   ========================================================================== */
+.shutter-card-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-ink);
+  transform: scaleY(0);
+  transform-origin: top center;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.shutter-card-closing .shutter-card-overlay {
+  animation: shutter-close 350ms var(--ease-magic) var(--shutter-delay, 0ms) forwards;
+}
+
+@keyframes shutter-close {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.curtain-reveal-a {
+  animation: curtain-pull-right 1000ms var(--ease-magic) 0ms forwards;
+}
+
+.curtain-reveal-b {
+  animation: curtain-pull-right 1000ms var(--ease-magic) 100ms forwards;
+}
+
+.curtain-image-settle {
+  animation: curtain-image-in 1050ms var(--ease-magic) 60ms forwards;
+}
+
+@keyframes curtain-pull-right {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(102%);
+  }
+}
+
+@keyframes curtain-image-in {
+  0% {
+    transform: translateX(-12%) scale(1.14);
+  }
+  100% {
+    transform: translateX(0%) scale(1);
+  }
+}
+
+/* ==========================================================================
+   MARQUEES & DRIFTING FRAGMENTS (Delta, La boite, Lumen, Two26)
+   ========================================================================== */
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.marquee-track-slow {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 46s linear infinite;
+}
+
+.marquee-pause-on-hover:hover .marquee-track,
+.marquee-pause-on-hover:hover .marquee-track-slow {
+  animation-play-state: paused;
+}
+
+/* Map arc stroke draw (v3/v4 700ms stroke-dashoffset) */
+@keyframes arc-draw {
+  from {
+    stroke-dashoffset: 680;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.map-arc-active {
+  stroke-dasharray: 680;
+  stroke-dashoffset: 0;
+  animation: arc-draw 700ms var(--ease-magic) both;
+}
+
+/* La boite drifting subtle map fragments */
+@keyframes fragment-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(6px, -8px, 0) rotate(4deg);
+  }
+}
+
+.map-fragment-drift {
+  animation: fragment-float 8s ease-in-out infinite;
+}
+
+/* Two26 tiny walking museum scribe / potter motif */
+@keyframes figure-walk {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(1.5deg);
+  }
+}
+
+.walking-figure {
+  animation: figure-walk 1.4s ease-in-out infinite;
+}
+
+/* Passport stamp pop */
+@keyframes stamp-pop {
+  0% {
+    transform: scale(1.22) rotate(-7deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(-3deg);
+    opacity: 1;
+  }
+}
+
+.stamp-earned {
+  animation: stamp-pop 380ms var(--ease-osmo) both;
+}
+
+/* Native ViewTransition directional fallback (never a flat fade) */
+::view-transition-old(root) {
+  animation: 320ms var(--ease-magic) both vt-dir-out;
+}
+::view-transition-new(root) {
+  animation: 320ms var(--ease-magic) both vt-dir-in;
+}
+
+:root[data-nav-dir="back"]::view-transition-old(root) {
+  animation: 320ms var(--ease-magic) both vt-dir-out-back;
+}
+:root[data-nav-dir="back"]::view-transition-new(root) {
+  animation: 320ms var(--ease-magic) both vt-dir-in-back;
+}
+
+@keyframes vt-dir-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes vt-dir-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vt-dir-out-back {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes vt-dir-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================================
+   ACCESSIBILITY: FULL REDUCED-MOTION OVERRIDE (including scroll animations!)
+   Never repeat Polpharma's reduced-motion gap.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .scroll-paint-text {
+    --paint: 100% !important;
+    background-image: none !important;
+    -webkit-background-clip: border-box !important;
+    background-clip: border-box !important;
+    color: var(--color-ink) !important;
+  }
+
+  .marquee-track,
+  .marquee-track-slow,
+  .map-fragment-drift,
+  .walking-figure,
+  .map-arc-active,
+  .passing-bar-sweep,
+  .curtain-reveal-a,
+  .curtain-reveal-b,
+  .curtain-image-settle,
+  .stamp-earned {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .curtain-reveal-a,
+  .curtain-reveal-b,
+  .passing-bar-sweep {
+    display: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: 200ms linear both !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 200ms !important;
+  }
+}
+
+/* ==========================================================================
+   V5 CONSOLIDATION — Door 1.2s parallax sheet, Looking Room lens/minimap, Crowd
+   ========================================================================== */
+.door-panel-sheet {
+  transition:
+    transform 1200ms var(--ease-parallax),
+    opacity 420ms var(--ease-magic);
+}
+
+.door-route-rise {
+  transition:
+    opacity 520ms var(--ease-magic),
+    transform 520ms var(--ease-magic);
+}
+
+.zoom-lens-ring {
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(247, 246, 242, 0.92),
+    inset 0 0 0 1px rgba(181, 47, 33, 0.65);
+}
+
+.zoom-minimap-box {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+@keyframes crowd-step {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(2deg);
+  }
+}
+
+.crowd-figure-walk {
+  animation: crowd-step 1.15s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crowd-figure-walk,
+  .crowd-bob-2frame,
+  .ribbon-marquee-track,
+  .challenge-card-shake,
+  .route-sheet-enter {
+    animation: none !important;
+  }
+  .door-panel-sheet {
+    transition-duration: 200ms !important;
+  }
+}
+
+/* ==========================================================================
+   V6 LOGIC & FLOW — Moving Ribbon Marquee, Blurred Matte, 2-Frame Bob, Shake
+   ========================================================================== */
+@keyframes ribbon-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ribbon-marquee-track {
+  width: max-content;
+  animation: ribbon-marquee 12s linear infinite;
+}
+
+.ribbon-marquee-wrap:hover .ribbon-marquee-track,
+.ribbon-marquee-wrap:focus-within .ribbon-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Fix 1: 2-frame ±2px 600ms bob on inner span of enlarged map crowd figures */
+@keyframes crowd-bob {
+  0%,
+  49% {
+    transform: translateY(-2px);
+  }
+  50%,
+  100% {
+    transform: translateY(2px);
+  }
+}
+
+.crowd-bob-2frame {
+  animation: crowd-bob 600ms steps(2, end) infinite;
+}
+
+/* Fix 6: Blurred darkened copy of the same artwork replacing pure black bars */
+.artwork-blurred-matte {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  filter: blur(40px) brightness(0.45) saturate(1.1);
+  transform: scale(1.15);
+}
+
+/* Fix 8: Sticky header (64px) + guided bar (52px) + 34px breathing room = 150px */
+.guided-stop-anchor {
+  scroll-margin-top: 150px;
+}
+
+/* Fix 9: Directional RouteSheet entrance on --ease-parallax */
+@keyframes route-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.route-sheet-enter {
+  animation: route-sheet-in 340ms var(--ease-parallax) both;
+}
+
+/* Fix 11: Geography Challenge wrong-answer single shake (120ms, --ease-osmo) */
+@keyframes card-shake-once {
+  0% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-8px);
+  }
+  65% {
+    transform: translateX(6px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.challenge-card-shake {
+  animation: card-shake-once 120ms var(--ease-osmo) 1;
+}
+
+/* Fix 11: Grace window visible 2s countdown bar */
+@keyframes grace-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.grace-countdown-bar {
+  transform-origin: left center;
+  animation: grace-drain 2000ms linear forwards;
+}
+
+

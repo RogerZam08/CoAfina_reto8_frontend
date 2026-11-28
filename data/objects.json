@@ -1,0 +1,798 @@
+[
+  {
+    "id": "cleveland-1962-32",
+    "museum": {
+      "id": "cleveland",
+      "name": "Cleveland Museum of Art",
+      "country": "Estados Unidos"
+    },
+    "title_es": "Panel con mujer noble maya",
+    "title_original": "Panel with Royal Woman",
+    "title_original_lang": "en",
+    "culture": "Maya",
+    "place_of_origin": "Región del río Usumacinta, Guatemala o México",
+    "region": "Mesoamérica",
+    "date_start": 750,
+    "date_end": 850,
+    "date_label": "c. 795 d. C. (750–850)",
+    "era": "Clásico tardío",
+    "object_type": "Relieve en piedra",
+    "material": "Piedra caliza tallada",
+    "dimensions": "60,4 × 69,8 cm",
+    "inventory_number": "1962.32",
+    "source_url": "https://clevelandart.org/art/1962.32",
+    "wikidata_qid": null,
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Clevelandart_1962.32.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Clevelandart_1962.32.jpg/500px-Clevelandart_1962.32.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/1/19/Clevelandart_1962.32.jpg",
+    "image_fallback": "https://openaccess-cdn.clevelandart.org/1962.32/1962.32_web.jpg",
+    "dominant_tone": "#b5a792",
+    "license": "CC0",
+    "credits": "Adquisición del fondo J. H. Wade, Cleveland Museum of Art",
+    "description_es": "Relieve en piedra caliza de la cuenca del río Usumacinta que representa a una mujer noble maya con tocado ceremonial y huipil finamente labrado. Conserva la composición arquitectónica característica de los dinteles y paneles cortesanos del Clásico tardío.",
+    "provenance": [
+      {
+        "period": "Hasta 1962",
+        "event": "Stolper Galleries, Nueva York; vendido al Cleveland Museum of Art."
+      },
+      {
+        "period": "Desde 1962",
+        "event": "Colección permanente del Cleveland Museum of Art, Cleveland, Ohio."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "rietberg-2025-497",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Figura de Chupícuaro",
+    "title_original": "Figur",
+    "title_original_lang": "de",
+    "culture": "Chupícuaro",
+    "place_of_origin": "Michoacán, México",
+    "region": "Mesoamérica",
+    "date_start": -700,
+    "date_end": 1,
+    "date_label": "Siglo VII a. C. – siglo I d. C.",
+    "era": "Preclásico tardío",
+    "object_type": "Figura",
+    "material": "Arcilla cocida, pintada",
+    "dimensions": "3,9 × 2 × 1,8 cm",
+    "inventory_number": "2025.497",
+    "source_url": "https://rietberg.ch/sammlungen/2025-497",
+    "wikidata_qid": "Q140161522",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.497-Figur.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.497-Figur.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.497-Figur.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/0/00/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.497-Figur.jpg",
+    "dominant_tone": "#9d836b",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Pequeña figura antropomorfa modelada en arcilla cocida con pigmento, atribuida a la tradición de Chupícuaro en la cuenca del río Lerma (Michoacán). Las figurillas de esta cultura solían depositarse en ofrendas funerarias.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Ingresada por donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.497)."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "rietberg-2025-498",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Figura de Chupícuaro (atribución probable)",
+    "title_original": "Chupicuaro Figur (?)",
+    "title_original_lang": "de",
+    "culture": "Chupícuaro",
+    "place_of_origin": "México",
+    "region": "Mesoamérica",
+    "date_start": -650,
+    "date_end": 100,
+    "date_label": "650 a. C. – 100 d. C.",
+    "era": "Preclásico tardío",
+    "object_type": "Figura",
+    "material": "Arcilla cocida",
+    "dimensions": "2,7 × 3,1 cm",
+    "inventory_number": "2025.498",
+    "source_url": "https://rietberg.ch/sammlungen/2025-498",
+    "wikidata_qid": "Q140161523",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.498-Chupicuaro-Figur-%28%3F%29.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.498-Chupicuaro-Figur-%28%3F%29.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.498-Chupicuaro-Figur-%28%3F%29.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.498-Chupicuaro-Figur-%28%3F%29.jpg",
+    "dominant_tone": "#a3876c",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Figurilla de cerámica del Preclásico tardío vinculada al estilo Chupícuaro. El catálogo del museo conserva el signo de interrogación para indicar que su filiación exacta requiere confirmación estilística adicional.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.498)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "rietberg-2025-614",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Figura de la cultura Valdivia",
+    "title_original": "Figur",
+    "title_original_lang": "de",
+    "culture": "Valdivia",
+    "place_of_origin": "Costa de Ecuador",
+    "region": "Andes",
+    "date_start": -2300,
+    "date_end": -2000,
+    "date_label": "c. 2300 – 2000 a. C.",
+    "era": "Formativo temprano",
+    "object_type": "Figura",
+    "material": "Arcilla cocida",
+    "dimensions": "1,8 × 2,1 cm",
+    "inventory_number": "2025.614",
+    "source_url": "https://rietberg.ch/sammlungen/2025-614",
+    "wikidata_qid": "Q140161654",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.614-Figur.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.614-Figur.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.614-Figur.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/9/98/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.614-Figur.jpg",
+    "dominant_tone": "#8f7a66",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Figurilla de cerámica de la cultura Valdivia, una de las tradiciones alfareras más antiguas de América del Sur. Nota de depuración: en el volcado original el rango aparecía erróneamente como «2300 a. C. – 2000 d. C.»; aquí se corrige a c. 2300–2000 a. C.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.614)."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "rietberg-2025-616",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Figura Valdivia en arcilla",
+    "title_original": "Figur",
+    "title_original_lang": "de",
+    "culture": "Valdivia",
+    "place_of_origin": "Costa de Ecuador",
+    "region": "Andes",
+    "date_start": -2300,
+    "date_end": -2000,
+    "date_label": "c. 2300 – 2000 a. C.",
+    "era": "Formativo temprano",
+    "object_type": "Figura",
+    "material": "Arcilla cocida",
+    "dimensions": "1,4 × 2,5 cm",
+    "inventory_number": "2025.616",
+    "source_url": "https://rietberg.ch/sammlungen/2025-616",
+    "wikidata_qid": "Q140161656",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.616-Figur.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.616-Figur.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.616-Figur.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/a/af/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.616-Figur.jpg",
+    "dominant_tone": "#937d68",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Pequeña figura cerámica del Formativo temprano ecuatoriano (cultura Valdivia). Corregida la fecha del registro original (+2000 d. C. por error de signo) a su horizonte real c. 2300–2000 a. C.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.616)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "rietberg-2025-689",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Cabeza de jaguar Tumaco-La Tolita",
+    "title_original": "Jaguar-Kopf",
+    "title_original_lang": "de",
+    "culture": "Tumaco-La Tolita",
+    "place_of_origin": "Ecuador",
+    "region": "Andes",
+    "date_start": -600,
+    "date_end": -200,
+    "date_label": "600 – 200 a. C.",
+    "era": "Preclásico tardío",
+    "object_type": "Cabeza",
+    "material": "Arcilla cocida",
+    "dimensions": "7 × 6,4 cm",
+    "inventory_number": "2025.689",
+    "source_url": "https://rietberg.ch/sammlungen/2025-689",
+    "wikidata_qid": "Q140161739",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.689-Jaguar-Kopf.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.689-Jaguar-Kopf.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.689-Jaguar-Kopf.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.689-Jaguar-Kopf.jpg",
+    "dominant_tone": "#8a7868",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Fragmento escultórico en arcilla que representa la cabeza de un felino de la cultura Tumaco-La Tolita, desarrollada en la costa pacífica entre el actual norte de Ecuador y el sur de Colombia.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.689)."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "rietberg-2025-389",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Piedra con rostro de estilo Mezcala",
+    "title_original": "Stein mit Gesicht",
+    "title_original_lang": "de",
+    "culture": "Mezcala",
+    "place_of_origin": "Guerrero, México",
+    "region": "Mesoamérica",
+    "date_start": -300,
+    "date_end": 500,
+    "date_label": "300 a. C. – 500 d. C.",
+    "era": "Preclásico tardío",
+    "object_type": "Piedra",
+    "material": "Piedra tallada y pulida",
+    "dimensions": "3,9 × 3,4 cm",
+    "inventory_number": "2025.389",
+    "source_url": "https://rietberg.ch/sammlungen/2025-389",
+    "wikidata_qid": "Q140161400",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.389-Stein-mit-Gesicht.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.389-Stein-mit-Gesicht.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.389-Stein-mit-Gesicht.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.389-Stein-mit-Gesicht.jpg",
+    "dominant_tone": "#797c74",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Pequeña escultura lítica de rasgos esquemáticos propios de la tradición Mezcala, caracterizada por planos geométricos limpios tallados mediante abrasión y cortes rectos.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.389)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "rietberg-2025-1169",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Cinturón / faja textil",
+    "title_original": "Gürtel",
+    "title_original_lang": "de",
+    "culture": "Andes Centrales",
+    "place_of_origin": "Perú",
+    "region": "Andes",
+    "date_start": -200,
+    "date_end": 600,
+    "date_label": "200 a. C. – 600 d. C.",
+    "era": "Intermedio temprano",
+    "object_type": "Cinturón / faja",
+    "material": "Fibra natural, tejeduría",
+    "dimensions": "75 × 106 cm",
+    "inventory_number": "2025.1169",
+    "source_url": "https://rietberg.ch/sammlungen/2025-1169",
+    "wikidata_qid": "Q140161926",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1169-G%C3%BCrtel.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1169-G%C3%BCrtel.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1169-G%C3%BCrtel.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1169-G%C3%BCrtel.jpg",
+    "dominant_tone": "#8e6c54",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Textil andino elaborado en fibra natural. Su formato alargado se presenta completo en el expediente mediante encuadre íntegro para evitar recortar los remates y flecos originales.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.1169)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "cleveland-1940-509",
+    "museum": {
+      "id": "cleveland",
+      "name": "Cleveland Museum of Art",
+      "country": "Estados Unidos"
+    },
+    "title_es": "Adorno frontal de oro Nasca",
+    "title_original": "Forehead Ornament",
+    "title_original_lang": "en",
+    "culture": "Nasca",
+    "place_of_origin": "Costa Sur, Perú",
+    "region": "Andes",
+    "date_start": -100,
+    "date_end": 700,
+    "date_label": "100 a. C. – 700 d. C.",
+    "era": "Intermedio temprano",
+    "object_type": "Adorno / joya",
+    "material": "Aleación de oro martillado",
+    "dimensions": "27,4 × 9,3 cm",
+    "inventory_number": "1940.509",
+    "source_url": "https://clevelandart.org/art/1940.509",
+    "wikidata_qid": null,
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Clevelandart_1940.509.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Clevelandart_1940.509.jpg/500px-Clevelandart_1940.509.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Clevelandart_1940.509.jpg",
+    "image_fallback": "https://openaccess-cdn.clevelandart.org/1940.509/1940.509_web.jpg",
+    "dominant_tone": "#b68e47",
+    "license": "CC0",
+    "credits": "Colección Norweb, Cleveland Museum of Art",
+    "description_es": "Diadema u ornamento frontal de la cultura Nasca trabajado en lámina de oro martillado con prolongaciones simétricas. Piezas como esta formaban parte del atuendo ceremonial de figuras de alto rango en la costa sur del Perú.",
+    "provenance": [
+      {
+        "period": "Hasta 1940",
+        "event": "Colección Raymond Henry Norweb y Emery May Holden Norweb, Cleveland."
+      },
+      {
+        "period": "1940",
+        "event": "Donación al Cleveland Museum of Art (Inv. 1940.509)."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "cleveland-1990-181",
+    "museum": {
+      "id": "cleveland",
+      "name": "Cleveland Museum of Art",
+      "country": "Estados Unidos"
+    },
+    "title_es": "Vaso pintado con gobernante y escriba",
+    "title_original": "Painted Vase with Ruler and Scribe",
+    "title_original_lang": "en",
+    "culture": "Maya",
+    "place_of_origin": "Petén Norte, Guatemala o sur de Campeche, México",
+    "region": "Mesoamérica",
+    "date_start": 600,
+    "date_end": 900,
+    "date_label": "600 – 900 d. C.",
+    "era": "Clásico tardío",
+    "object_type": "Vasija",
+    "material": "Cerámica con engobes bruñidos de color",
+    "dimensions": "24,5 × 10,5 cm",
+    "inventory_number": "1990.181",
+    "source_url": "https://clevelandart.org/art/1990.181",
+    "wikidata_qid": null,
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Clevelandart_1990.181.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Clevelandart_1990.181.jpg/500px-Clevelandart_1990.181.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Clevelandart_1990.181.jpg",
+    "image_fallback": "https://openaccess-cdn.clevelandart.org/1990.181/1990.181_web.jpg",
+    "dominant_tone": "#b27c4f",
+    "license": "CC0",
+    "credits": "Donación del Sr. y la Sra. James C. Gruener, Cleveland Museum of Art",
+    "description_es": "Vaso cilíndrico polícromo del Clásico tardío maya que muestra una escena palaciega con un gobernante y un escriba acompañados de glifos pintados sobre engobe bruñido.",
+    "provenance": [
+      {
+        "period": "Hasta 1972",
+        "event": "Stendahl Art Galleries, Los Ángeles; vendido a James C. y Florence C. Gruener."
+      },
+      {
+        "period": "1972–1990",
+        "event": "Colección James C. y Florence C. Gruener, Cleveland; legado al Cleveland Museum of Art."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "cleveland-1990-180",
+    "museum": {
+      "id": "cleveland",
+      "name": "Cleveland Museum of Art",
+      "country": "Estados Unidos"
+    },
+    "title_es": "Vasija con jugador de pelota (estilo Chocholá)",
+    "title_original": "Vessel with Ballplayer",
+    "title_original_lang": "en",
+    "culture": "Maya",
+    "place_of_origin": "Yucatán, México",
+    "region": "Mesoamérica",
+    "date_start": 600,
+    "date_end": 1000,
+    "date_label": "c. 600 – 1000 d. C.",
+    "era": "Clásico tardío",
+    "object_type": "Vasija",
+    "material": "Barro cocido con pigmento",
+    "dimensions": "18 × 18,1 × 15,6 cm",
+    "inventory_number": "1990.180",
+    "source_url": "https://clevelandart.org/art/1990.180",
+    "wikidata_qid": null,
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Clevelandart_1990.180.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Clevelandart_1990.180.jpg/500px-Clevelandart_1990.180.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/4/43/Clevelandart_1990.180.jpg",
+    "image_fallback": "https://openaccess-cdn.clevelandart.org/1990.180/1990.180_web.jpg",
+    "dominant_tone": "#76695e",
+    "license": "CC0",
+    "credits": "Donación del Sr. y la Sra. James C. Gruener, Cleveland Museum of Art",
+    "description_es": "Recipiente cerámico de estilo Chocholá (noroeste de Yucatán) tallado en relieve antes de la cocción. Representa a un jugador de pelota con yugo protector y atavío ritual.",
+    "provenance": [
+      {
+        "period": "Hasta 1971",
+        "event": "Lee Moore: Fine Art of the Americas, Miami; vendido a James C. y Florence C. Gruener."
+      },
+      {
+        "period": "1971–1990",
+        "event": "Colección James C. y Florence C. Gruener, Cleveland; legado al Cleveland Museum of Art."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "rietberg-2025-458",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Vasija trípode maya",
+    "title_original": "Dreifussgefäss",
+    "title_original_lang": "de",
+    "culture": "Maya",
+    "place_of_origin": "México",
+    "region": "Mesoamérica",
+    "date_start": 250,
+    "date_end": 1540,
+    "date_label": "250 – 1540 d. C.",
+    "era": "Clásico tardío",
+    "object_type": "Vasija",
+    "material": "Arcilla cocida",
+    "dimensions": "18 × 17,8 cm",
+    "inventory_number": "2025.458",
+    "source_url": "https://rietberg.ch/sammlungen/2025-458",
+    "wikidata_qid": "Q140161480",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.458-Dreifussgef%C3%A4ss.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.458-Dreifussgef%C3%A4ss.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.458-Dreifussgef%C3%A4ss.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/0/08/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.458-Dreifussgef%C3%A4ss.jpg",
+    "dominant_tone": "#9d7f63",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Vasija de cerámica sostenida sobre tres soportes cónicos, de filiación maya. Su amplia horquilla cronológica refleja la datación general registrada en el catálogo del museo.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.458)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "cleveland-1954-588",
+    "museum": {
+      "id": "cleveland",
+      "name": "Cleveland Museum of Art",
+      "country": "Estados Unidos"
+    },
+    "title_es": "Nariguera de oro Sinú",
+    "title_original": "Nose Ornament",
+    "title_original_lang": "en",
+    "culture": "Sinú",
+    "place_of_origin": "Región del río Sinú, Colombia",
+    "region": "Andes",
+    "date_start": 400,
+    "date_end": 1000,
+    "date_label": "c. 400 – 1000 d. C.",
+    "era": "Clásico tardío",
+    "object_type": "Adorno / joya",
+    "material": "Oro martillado",
+    "dimensions": "2,1 × 4 × 1,8 cm",
+    "inventory_number": "1954.588",
+    "source_url": "https://clevelandart.org/art/1954.588",
+    "wikidata_qid": null,
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Clevelandart_1954.588.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Clevelandart_1954.588.jpg/500px-Clevelandart_1954.588.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Clevelandart_1954.588.jpg",
+    "image_fallback": "https://openaccess-cdn.clevelandart.org/1954.588/1954.588_web.jpg",
+    "dominant_tone": "#b08b49",
+    "license": "CC0",
+    "credits": "Donación de la Sra. Hoffman Philip, Cleveland Museum of Art",
+    "description_es": "Ornamento nasal elaborado en oro martillado de la tradición orfebre Sinú (Zenú) en el norte de Colombia, reconocida por sus finos trabajos en metal y sus sistemas hidráulicos en las llanuras del Caribe colombiano.",
+    "provenance": [
+      {
+        "period": "1954",
+        "event": "Donación de la Sra. Hoffman Philip en memoria de Hoffman Philip al Cleveland Museum of Art."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "cleveland-1995-244",
+    "museum": {
+      "id": "cleveland",
+      "name": "Cleveland Museum of Art",
+      "country": "Estados Unidos"
+    },
+    "title_es": "Espátula ritual taína",
+    "title_original": "Spatula",
+    "title_original_lang": "en",
+    "culture": "Taíno",
+    "place_of_origin": "Antillas Mayores, Caribe",
+    "region": "Caribe",
+    "date_start": 900,
+    "date_end": 1492,
+    "date_label": "900 – 1492 d. C.",
+    "era": "Posclásico e Intermedio tardío",
+    "object_type": "Instrumento ritual",
+    "material": "Hueso de manatí tallado",
+    "dimensions": "19,1 × 3,2 × 11 cm",
+    "inventory_number": "1995.244",
+    "source_url": "https://clevelandart.org/art/1995.244",
+    "wikidata_qid": null,
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Caribbean,_Greater_Antilles,_Taino,_10th-15th_century_-_Spatula_-_1995.244_-_Cleveland_Museum_of_Art.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Caribbean%2C_Greater_Antilles%2C_Taino%2C_10th-15th_century_-_Spatula_-_1995.244_-_Cleveland_Museum_of_Art.jpg/500px-Caribbean%2C_Greater_Antilles%2C_Taino%2C_10th-15th_century_-_Spatula_-_1995.244_-_Cleveland_Museum_of_Art.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/0/09/Caribbean%2C_Greater_Antilles%2C_Taino%2C_10th-15th_century_-_Spatula_-_1995.244_-_Cleveland_Museum_of_Art.jpg",
+    "image_fallback": "https://openaccess-cdn.clevelandart.org/1995.244/1995.244_web.jpg",
+    "dominant_tone": "#b49e7c",
+    "license": "CC0",
+    "credits": "Donación de Brian y Florence Mahony, Cleveland Museum of Art",
+    "description_es": "Espátula vómica taína tallada en costilla de manatí, empleada en los rituales de purificación previos a la ceremonia de la cohoba en las Antillas Mayores.",
+    "provenance": [
+      {
+        "period": "1995",
+        "event": "Donación de Brian y Florence Mahony al Cleveland Museum of Art (Inv. 1995.244)."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "rietberg-2025-1172",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Tejido con motivos animales",
+    "title_original": "Gewebe mit Tiermuster",
+    "title_original_lang": "de",
+    "culture": "Chancay",
+    "place_of_origin": "Costa Central, Perú",
+    "region": "Andes",
+    "date_start": 1000,
+    "date_end": 1470,
+    "date_label": "1000 – 1470 d. C.",
+    "era": "Posclásico e Intermedio tardío",
+    "object_type": "Textil",
+    "material": "Fibra natural, tejido",
+    "dimensions": "56,5 cm de ancho",
+    "inventory_number": "2025.1172",
+    "source_url": "https://rietberg.ch/sammlungen/2025-1172",
+    "wikidata_qid": "Q140161929",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1172-Gewebe-mit-Tiermuster.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1172-Gewebe-mit-Tiermuster.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1172-Gewebe-mit-Tiermuster.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/4/48/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1172-Gewebe-mit-Tiermuster.jpg",
+    "dominant_tone": "#9b7b5d",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Fragmento textil de la cultura Chancay decorado con hileras de motivos zoomorfos repetidos en contraste tonal. El clima árido de la costa central peruana permitió conservar la trama y los tintes originales.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.1172)."
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "rietberg-2025-343",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Cuenco purépecha",
+    "title_original": "Schale",
+    "title_original_lang": "de",
+    "culture": "Purépecha",
+    "place_of_origin": "Michoacán, México",
+    "region": "Mesoamérica",
+    "date_start": 1100,
+    "date_end": 1530,
+    "date_label": "1100 – 1530 d. C.",
+    "era": "Posclásico e Intermedio tardío",
+    "object_type": "Cuenco",
+    "material": "Arcilla cocida",
+    "dimensions": "25,8 × 25,8 cm",
+    "inventory_number": "2025.343",
+    "source_url": "https://rietberg.ch/sammlungen/2025-343",
+    "wikidata_qid": "Q140161350",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.343-Schale.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.343-Schale.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.343-Schale.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/4/49/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.343-Schale.jpg",
+    "dominant_tone": "#9d6e52",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Cuenco de cerámica de tradición purépecha (tarasca) del Posclásico tardío en el occidente de México, con proporciones equilibradas y superficie bruñida.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.343)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "rietberg-2025-1289",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Figura de ave Nariño",
+    "title_original": "Vogelfigur",
+    "title_original_lang": "de",
+    "culture": "Nariño",
+    "place_of_origin": "Provincia de Carchi, Ecuador",
+    "region": "Andes",
+    "date_start": 800,
+    "date_end": 1500,
+    "date_label": "800 – 1500 d. C.",
+    "era": "Posclásico e Intermedio tardío",
+    "object_type": "Figura",
+    "material": "Piedra tallada",
+    "dimensions": "1 × 3,4 cm",
+    "inventory_number": "2025.1289",
+    "source_url": "https://rietberg.ch/sammlungen/2025-1289",
+    "wikidata_qid": "Q140162005",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1289-Vogelfigur.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1289-Vogelfigur.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1289-Vogelfigur.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.1289-Vogelfigur.jpg",
+    "dominant_tone": "#7f7970",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Miniatura zoomorfa tallada en piedra procedente de la región andina fronteriza de Carchi-Nariño, entre Ecuador y Colombia.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.1289)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "rietberg-2025-936",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Faja textil inca",
+    "title_original": "Gurt",
+    "title_original_lang": "de",
+    "culture": "Inca",
+    "place_of_origin": "Perú",
+    "region": "Andes",
+    "date_start": 1438,
+    "date_end": 1533,
+    "date_label": "c. 1438 – 1533 d. C.",
+    "era": "Horizonte tardío",
+    "object_type": "Cinturón / faja",
+    "material": "Textil, fibra natural y madera",
+    "dimensions": "10,5 × 79,5 cm",
+    "inventory_number": "2025.936",
+    "source_url": "https://rietberg.ch/sammlungen/2025-936",
+    "wikidata_qid": "Q140161918",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.936-Gurt.jpg",
+    "image_thumb_400": "https://upload.wikimedia.org/wikipedia/commons/9/95/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.936-Gurt.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/9/95/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.936-Gurt.jpg",
+    "dominant_tone": "#8e624d",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Faja tejida del Horizonte tardío (Imperio incaico). Por su formato vertical estrecho (452 × 1878 px), el expediente la muestra en modo completo para preservar los extremos sin recortes.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.936)."
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "rietberg-2025-424",
+    "museum": {
+      "id": "rietberg",
+      "name": "Museum Rietberg, Zürich",
+      "country": "Suiza"
+    },
+    "title_es": "Vasija chimú",
+    "title_original": "Gefäss",
+    "title_original_lang": "de",
+    "culture": "Chimú",
+    "place_of_origin": "Costa Norte, Perú",
+    "region": "Andes",
+    "date_start": 900,
+    "date_end": 1470,
+    "date_label": "900 – 1470 d. C.",
+    "era": "Posclásico e Intermedio tardío",
+    "object_type": "Vasija",
+    "material": "Arcilla cocida",
+    "dimensions": "9,1 × 9,2 cm",
+    "inventory_number": "2025.424",
+    "source_url": "https://rietberg.ch/sammlungen/2025-424",
+    "wikidata_qid": "Q140161440",
+    "commons_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.424-Gef%C3%A4ss.jpg",
+    "image_thumb_400": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.424-Gef%C3%A4ss.jpg/500px-Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.424-Gef%C3%A4ss.jpg",
+    "image_full": "https://upload.wikimedia.org/wikipedia/commons/1/12/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.424-Gef%C3%A4ss.jpg",
+    "dominant_tone": "#6d655d",
+    "license": "CC0",
+    "credits": "Donación de Anne-Marie y Caspar Reinhart",
+    "description_es": "Vasija cerámica atribuida a la cultura Chimú de la costa norte del Perú. Nota de depuración: el registro de Wikidata presentaba una horquilla excesivamente amplia (100–1470 d. C.); se ajustó al horizonte histórico Chimú (900–1470 d. C.) y se documenta en data/NOTES.md.",
+    "provenance": [
+      {
+        "period": "Colección privada",
+        "event": "Colección Anne-Marie y Caspar Reinhart, Suiza."
+      },
+      {
+        "period": "2025",
+        "event": "Donación al Museum Rietberg, Zúrich (Inv. Nr. 2025.424)."
+      }
+    ],
+    "featured": false
+  }
+]
