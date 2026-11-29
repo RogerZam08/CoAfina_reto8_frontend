@@ -46,7 +46,6 @@ interface RecommendationItem {
   a: string;
 }
 
-// Fix 11: Each of the 9 recommendations carries one real verified proof chip beside its title
 const RECOMMENDATION_CHAPTERS: readonly {
   id: string;
   tag: string;
@@ -143,6 +142,7 @@ const EQUIVALENCE_ROWS = [
     cleveland: 'accession_number (p. ej. 1962.32)',
     birmingham: 'Commons object / acc_num (extmetadata)',
     mchap: 'MCHAP-DB-<id> / código Commons',
+    met: 'Object Number / Accession Number',
     rule: 'Clave obligatoria visible en ficha y cita',
   },
   {
@@ -151,6 +151,7 @@ const EQUIVALENCE_ROWS = [
     cleveland: 'title en inglés',
     birmingham: 'título Commons en inglés armonizado',
     mchap: 'título español directo + denominación originaria',
+    met: 'Title (inglés)',
     rule: 'Traducción al español conservando original e idioma',
   },
   {
@@ -159,6 +160,7 @@ const EQUIVALENCE_ROWS = [
     cleveland: 'creation_date_earliest / latest',
     birmingham: 'Date en plantilla Commons (rango normalizado)',
     mchap: 'período andino/mapuche normalizado en enteros',
+    met: 'Object Begin/End Date (nunca Accession Year)',
     rule: 'Enteros negativos para a. C.; sin siglo falso en ausentes',
   },
   {
@@ -167,6 +169,7 @@ const EQUIVALENCE_ROWS = [
     cleveland: 'culture + find_spot / geography',
     birmingham: 'categorías culturales en Commons + área macro',
     mchap: 'Andes del Sur / Chile en descripción Commons',
+    met: 'Country / Region + Culture',
     rule: '4 áreas culturales; sin coordenadas inventadas',
   },
   {
@@ -175,6 +178,7 @@ const EQUIVALENCE_ROWS = [
     cleveland: 'clevelandart.org/art/… · CC0',
     birmingham: 'commons.wikimedia.org / artsbma.org · CC BY / CC0',
     mchap: 'precolombino.cl / commons.wikimedia.org · CC BY',
+    met: 'metmuseum.org/art/collection · CC0 si isPublicDomain',
     rule: 'Enlace permanente y vía de ingesta declarados',
   },
 ] as const;
@@ -267,13 +271,11 @@ export function MuseumsPage() {
     });
   };
 
-  // 3-museum visual comparator state
   const [leftMuseumId, setLeftMuseumId] = useState<MuseumId>('rietberg');
   const [rightMuseumId, setRightMuseumId] = useState<MuseumId>('cleveland');
   const [leftPieceId, setLeftPieceId] = useState<string>('rietberg-2025-614');
   const [rightPieceId, setRightPieceId] = useState<string>('cleveland-1962-32');
 
-  // Auto-select Birmingham on the right column if live/merged catalog brings Birmingham works and user hasn't picked one yet
   const [birminghamAutoPromoted, setBirminghamAutoPromoted] = useState(false);
   useEffect(() => {
     const bList = objectsByMuseum.get('birmingham') ?? [];
@@ -477,7 +479,6 @@ export function MuseumsPage() {
 
   return (
     <div className="bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      {/* Proof-first stats strip */}
       <div
         data-testid="museums-proof-strip"
         className="overflow-hidden border-b border-[var(--color-border)] bg-[#141413] py-3.5 text-[#f7f6f2]"
@@ -496,7 +497,6 @@ export function MuseumsPage() {
         </div>
       </div>
 
-      {/* Editorial intro + live scorecard + 3-path Open Data Portal */}
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
         <header className="grid gap-8 border-b border-[var(--color-border)] pb-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7 space-y-5">
@@ -640,7 +640,6 @@ export function MuseumsPage() {
           </div>
         </section>
 
-        {/* NEW: 3-Way Museum Readiness + Formal Open Data Registry + Real Downloads */}
         <section
           id="portal-datos-abiertos"
           aria-labelledby="open-data-portal-heading"
@@ -691,7 +690,6 @@ export function MuseumsPage() {
             </p>
           )}
 
-          {/* 3-Path Cards (Cleveland Vía 1, Birmingham Vía 2, Rietberg Vía 3) */}
           <div className="grid gap-4 lg:grid-cols-3">
             {readiness.collections.map((col) => (
               <article
@@ -759,7 +757,6 @@ export function MuseumsPage() {
             ))}
           </div>
 
-          {/* Formal Open Datasets Registry Table (RT1/RT2) */}
           <div
             tabIndex={0}
             role="region"
@@ -768,7 +765,7 @@ export function MuseumsPage() {
           >
             <table className="responsive-data-table w-full min-w-[700px] text-left text-xs">
               <caption id="open-datasets-caption" className="sr-only">
-                Catálogo formal de datasets abiertos de Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino
+                Catálogo formal de datasets abiertos de Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino, más las fuentes evaluadas del Anexo del reto: The Met, LACMA y Bernisches Historisches Museum
               </caption>
               <thead>
                 <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[11px] uppercase text-[var(--color-muted)]">
@@ -830,7 +827,6 @@ export function MuseumsPage() {
         </section>
       </div>
 
-      {/* 9 Recommendations in 3 AA Chapters + Proof Chips (Fix 11) */}
       <section
         id="recomendaciones-museos"
         aria-labelledby="recommendations-heading"
@@ -938,7 +934,6 @@ export function MuseumsPage() {
         ))}
       </section>
 
-      {/* FIX 10b (UPGRADED): Visual Side-by-Side 3-Museum Comparator + Schema Equivalence Table + Taller */}
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-14">
         {leftPiece && rightPiece && (
           <section
@@ -964,7 +959,6 @@ export function MuseumsPage() {
               </p>
             </div>
 
-            {/* Dual Museum + Piece Selectors + Visual Thumbnails */}
             <div className="grid gap-6 md:grid-cols-2">
               <div className="space-y-3 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-canvas)]/70 p-4">
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -1119,7 +1113,6 @@ export function MuseumsPage() {
               </div>
             </div>
 
-            {/* Side-by-side 9-field comparison table */}
             <div
               tabIndex={0}
               role="region"
@@ -1219,11 +1212,10 @@ export function MuseumsPage() {
           </section>
         )}
 
-        {/* Schema Equivalence Table */}
         <section aria-labelledby="equivalence-heading" className="space-y-4">
           <div>
             <p className="font-mono-label text-[var(--color-muted)]">
-              [ ARMONIZACIÓN MULTIMUSEO · 4 COLECCIONES · 3 VÍAS ]
+              [ ARMONIZACIÓN MULTIMUSEO · 4 COLECCIONES INTEGRADAS + THE MET EVALUADO ]
             </p>
             <h2 id="equivalence-heading" className="mt-1 font-display text-3xl font-medium">
               Tabla de equivalencias de metadatos
@@ -1236,9 +1228,9 @@ export function MuseumsPage() {
             aria-labelledby="equivalence-heading"
             className="card-surface table-wrapper focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
           >
-            <table className="responsive-data-table w-full min-w-[820px] text-left text-xs">
+            <table className="responsive-data-table w-full min-w-[900px] text-left text-xs">
               <caption className="sr-only">
-                Equivalencias de campos entre el esquema Amatohtli, Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino
+                Equivalencias de campos entre el esquema Amatohtli, Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art, Museo Chileno de Arte Precolombino y The Metropolitan Museum of Art (fuente evaluada del Anexo)
               </caption>
               <thead>
                 <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[11px] uppercase text-[var(--color-muted)]">
@@ -1247,6 +1239,7 @@ export function MuseumsPage() {
                   <th scope="col" className="px-4 py-3">Cleveland (Vía 1)</th>
                   <th scope="col" className="px-4 py-3">Birmingham (Vía 2)</th>
                   <th scope="col" className="px-4 py-3">MCHAP Santiago (Vía 2)</th>
+                  <th scope="col" className="px-4 py-3">The Met (evaluado)</th>
                   <th scope="col" className="px-4 py-3">Regla editorial</th>
                 </tr>
               </thead>
@@ -1268,6 +1261,9 @@ export function MuseumsPage() {
                     <td data-label="MCHAP Santiago (Vía 2)" className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
                       {row.mchap}
                     </td>
+                    <td data-label="The Met (evaluado)" className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
+                      {row.met}
+                    </td>
                     <td data-label="Regla editorial" className="px-4 py-3.5 text-[var(--color-muted)]">
                       <span className="inline-flex items-center gap-1.5">
                         <CheckCircle2
@@ -1288,7 +1284,6 @@ export function MuseumsPage() {
 
         <MultiThemeShowcase />
 
-        {/* Taller */}
         <section
           aria-labelledby="taller-heading"
           data-testid="museums-taller"
@@ -1342,7 +1337,101 @@ export function MuseumsPage() {
           </div>
         </section>
 
-        {/* Closing invitation (Decision Log #1: 'forward' intent so /map starts cleanly at top) */}
+        <section
+          aria-labelledby="acerca-heading"
+          data-testid="museums-acerca"
+          className="border-t border-[var(--color-border)] pt-12 space-y-5"
+        >
+          <div className="space-y-1">
+            <p className="font-mono-label text-[var(--color-muted)]">
+              [ ACERCA DE · FUENTES DEL RETO ]
+            </p>
+            <h2 id="acerca-heading" className="mt-1 font-display text-3xl font-medium">
+              Acerca de Amatohtli
+            </h2>
+          </div>
+
+          <div className="max-w-3xl space-y-4 text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+            <p>
+              Amatohtli nació en el Hackatón Latinoamericano de Datos Abiertos CoAfina 2026
+              (Reto 08), dentro de la campaña{' '}
+              <span className="text-[var(--color-ink)]">Wiki Loves Collective Memories</span>{' '}
+              del movimiento Wikimedia, a partir de un prototipo del hackatón BAM BUAP.
+              Reúne objetos precolombinos de varios museos en una sola exploración, usando
+              solo colecciones publicadas con licencias abiertas o en dominio público.
+            </p>
+            <p>Tiene tres propósitos:</p>
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>
+                Que las poblaciones de América Latina descubran y accedan a su propio
+                patrimonio, aunque las piezas estén en museos de otros continentes.
+              </li>
+              <li>
+                Sensibilizar a las instituciones del Norte Global sobre la{' '}
+                <span className="text-[var(--color-ink)]">repatriación digital</span> de
+                artefactos de contextos coloniales: publicar los datos y las fotos en
+                abierto es una forma concreta de devolver acceso.
+              </li>
+              <li>
+                Sensibilizar a las instituciones de América Latina sobre el valor de los
+                datos abiertos y el conocimiento abierto para cuidar y difundir el
+                patrimonio.
+              </li>
+            </ol>
+            <p>
+              Reto propuesto por Beat Estermann, también miembro del jurado. Equipo CoAfina
+              2026: Roger Z. (coordinación), Yosue Morocho, Luis Diego, Anghelgg y Jorge
+              Ortega (revisión de fuentes y datos abiertos).
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="font-display text-xl font-medium text-[var(--color-ink)]">
+              Fuentes y documentos del reto
+            </h3>
+            <ul className="grid gap-2 text-xs sm:grid-cols-2">
+              {[
+                {
+                  label: 'Documento del reto «CoAfina 2026: Reto de Amatohtli»',
+                  href: 'https://docs.google.com/document/d/1j3tZ9cQ2uQCjePdvnopcKzJEbNQBt5gBmCgrl-dJ3zU/edit?usp=sharing',
+                },
+                {
+                  label: 'Anexo del reto (preselección de museos y propuesta de textiles)',
+                  href: 'https://tinyurl.com/AnexoAma26',
+                },
+                {
+                  label: 'Wiki Loves Collective Memories (Meta-Wiki)',
+                  href: 'https://meta.wikimedia.org/wiki/Wiki_Loves_Collective_Memories',
+                },
+                {
+                  label: 'Consulta de Wikidata de la colección Reinhart',
+                  href: 'https://w.wiki/QwUw',
+                },
+                {
+                  label: 'Atlas Textil — colección Leyenaar, Wereldmuseum',
+                  href: 'https://atlas-textil.cultura.gob.mx/',
+                },
+                {
+                  label: 'Código original del proyecto (GitHub: frontend y backend)',
+                  href: 'https://github.com/BrandoLightx23/AMATOHTLI_FRONTEND',
+                },
+              ].map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[var(--color-accent)] hover:underline"
+                  >
+                    <span>{link.label}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] bg-[#141413] p-6 sm:p-8 text-[#f7f6f2]">
           <div className="space-y-1 max-w-xl">
             <p className="font-mono-label text-[#f07465]">[ PRÓXIMA VITRINA · AMAZONÍA ]</p>

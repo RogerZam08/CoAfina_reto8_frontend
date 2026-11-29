@@ -67,6 +67,39 @@ export const OPEN_DATASETS_SPECS: readonly DatasetSpec[] = [
     format: 'MediaWiki API / extmetadata JSON + imágenes JPG',
     approx_size: 'Acervo latinoamericano abierto (Chile y Andes del Sur)',
   },
+  {
+    id: 'met',
+    name: 'The Metropolitan Museum of Art — Open Access (The Met)',
+    channel: 'Evaluada · Anexo §1.1 — aún no integrada',
+    url: 'https://github.com/metmuseum/openaccess',
+    description:
+      'Dataset abierto oficial del Met con más de 470.000 registros y API pública sin clave. Fuente preseleccionada en el Anexo del reto; su subconjunto precolombino (255 objetos en la versión anterior de Amatohtli) queda pendiente de integración en esta versión.',
+    license: 'CC0 1.0 (verificar isPublicDomain por objeto)',
+    format: 'REST API JSON + CSV completo (MetObjects.csv)',
+    approx_size: '470.000+ registros totales; subconjunto precolombino por integrar',
+  },
+  {
+    id: 'lacma',
+    name: 'LACMA — Los Angeles County Museum of Art',
+    channel: 'Evaluada · Anexo §1.1 — aún no integrada',
+    url: 'https://unframed.lacma.org/2013/03/14/what-do-cats-have-to-do-with-it-welcome-to-our-new-collections-website/',
+    description:
+      'LACMA libera cerca de 20.000 imágenes en alta resolución de obras en dominio público, sin restricción de uso. No ofrece API pública ni descarga masiva: cada imagen reutilizable debe llevar la marca «Public Domain High Resolution Image Available».',
+    license: 'Dominio público SOLO en el subconjunto marcado — no es CC0 general',
+    format: 'Collections Online en web (sin API pública encontrada)',
+    approx_size: '~20.000 imágenes libres de ~80.000 obras en línea; 33 objetos en la versión anterior',
+  },
+  {
+    id: 'bern',
+    name: 'Bernisches Historisches Museum (Berna)',
+    channel: 'Evaluada · Anexo §1.1 — no publicable como datos abiertos',
+    url: 'https://www.bhm.ch/de',
+    description:
+      'El museo custodia unos 500.000 objetos, pero no se encontró programa de acceso abierto ni dataset descargable. Las fotos que circulan en Wikimedia Commons tienen licencia por archivo (p. ej. CC BY del fotógrafo) y deben confirmarse una por una.',
+    license: 'Sin dataset abierto verificado — licencia por confirmar, foto por foto',
+    format: 'Sin publicación abierta encontrada (base interna MuseumPlus)',
+    approx_size: '~500.000 objetos en total; 9 en la versión anterior, con licencia por confirmar',
+  },
 ];
 
 const LOCAL_CONTRIB_KEY = 'amatohtli_contributions_v1';
