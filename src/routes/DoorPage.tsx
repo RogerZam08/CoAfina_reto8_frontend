@@ -6,27 +6,22 @@ import { dispatchDoorOpened, markDoorActiveClosed } from '../../lib/door-events'
 import { catalogStats } from '../../lib/catalog-stats';
 import { DOOR_COPY, readDoorLang, writeDoorLang } from '../../lib/copy-door';
 import type { AppLang } from '../../lib/i18n';
-import { Procession } from '../components/procession/Procession';
-import { HEADER_PROCESSION } from '../components/procession/header-metrics';
-import { PROCESSION_CAST_DESKTOP, PROCESSION_MOBILE_MAX, processionCast } from '../components/procession/cast';
-import { matchTravelToScale } from '../components/procession/handoff';
+import { DoorFrieze } from '../components/procession/DoorFrieze';
+import { PROCESSION_MOBILE_MAX, processionCast } from '../components/procession/cast';
 import { useProcessionPause } from '../components/procession/pause';
 import { preloadInterior } from './interior';
-import '../components/procession/procession.css';
 import './door.css';
 
 /** Textos de la portada en ES/EN: viven en lib/copy-door.ts (la Puerta no carga el diccionario completo). */
 export { DOOR_COPY };
 
-/** Duración del vuelo de la banda (door.css, `.door-band`). */
-const FLIGHT_MS = 720;
 /**
- * La navegación arranca a los 620 ms, dentro de startTransition. El Inicio ya está precargado
- * (routes/interior.ts) y no suspende: React lo monta en la transición (~100–150 ms medidos) con la
- * portada aún en pantalla, y el cambio llega cuando la banda ya aterrizó (720 ms). Así las figuras
- * pasan a la franja al tamaño final y el Inicio queda interactivo antes de 1,04 s (T-028, T-051).
+ * T-079: al pulsar, las figuras se hunden en la tierra (420 ms, escalón de 50 ms) y la línea de suelo se
+ * recoge (termina a los 680 ms). La navegación arranca a los 560 ms, dentro de startTransition: el Inicio
+ * ya está precargado (routes/interior.ts) y React lo monta (~100–150 ms medidos) con la portada aún en
+ * pantalla, así que el cambio llega justo cuando la salida termina.
  */
-const NAVIGATE_AT_MS = 620;
+const NAVIGATE_AT_MS = 560;
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
@@ -71,8 +66,6 @@ export function DoorPage() {
   const [paused, setPaused] = useProcessionPause();
   const enteredRef = useRef(false);
   const timerRef = useRef<number | null>(null);
-  const laneRef = useRef<HTMLDivElement | null>(null);
-  const stopMatchRef = useRef<(() => void) | null>(null);
 
   const mobile = w < PROCESSION_MOBILE_MAX;
   const cast = processionCast(w);
@@ -96,7 +89,6 @@ export function DoorPage() {
     markDoorActiveClosed();
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      stopMatchRef.current?.();
     };
   }, []);
 
@@ -128,22 +120,10 @@ export function DoorPage() {
       return;
     }
     setLeaving(true);
-    // Al encogerse, cada figura frena su avance en la misma proporción: el pie no patina y llega
-    // a la franja del Inicio a la velocidad de las figuras pequeñas (T-051).
-    if (laneRef.current) stopMatchRef.current = matchTravelToScale(laneRef.current, FLIGHT_MS + 200);
     timerRef.current = window.setTimeout(() => enterHome('button'), NAVIGATE_AT_MS);
   };
 
-  // La banda sube hasta el suelo de la cabecera del Inicio y cada figura se encoge sobre su sitio.
-  const exitVars = {
-    '--door-gy': `${groundFromBottom}px`,
-    '--door-lift': `${HEADER_PROCESSION.groundFromTop - (h - groundFromBottom)}px`,
-    '--door-shrink': (HEADER_PROCESSION.adultHeight / adultHeight).toFixed(3),
-  } as CSSProperties;
-
-  const legendNames = listFormat.format(
-    PROCESSION_CAST_DESKTOP.map((k) => t.figurines[k])
-  );
+  const exitVars = { '--door-gy': `${groundFromBottom}px` } as CSSProperties;
 
   return (
     <main
@@ -187,9 +167,9 @@ export function DoorPage() {
       <div className="door-band">
         <div className="door-ground" aria-hidden="true" />
         <div className="door-lane">
-          <Procession cast={cast} adultHeight={adultHeight} handoff="capture" laneRef={laneRef} userPaused={paused} />
+          <DoorFrieze cast={cast} adultHeight={adultHeight} paused={paused} compact={mobile} />
         </div>
-        <p className="door-legend">{t.legend(legendNames)}</p>
+        <p className="door-legend">{t.legend}</p>
       </div>
 
       {/* T-061: pausa visible (WCAG 2.2.2). Botón nativo: la portada no carga ui-sdk por su presupuesto de peso. */}

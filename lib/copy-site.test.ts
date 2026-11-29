@@ -45,7 +45,7 @@ test('T-053 site: las pruebas con cifras llevan los números en ES y EN', () => 
 
 test('T-053 site: el EN no deja signos de español en la interfaz de la portada', () => {
   assert.equal(DOOR_COPY.en.piecesLabel(1), 'piece in the archive');
-  assert.equal(DOOR_COPY.es.legend('valdivia'), 'Desfilan figurillas valdivia: fotos de piezas del Museum Rietberg (CC0), no a escala.');
+  assert.equal(DOOR_COPY.es.legend, 'Fotos de piezas reales del Museum Rietberg, Zúrich (CC0), no a escala.');
   assert.equal(SITE_COPY.en.colophon.eyebrow, 'Colophon');
 });
 

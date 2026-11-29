@@ -37,7 +37,7 @@ export const DOOR_COPY = {
     cta: 'Entrar al archivo',
     langAria: 'Seleccionar idioma de interfaz',
     /** T-061: nombre fijo del interruptor; el estado lo anuncia aria-pressed. */
-    pause: 'Pausar desfile',
+    pause: 'Pausar movimiento',
     docTitle: 'Amatohtli · Archivo de arte precolombino',
     piecesLabel: (n: number) => (n === 1 ? 'pieza en el archivo' : 'piezas en el archivo'),
     museumsLabel: (n: number) => (n === 1 ? 'museo' : 'museos'),
@@ -45,7 +45,7 @@ export const DOOR_COPY = {
     pieces: 'Piezas',
     museums: 'Museos',
     /** Las etiquetas ya vienen unidas («a, b y c»). */
-    legend: (names: string) => `Desfilan figurillas ${names}: fotos de piezas del Museum Rietberg (CC0), no a escala.`,
+    legend: 'Fotos de piezas reales del Museum Rietberg, Zúrich (CC0), no a escala.',
     figurines: {
       valdivia: 'valdivia',
       olmeca: 'olmeca',
@@ -63,14 +63,14 @@ export const DOOR_COPY = {
     subtitle: 'Figures, vessels and textiles from the Americas that now live in faraway museums, gathered in one archive.',
     cta: 'Enter the archive',
     langAria: 'Select interface language',
-    pause: 'Pause parade',
+    pause: 'Pause motion',
     docTitle: 'Amatohtli · Pre-Columbian art archive',
     piecesLabel: (n: number) => (n === 1 ? 'piece in the archive' : 'pieces in the archive'),
     museumsLabel: (n: number) => (n === 1 ? 'museum' : 'museums'),
     loading: 'Counting pieces…',
     pieces: 'Pieces',
     museums: 'Museums',
-    legend: (names: string) => `${names} figurines march by: photos of Museum Rietberg pieces (CC0), not to scale.`,
+    legend: 'Photos of real pieces from the Museum Rietberg, Zurich (CC0), not to scale.',
     figurines: {
       valdivia: 'Valdivia',
       olmeca: 'Olmec',
