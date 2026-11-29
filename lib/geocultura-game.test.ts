@@ -143,3 +143,20 @@ test('T-080 · resumen: aciertos, mejor racha y solo las distancias conocidas', 
   ]);
   assert.deepEqual(s, { hits: 3, total: 4, bestStreak: 2, knownKm: 1750, knownKmCount: 3 });
 });
+
+test('T-080 · cada ronda trae al menos una cultura vecina de la misma región si existe', () => {
+  const mk = (id: string, culture: string, region: ArtworkObject['region']) =>
+    piece({ id, culture, region, museum: { id: 'rietberg', name: 'Rietberg', country: 'Suiza' } });
+  const pool = [
+    mk('m1', 'Maya', 'Mesoamérica'), mk('m2', 'Olmeca', 'Mesoamérica'), mk('m3', 'Azteca', 'Mesoamérica'),
+    mk('a1', 'Moche', 'Andes'), mk('a2', 'Inca', 'Andes'), mk('a3', 'Chimú', 'Andes'), mk('a4', 'Nasca', 'Andes'),
+  ];
+  for (const seed of [1, 2, 3, 4, 5]) {
+    for (const r of buildGeoCulturaRounds(pool, 5, seed)) {
+      const sameRegion = r.options.filter(
+        (o) => o !== r.artwork.culture && pool.find((p) => p.culture === o)?.region === r.artwork.region
+      );
+      assert.ok(sameRegion.length >= 1, `ronda ${r.artwork.culture} sin vecina (semilla ${seed})`);
+    }
+  }
+});

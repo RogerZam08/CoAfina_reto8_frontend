@@ -61,9 +61,39 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
 
   const interacted = useRef(false);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (interacted.current && chosen !== null) nextRef.current?.focus({ preventScroll: true });
-  }, [chosen]);
+    if (!interacted.current || chosen === null) return;
+    nextRef.current?.focus({ preventScroll: true });
+    // En pantallas bajas el porqué queda bajo el pliegue: se trae a la vista sin tapar la obra si cabe.
+    const id = requestAnimationFrame(() => {
+      const el = feedbackRef.current;
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      if (box.bottom > window.innerHeight) {
+        el.scrollIntoView({ block: box.height < window.innerHeight - 96 ? 'end' : 'start', behavior: reduce ? 'auto' : 'smooth' });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [chosen, reduce]);
+
+  const answerRef = useRef<(option: string) => void>(() => {});
+  useEffect(() => {
+    if (!current || chosen !== null) return;
+    const options = current.options;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const n = Number(e.key);
+      if (!Number.isInteger(n) || n < 1 || n > options.length) return;
+      const active = document.activeElement;
+      const inGame = !active || active === document.body || !!active.closest('#geografia');
+      if (!inGame || (active instanceof HTMLElement && active.closest('input, textarea, select, [contenteditable]'))) return;
+      e.preventDefault();
+      answerRef.current(options[n - 1]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [current, chosen]);
   // La obra nueva entra cuando termina de salir la anterior: el foco se mueve al montarse.
   const pendingFocus = useRef(false);
   const focusOnMount = (el: HTMLHeadingElement | null) => {
@@ -103,6 +133,8 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
     setHistory((h) => [...h, { artwork: current.artwork, chosen: option, correct, km: current.km }]);
   }
 
+  answerRef.current = answer;
+
   function next() {
     interacted.current = true;
     pendingFocus.current = true;
@@ -117,7 +149,10 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
   const leave = reduce ? { opacity: 0 } : { opacity: 0, y: -12 };
 
   function explanation(art: ArtworkObject, v: GeoCulturaVerdict, picked: string): string {
-    const place = translatePlace(art.place_of_origin, lang);
+    const rawPlace = art.place_of_origin?.trim() ?? '';
+    const place = !rawPlace || /sin especificar|desconocid|not specified|unknown|por definir/i.test(rawPlace)
+      ? ''
+      : translatePlace(rawPlace, lang);
     const reg = region(art.region);
     switch (v.kind) {
       case 'correct':
@@ -157,6 +192,27 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
             <span className="font-semibold tabular-nums text-[var(--color-ink)]" data-testid="geocultura-round">
               {Math.min(roundIdx + 1, rounds.length || GEOCULTURA_ROUNDS_TOTAL)}/{rounds.length || GEOCULTURA_ROUNDS_TOTAL}
             </span>
+            <span className="mt-1.5 flex justify-center gap-1" aria-hidden="true" data-testid="geocultura-track">
+              {Array.from({ length: rounds.length || GEOCULTURA_ROUNDS_TOTAL }, (_, i) => {
+                const done = history[i];
+                return (
+                  <span
+                    key={i}
+                    data-state={done ? (done.correct ? 'hit' : 'miss') : i === roundIdx ? 'current' : 'pending'}
+                    className={cn(
+                      'inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border transition-colors duration-300',
+                      done?.correct && 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]',
+                      done && !done.correct && 'border-[var(--color-terracotta)] bg-[var(--color-terracotta)] text-[var(--color-canvas)]',
+                      !done && i === roundIdx && 'border-2 border-[var(--color-ink)]',
+                      !done && i !== roundIdx && 'border-[var(--color-border-strong)]'
+                    )}
+                  >
+                    {done && (done.correct ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : <X className="h-2.5 w-2.5" strokeWidth={3} />)}
+                  </span>
+                );
+              })}
+            </span>
+            <span className="sr-only">{t.progressSr(summary.hits, summary.total - summary.hits)}</span>
           </div>
           <motion.div
             key={score}
@@ -199,8 +255,8 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
             className="card-surface overflow-hidden p-4 sm:p-8"
             data-testid="geocultura-round-card"
           >
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
-              <div className="space-y-3 lg:col-span-6">
+            <div className="grid gap-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-5">
+              <div className="space-y-3 lg:col-span-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
                 <motion.figure
                   animate={
                     reduce || !outcome
@@ -265,8 +321,7 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
                 </dl>
               </div>
 
-              <div className="space-y-5 lg:col-span-6">
-                <div className="space-y-1">
+              <div className="order-first space-y-1 lg:order-none lg:col-span-6 lg:col-start-7 lg:row-start-1">
                   <p className="font-mono text-[11px] uppercase text-[var(--color-accent)]">
                     {t.clueRegion}: {region(current.artwork.region)}
                   </p>
@@ -278,8 +333,9 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
                   >
                     {t.question}
                   </h2>
-                </div>
+              </div>
 
+              <div className="space-y-4 lg:col-span-6 lg:col-start-7 lg:row-start-2">
                 <div role="group" aria-labelledby="geocultura-question" className="grid gap-2.5">
                   {current.options.map((opt, i) => {
                     const right = isGeoCulturaCorrect(current, opt);
@@ -291,6 +347,7 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
                         type="button"
                         disabled={answered}
                         onClick={() => answer(opt)}
+                        aria-keyshortcuts={String(i + 1)}
                         data-testid="geocultura-option"
                         data-state={answered ? (right ? 'right' : picked ? 'wrong' : 'idle') : 'open'}
                         initial={reduce ? false : { opacity: 0, x: 12 }}
@@ -314,7 +371,12 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
                           answered && !picked && !right && 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)]'
                         )}
                       >
-                        <span>{culture(opt)}</span>
+                        <span className="flex items-center gap-3">
+                          <kbd className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] border border-current/40 font-mono text-[11px] font-medium opacity-70" aria-hidden="true">
+                            {i + 1}
+                          </kbd>
+                          <span>{culture(opt)}</span>
+                        </span>
                         {answered && right && (
                           <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] uppercase">
                             <Check className="h-4 w-4" aria-hidden="true" />
@@ -332,6 +394,9 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
                   })}
                 </div>
 
+                {chosen === null && (
+                  <p className="hidden font-mono text-[10px] text-[var(--color-muted)] lg:block">{t.shortcutHint}</p>
+                )}
                 <p role="status" aria-atomic="true" className="sr-only">
                   {statusText}
                 </p>
@@ -344,6 +409,7 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.32, ease: EASE_MAGIC }}
                       className="space-y-3"
+                      ref={feedbackRef}
                       data-testid="geocultura-feedback"
                       data-outcome={outcome}
                     >
@@ -473,7 +539,7 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
               </button>
             </div>
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {history.map(({ artwork, correct, km: dist }, i) => (
+              {history.map(({ artwork, chosen: picked, correct, km: dist }, i) => (
                 <motion.li
                   key={artwork.id}
                   initial={reduce ? false : { opacity: 0, y: 10 }}
@@ -501,6 +567,9 @@ export function GeoCulturaGame({ objects, loading }: { objects: ArtworkObject[];
                       <span className="tabular-nums text-[var(--color-muted)]">{dist === null ? '— km' : `≈ ${km(dist)} km`}</span>
                     </span>
                     <span className="block truncate text-xs font-medium text-[var(--color-ink)]">{culture(artwork.culture)}</span>
+                    {!correct && (
+                      <span className="block text-[11px] leading-snug text-[var(--color-terracotta)]">{t.youChose(culture(picked))}</span>
+                    )}
                     <span className="block truncate text-[11px] text-[var(--color-muted)]">{artwork.museum.name}</span>
                   </Link>
                 </motion.li>

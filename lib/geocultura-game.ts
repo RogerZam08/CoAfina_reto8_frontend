@@ -159,14 +159,21 @@ export function buildGeoCulturaRounds(
     }
   }
 
+  const regionOf = new Map<string, RegionName>();
+  for (const o of eligible) {
+    const key = normalizeGeoCulture(o.culture);
+    if (!regionOf.has(key)) regionOf.set(key, o.region);
+  }
+
   return shuffleWithRng(picked, rng).map((artwork) => {
     const correctKey = normalizeGeoCulture(artwork.culture);
-    const distractors = shuffleWithRng(
-      allCultures
-        .filter(([k]) => k !== correctKey && !k.includes(correctKey) && !correctKey.includes(k))
-        .map(([, label]) => label),
-      rng
-    ).slice(0, 3);
+    const candidates = allCultures.filter(
+      ([k]) => k !== correctKey && !k.includes(correctKey) && !correctKey.includes(k)
+    );
+    // T-080: una cultura vecina (misma región) obliga a mirar la pieza y no solo la pista de región.
+    const neighbours = shuffleWithRng(candidates.filter(([k]) => regionOf.get(k) === artwork.region), rng).slice(0, 1);
+    const rest = shuffleWithRng(candidates.filter(([k]) => !neighbours.some(([n]) => n === k)), rng);
+    const distractors = [...neighbours, ...rest].slice(0, 3).map(([, label]) => label);
 
     return {
       artwork,

@@ -320,12 +320,12 @@ export const GEOCULTURA_COPY = {
     firstHit: 'Identificaste bien la cultura de origen.',
     belongs: (culture: string) => `Esta obra es ${culture}.`,
     whyCorrect: (culture: string, place: string, region: string) =>
-      `Es ${culture}: procede de ${place} (${region}).`,
+      place ? `Es ${culture}: procede de ${place} (${region}).` : `Es ${culture}, de la región ${region}.`,
     whyOtherRegion: (chosen: string, chosenRegion: string, culture: string, region: string, place: string) =>
-      `${chosen} pertenece a la región ${chosenRegion}. Esta pieza es ${culture} y viene de la región ${region}: ${place}.`,
+      `${chosen} pertenece a la región ${chosenRegion}. Esta pieza es ${culture} y viene de la región ${region}${place ? `: ${place}` : ''}.`,
     whySameRegion: (chosen: string, region: string, culture: string, place: string) =>
-      `${chosen} también es de la región ${region}, pero esta pieza se atribuye a ${culture} (${place}).`,
-    whyUnknown: (culture: string, place: string) => `Esta pieza se atribuye a ${culture} (${place}).`,
+      `${chosen} también es de la región ${region}, pero esta pieza se atribuye a ${culture}${place ? ` (${place})` : ''}.`,
+    whyUnknown: (culture: string, place: string) => `Esta pieza se atribuye a ${culture}${place ? ` (${place})` : ''}.`,
     kept: (museum: string, country: string) => `Hoy se conserva en ${museum} (${country}).`,
     revealed: 'Ficha revelada',
     earned: (n: number) => `+${n} pts`,
@@ -343,6 +343,9 @@ export const GEOCULTURA_COPY = {
     playAgain: 'Jugar con cinco obras nuevas',
     hit: 'Acierto',
     miss: 'Fallo',
+    shortcutHint: 'Teclas 1 a 4 para responder · Enter para seguir',
+    progressSr: (hits: number, misses: number) => `${hits} aciertos y ${misses} fallos hasta ahora.`,
+    youChose: (culture: string) => `Elegiste ${culture}`,
     credit: 'GeoCultura: juego del equipo Byters (Roger Zambrano, Yosue Morocho, Stalin Ortega, Luis Diego Hernández Calva y Angel Hernández González), con datos del catálogo verificado.',
   },
   en: {
@@ -369,12 +372,12 @@ export const GEOCULTURA_COPY = {
     firstHit: 'You identified its culture of origin.',
     belongs: (culture: string) => `This work is ${culture}.`,
     whyCorrect: (culture: string, place: string, region: string) =>
-      `It is ${culture}: it comes from ${place} (${region}).`,
+      place ? `It is ${culture}: it comes from ${place} (${region}).` : `It is ${culture}, from the ${region} region.`,
     whyOtherRegion: (chosen: string, chosenRegion: string, culture: string, region: string, place: string) =>
-      `${chosen} belongs to the ${chosenRegion} region. This piece is ${culture} and comes from the ${region} region: ${place}.`,
+      `${chosen} belongs to the ${chosenRegion} region. This piece is ${culture} and comes from the ${region} region${place ? `: ${place}` : ''}.`,
     whySameRegion: (chosen: string, region: string, culture: string, place: string) =>
-      `${chosen} is also from the ${region} region, but this piece is attributed to ${culture} (${place}).`,
-    whyUnknown: (culture: string, place: string) => `This piece is attributed to ${culture} (${place}).`,
+      `${chosen} is also from the ${region} region, but this piece is attributed to ${culture}${place ? ` (${place})` : ''}.`,
+    whyUnknown: (culture: string, place: string) => `This piece is attributed to ${culture}${place ? ` (${place})` : ''}.`,
     kept: (museum: string, country: string) => `Today it is kept at ${museum} (${country}).`,
     revealed: 'Record revealed',
     earned: (n: number) => `+${n} pts`,
@@ -392,6 +395,9 @@ export const GEOCULTURA_COPY = {
     playAgain: 'Play with five new works',
     hit: 'Correct',
     miss: 'Missed',
+    shortcutHint: 'Keys 1 to 4 to answer · Enter to continue',
+    progressSr: (hits: number, misses: number) => `${hits} correct and ${misses} missed so far.`,
+    youChose: (culture: string) => `You chose ${culture}`,
     credit: 'GeoCultura: a game by the Byters team (Roger Zambrano, Yosue Morocho, Stalin Ortega, Luis Diego Hernández Calva and Angel Hernández González), built on verified catalog data.',
   },
 } as const;
