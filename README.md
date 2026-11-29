@@ -29,7 +29,7 @@
   &nbsp;&middot;&nbsp;
   <a href="#requisitos-del-reto"><b>Reto</b></a>
   &nbsp;&middot;&nbsp;
-  <a href="#video"><b>Video</b></a>
+  <a href="#web"><b>Web</b></a>
   &nbsp;&middot;&nbsp;
   <a href="#licencias"><b>Licencias</b></a>
   &nbsp;&middot;&nbsp;
@@ -190,13 +190,9 @@ Resumen de las nueve recomendaciones de la web (ruta `/museums#recomendaciones-m
 
 La página incluye un validador: un museo puede pegar un extracto de su catálogo y el navegador revisa esos mismos campos sin enviar nada a ningún servidor.
 
-## Video
+## Web
 
-<p align="center">
-  <img src="assets/video-thumb.webp" alt="Presentación en video de Amatohtli. Primer capítulo: la portada del archivo con las figurillas que llegan" width="100%" />
-</p>
-
-El video de presentación se adjunta en la entrega pública de CoAfina 2026 · Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+**Pruébalo en vivo:** [https://reasons-designer-learn-liabilities.trycloudflare.com/](https://reasons-designer-learn-liabilities.trycloudflare.com/)
 
 ## Equipo
 
@@ -212,7 +208,7 @@ Amatohtli parte del prototipo que BrandoLightx23 presentó en el Hackatón BAM B
 
 ## Licencias
 
-- **Contenido original de Amatohtli** (textos, diseño, gráficos y video de presentación): [Creative Commons Atribución 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es). Ver [LICENSE-CONTENIDO.md](LICENSE-CONTENIDO.md).
+- **Contenido original de Amatohtli** (textos, diseño, gráficos): [Creative Commons Atribución 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es). Ver [LICENSE-CONTENIDO.md](LICENSE-CONTENIDO.md).
 - **Código:** [MIT](LICENSE), © 2026 Equipo Byters · CoAfina 2026.
 - **Tipografías:** SIL Open Font License. [Newsreader](https://github.com/google/fonts/blob/main/ofl/newsreader/OFL.txt) · [Plus Jakarta Sans](https://github.com/google/fonts/blob/main/ofl/plusjakartasans/OFL.txt) · [IBM Plex Mono](https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt).
 
@@ -231,14 +227,12 @@ La licencia de cada pieza viaja en su ficha y es la que manda. Las capturas de e
 
 **Entrega de CoAfina 2026, Reto 08 (29 de noviembre de 2026).** La web y la API funcionan con PostgreSQL y las 751 piezas.
 
-<!-- DEMO_URL: añade aquí el enlace a la instancia pública cuando exista. -->
-
 - Disponible: todas las vistas, los dos idiomas, la Guía local, el validador de catálogos y la copia de respaldo sin base de datos.
 - Evaluados, todavía sin integrar: The Met, LACMA y el Museo Histórico de Berna.
-- Pendiente: la instancia pública.
+- Pendiente: una instancia pública permanente. El enlace de la sección [Web](#web) es temporal.
 
 ## English summary
 
 **Amatohtli** is a pre-Columbian art archive built for CoAfina 2026 Challenge 08, part of Wikimedia's *Wiki Loves Collective Memories*. It brings together **751 artworks from four museums** (Museum Rietberg, Cleveland Museum of Art, Museo Chileno de Arte Precolombino and Birmingham Museum of Art) under one harmonized metadata schema, and follows each piece from its documented region of origin to the museum that holds it today. Missing data is shown as missing, never filled in.
 
-It answers both mandatory requirements of the challenge: a **metadata equivalence table** across the four museums, and **recommendations for heritage institutions** on licensing, image widths, required fields and persistent links, both on the *For museums* page (`/museums`). The web app uses React 19, TypeScript and Vite; the API in `backend/` runs Express 5 on Bun with PostgreSQL. Use the ES/EN switch to browse in English. Original content (text, design, graphics and the video) is CC BY 4.0; code is [MIT](LICENSE); each artwork keeps its source license.
+It answers both mandatory requirements of the challenge: a **metadata equivalence table** across the four museums, and **recommendations for heritage institutions** on licensing, image widths, required fields and persistent links, both on the *For museums* page (`/museums`). The web app uses React 19, TypeScript and Vite; the API in `backend/` runs Express 5 on Bun with PostgreSQL. Use the ES/EN switch to browse in English. Original content (text, design and graphics) is CC BY 4.0; code is [MIT](LICENSE); each artwork keeps its source license.
