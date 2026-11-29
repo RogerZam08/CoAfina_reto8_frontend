@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Search, Sparkles, Menu, X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { runViewTransition } from '../../../lib/view-transition';
-import { useCollection } from '../../context/CollectionContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface SiteHeaderProps {
@@ -11,68 +10,9 @@ interface SiteHeaderProps {
   onOpenGuide: () => void;
 }
 
-function RollingArchiveCounter({
-  targetIndex,
-  total,
-}: {
-  targetIndex: number | null;
-  total: number;
-}) {
-  const { lang, tr } = useLanguage();
-  const [displayed, setDisplayed] = useState<number>(targetIndex ?? total);
-
-  useEffect(() => {
-    const dest = targetIndex ?? total;
-    const startVal = displayed;
-    if (startVal === dest) return;
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setDisplayed(dest);
-      return;
-    }
-
-    const startTime = performance.now();
-    const duration = 650;
-    let raf = 0;
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplayed(Math.round(startVal + (dest - startVal) * eased));
-      if (t < 1) {
-        raf = requestAnimationFrame(tick);
-      }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [targetIndex, total]);
-
-  const padded = String(displayed).padStart(2, '0');
-  const totalPadded = String(total).padStart(2, '0');
-
-  return (
-    <span
-      data-testid="header-rolling-counter"
-      aria-label={
-        targetIndex !== null
-          ? lang === 'en'
-            ? `Artwork ${targetIndex} of ${total}`
-            : `Obra ${targetIndex} de ${total}`
-          : `${total} ${tr.nav.rollingLabelTotal}`
-      }
-      className="hidden sm:inline-flex items-center font-mono text-[11px] tabular-nums tracking-[0.12em] text-[var(--color-muted)] whitespace-nowrap shrink-0"
-    >
-      {targetIndex !== null ? `[ ${padded} / ${totalPadded} ]` : `[ ${totalPadded} ${tr.nav.rollingWorksBadge} ]`}
-    </span>
-  );
-}
-
 export function SiteHeader({ onOpenSearch, onOpenGuide }: SiteHeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { objects } = useCollection();
   const { lang, setLang, tr } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -88,13 +28,6 @@ export function SiteHeader({ onOpenSearch, onOpenGuide }: SiteHeaderProps) {
       ] as const,
     [tr]
   );
-
-  const activeObjectIndex = useMemo(() => {
-    const match = location.pathname.match(/^\/object\/([^/]+)$/);
-    if (!match) return null;
-    const idx = objects.findIndex((o) => o.id === decodeURIComponent(match[1]));
-    return idx >= 0 ? idx + 1 : null;
-  }, [location.pathname, objects]);
 
   const handleNav = (to: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -116,10 +49,6 @@ export function SiteHeader({ onOpenSearch, onOpenGuide }: SiteHeaderProps) {
               AMATOHTLI
             </span>
           </Link>
-          <RollingArchiveCounter
-            targetIndex={activeObjectIndex}
-            total={objects.length}
-          />
         </div>
 
         <nav
