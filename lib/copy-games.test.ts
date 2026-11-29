@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COPY_GAMES } from './copy-games.ts';
+import { COPY_GAMES, GEOCULTURA_COPY } from './copy-games.ts';
 
 function shape(value: unknown, path = ''): string[] {
   if (typeof value === 'function') return [`${path}:fn(${(value as (...a: never[]) => unknown).length})`];
@@ -33,7 +33,14 @@ test('copy-games: ningún valor EN está vacío', () => {
 });
 
 test('copy-games: las funciones EN devuelven texto con los parámetros', () => {
-  assert.match(COPY_GAMES.en.expedition.seals(3), /3 of 6/);
+  assert.match(GEOCULTURA_COPY.en.doneTitle(3, 5, '600'), /3 of 5.*600/);
   assert.match(COPY_GAMES.en.page.routeHeading('Route', 5), /Route.*5/);
   assert.match(COPY_GAMES.en.geography.reveal('Peru', 'Rietberg', '1'), /Peru.*Rietberg.*1/);
+});
+
+test('GEOCULTURA_COPY: es y en tienen las mismas claves y ningún texto EN vacío', () => {
+  assert.deepEqual(shape(GEOCULTURA_COPY.en), shape(GEOCULTURA_COPY.es));
+  for (const [path, value] of strings(GEOCULTURA_COPY.en)) {
+    assert.ok(value.trim().length > 0, `vacío: ${path}`);
+  }
 });

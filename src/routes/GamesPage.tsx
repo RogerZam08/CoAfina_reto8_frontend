@@ -8,7 +8,7 @@ import { answerFromCollectionData } from '../../lib/collection';
 import { computeExplorerProfile, getExplorerQuizQuestions, type ExplorerProfileId } from '../../lib/explorer-game';
 import { runViewTransition } from '../../lib/view-transition';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
-import { ExpeditionGame } from '../components/ExpeditionGame';
+import { GeoCulturaGame } from '../components/GeoCulturaGame';
 import type { ArtworkObject } from '../../lib/schema';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../context/LanguageContext';
@@ -18,7 +18,7 @@ import { localizedTitle } from '../../lib/i18n-data';
 export function GamesPage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
-  const { objects } = useCollection();
+  const { objects, loading } = useCollection();
   const { lang } = useLanguage();
   const t = COPY_GAMES[lang].page;
   const quizQuestions = useMemo(() => getExplorerQuizQuestions(lang), [lang]);
@@ -68,7 +68,7 @@ export function GamesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-14">
-      <ExpeditionGame objects={objects} />
+      <GeoCulturaGame objects={objects} loading={loading} />
       <TeamGames objects={objects} />
       <section
         id="perfil"

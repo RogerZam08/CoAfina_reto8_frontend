@@ -7,8 +7,14 @@ import {
   GEOCULTURA_ROUNDS_TOTAL,
   buildGeoCulturaRounds,
   computeMuseumDistanceKm,
+  buildCultureRegionIndex,
+  explainGeoCulturaAnswer,
   getOriginCoords,
+  isGeoCulturaCorrect,
+  isGeoCulturaEligible,
   normalizeGeoCulture,
+  scoreGeoCulturaAnswer,
+  summarizeGeoCultura,
 } from './geocultura-game.ts';
 
 const rawJson = fs.readFileSync(path.resolve(process.cwd(), 'data/objects.json'), 'utf8');
@@ -76,4 +82,64 @@ test('buildGeoCulturaRounds builds up to 5 multi-museum rounds with 4 distinct o
     assert.equal(r.options.includes(r.artwork.culture), true);
     assert.ok(r.km !== null && Number.isFinite(r.km) && r.km >= 0);
   }
+});
+
+function piece(over: Partial<ArtworkObject>): ArtworkObject {
+  return { ...objects[0], ...over };
+}
+
+test('T-080 · solo entran piezas con cultura, región y museo verificados', () => {
+  const base = objects.find((o) => o.museum.id === 'cleveland' && o.region === 'Mesoamérica');
+  assert.ok(base);
+  assert.equal(isGeoCulturaEligible(base), true);
+  assert.equal(isGeoCulturaEligible({ ...base, region: 'Región por definir' }), false);
+  assert.equal(isGeoCulturaEligible({ ...base, museum: { ...base.museum, id: 'museo-sin-ubicacion' } as unknown as ArtworkObject['museum'] }), false);
+  assert.equal(isGeoCulturaEligible({ ...base, culture: 'Sin atribución' }), false);
+  assert.equal(isGeoCulturaEligible({ ...base, culture: 'Andes Centrales' }), false, 'una región no es una cultura');
+  assert.equal(isGeoCulturaEligible({ ...base, culture: 'Policromo Papagayo' }), false, 'un estilo cerámico no es una cultura');
+  assert.equal(isGeoCulturaEligible({ ...base, image_thumb_400: '', image_full: '' }), false);
+
+  const rounds = buildGeoCulturaRounds(
+    [...objects, { ...base, id: 'x-sin-region', culture: 'Inventada', region: 'Región por definir' }],
+    GEOCULTURA_ROUNDS_TOTAL,
+    7
+  );
+  for (const r of rounds) {
+    assert.notEqual(r.artwork.region, 'Región por definir');
+    assert.ok(r.options.every((o) => o !== 'Inventada'), 'una cultura sin región no se ofrece como opción');
+  }
+});
+
+test('T-080 · puntuación del equipo: 200 por acierto y +50 por racha; el fallo reinicia', () => {
+  assert.deepEqual(scoreGeoCulturaAnswer(true, 0), { points: 200, streak: 1 });
+  assert.deepEqual(scoreGeoCulturaAnswer(true, 1), { points: 250, streak: 2 });
+  assert.deepEqual(scoreGeoCulturaAnswer(true, 3), { points: 350, streak: 4 });
+  assert.deepEqual(scoreGeoCulturaAnswer(false, 4), { points: 0, streak: 0 });
+});
+
+test('T-080 · la explicación dice por qué: otra región, misma región o acierto', () => {
+  const maya = piece({ id: 'a', culture: 'Maya', region: 'Mesoamérica', museum: { id: 'cleveland', name: 'CMA', country: 'EE. UU.' } });
+  const azteca = piece({ id: 'b', culture: 'Azteca (Mexica)', region: 'Mesoamérica', museum: { id: 'cleveland', name: 'CMA', country: 'EE. UU.' } });
+  const moche = piece({ id: 'c', culture: 'Moche', region: 'Andes', museum: { id: 'rietberg', name: 'Rietberg', country: 'Suiza' } });
+  const index = buildCultureRegionIndex([maya, azteca, moche]);
+  assert.equal(index.get('moche'), 'Andes');
+  assert.equal(index.get('azteca'), 'Mesoamérica');
+
+  const round = { artwork: maya };
+  assert.deepEqual(explainGeoCulturaAnswer(round, 'Cultura Maya', index), { kind: 'correct' });
+  assert.equal(isGeoCulturaCorrect(round, 'maya '), true);
+  assert.deepEqual(explainGeoCulturaAnswer(round, 'Moche', index), { kind: 'other-region', chosenRegion: 'Andes' });
+  assert.deepEqual(explainGeoCulturaAnswer(round, 'Azteca (Mexica)', index), { kind: 'same-region' });
+  assert.deepEqual(explainGeoCulturaAnswer(round, 'Olmeca', index), { kind: 'region-unknown' });
+});
+
+test('T-080 · resumen: aciertos, mejor racha y solo las distancias conocidas', () => {
+  const a = piece({ id: 'a' });
+  const s = summarizeGeoCultura([
+    { artwork: a, chosen: 'x', correct: true, km: 1000 },
+    { artwork: a, chosen: 'x', correct: true, km: null },
+    { artwork: a, chosen: 'x', correct: false, km: 500 },
+    { artwork: a, chosen: 'x', correct: true, km: 250 },
+  ]);
+  assert.deepEqual(s, { hits: 3, total: 4, bestStreak: 2, knownKm: 1750, knownKmCount: 3 });
 });

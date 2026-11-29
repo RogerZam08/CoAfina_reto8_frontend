@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { buildGeoCulturaRounds } from '../../lib/geocultura-game';
 import {
   buildQuizQuestions,
   evaluateQuizChoice,
@@ -14,30 +13,20 @@ import {
   translateObjectType,
   translateCountry,
   translateCulture,
-  translateCultureRegion,
   translateMaterial,
   translateEraName,
 } from '../../lib/i18n-data';
 import { useLanguage } from '../context/LanguageContext';
-import { stampObject } from './Passport';
 import { ArtworkImage } from './ui/ArtworkImage';
 import { Figurine, type FigurineKind } from './procession/Figurine';
 
-type Mode = 'geo' | QuizMode;
+type Mode = QuizMode;
 const modes = [
-  ['geo', 'valdivia', 'geoIntro'],
   ['guess-culture', 'chancay', 'cultureIntro'],
   ['where-from', 'nayarit', 'originIntro'],
 ] as const satisfies readonly [Mode, FigurineKind, string][];
 function deal(objects: ArtworkObject[], mode: Mode) {
-  if (mode === 'geo')
-    return buildGeoCulturaRounds(objects).map((round) => ({
-      ...round,
-      correctAnswer: round.artwork.culture,
-    }));
-  return buildQuizQuestions(objects, mode, undefined, Date.now()).map(
-    (round) => ({ ...round, km: null as number | null }),
-  );
+  return buildQuizQuestions(objects, mode, undefined, Date.now());
 }
 
 export function TeamGames({ objects }: { objects: ArtworkObject[] }) {
@@ -86,20 +75,9 @@ export function TeamGames({ objects }: { objects: ArtworkObject[] }) {
     if (result.isCorrect) {
       setHits(hits + 1);
       setBest(Math.max(best, result.nextStreak));
-      if (game.mode === 'geo')
-        stampObject(
-          round.artwork.id,
-          round.artwork.region === 'Región por definir'
-            ? undefined
-            : round.artwork.region,
-        );
     }
     setStreak(result.nextStreak);
-    setScore(
-      game.mode === 'geo' && result.isCorrect
-        ? score + 200 + streak * 50
-        : result.nextScore,
-    );
+    setScore(result.nextScore);
     setChosen(option);
   }
 
@@ -107,8 +85,6 @@ export function TeamGames({ objects }: { objects: ArtworkObject[] }) {
     game?.mode === 'where-from'
       ? translateCountry(value, lang)
       : translateCulture(value, lang);
-  const knownDistances =
-    game?.rounds.flatMap((r) => (r.km === null ? [] : [r.km])) ?? [];
   const caption =
     art &&
     (chosen === null
@@ -193,9 +169,7 @@ export function TeamGames({ objects }: { objects: ArtworkObject[] }) {
               <div className="space-y-3">
                 <p>
                   {t.hint} ·{' '}
-                  {game.mode === 'geo'
-                    ? translateCultureRegion(art.region, lang)
-                    : game.mode === 'where-from'
+                  {game.mode === 'where-from'
                       ? [
                           translateCulture(art.culture, lang),
                           translateEraName(art.era, lang),
@@ -242,41 +216,7 @@ export function TeamGames({ objects }: { objects: ArtworkObject[] }) {
                 )}
               </div>
             </div>
-          ) : (
-            game.mode === 'geo' &&
-            game.rounds.length > 0 && (
-              <div>
-                {knownDistances.length > 0 && (
-                  <p className="font-display text-2xl">
-                    {t.total} · ≈{' '}
-                    {knownDistances
-                      .reduce((sum, km) => sum + km, 0)
-                      .toLocaleString(lang)}{' '}
-                    km
-                  </p>
-                )}
-                <p>{t.distance}</p>
-                <ul className="mt-3 divide-y divide-[var(--color-border)]">
-                  {game.rounds.map(({ artwork, km }) => (
-                    <li
-                      key={artwork.id}
-                      className="flex flex-wrap justify-between gap-x-4 py-2"
-                    >
-                      <span>
-                        {localizedTitle(artwork, lang).text} ·{' '}
-                        {artwork.museum.name}
-                      </span>
-                      <span className="font-mono">
-                        {km === null
-                          ? t.absent
-                          : '≈ ' + km.toLocaleString(lang) + ' km'}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          )}
+          ) : null}
           <button
             type="button"
             className={action}

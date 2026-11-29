@@ -45,10 +45,10 @@ export function normalizeGeoCulture(value: string): string {
     .trim();
 }
 
-// Some catalog culture fields contain a period or geographic area alone.
+// Some catalog culture fields contain a period, a ceramic style or a geographic area alone.
 export function catalogCulture(artwork: ArtworkObject): string | null {
   const value = artwork.culture.trim();
-  return !value || /sin atribuci|desconocid|unattributed|unknown|region|periodo|vertiente|^costa rica$|^panam[aá]( precolombino)?$/i.test(value) ? null : value;
+  return !value || /sin atribuci|desconocid|unattributed|unknown|region|periodo|vertiente|^costa rica$|^panam[aá]( precolombino)?$|^andes( centrales| del sur| del norte)?$|^mesoam[eé]rica$|^amazon[ií]a$|^caribe$|^estilo |^policromo /i.test(value) ? null : value;
 }
 
 export function getOriginCoords(art: ArtworkObject): readonly [number, number] | null {
@@ -98,6 +98,16 @@ function createMulberry32(seed: number): () => number {
   };
 }
 
+// Solo entran piezas con cultura, región y museo verificados y con imagen.
+export function isGeoCulturaEligible(o: ArtworkObject): boolean {
+  return (
+    catalogCulture(o) !== null &&
+    o.region !== 'Región por definir' &&
+    Boolean(MUSEUM_COORDS[o.museum.id]) &&
+    Boolean(o.image_thumb_400 || o.image_full)
+  );
+}
+
 /**
  * Builds 5 rounds prioritizing museum diversity (including MCHAP, Birmingham, Cleveland,
  * and Rietberg) with 4 distinct cultural choices and real Haversine displacement distance.
@@ -108,11 +118,7 @@ export function buildGeoCulturaRounds(
   seed = Date.now()
 ): GeoCulturaRound[] {
   const rng = createMulberry32(seed);
-  const eligible = objects.filter(
-    (o) =>
-      catalogCulture(o) !== null && o.region !== "Región por definir" &&
-      Boolean(o.image_thumb_400 || o.image_full)
-  );
+  const eligible = objects.filter(isGeoCulturaEligible);
 
   const uniqueCultures = new Map<string, string>();
   for (const o of eligible) {
@@ -168,4 +174,90 @@ export function buildGeoCulturaRounds(
       km: computeMuseumDistanceKm(artwork),
     };
   });
+}
+
+export const GEOCULTURA_BASE_POINTS = 200;
+export const GEOCULTURA_STREAK_BONUS = 50;
+
+export interface GeoCulturaScore {
+  points: number;
+  streak: number;
+}
+
+// Puntuación del equipo: 200 por acierto + 50 por cada acierto previo de la racha.
+export function scoreGeoCulturaAnswer(correct: boolean, previousStreak: number): GeoCulturaScore {
+  if (!correct) return { points: 0, streak: 0 };
+  const streak = previousStreak + 1;
+  return { points: GEOCULTURA_BASE_POINTS + (streak - 1) * GEOCULTURA_STREAK_BONUS, streak };
+}
+
+export function isGeoCulturaCorrect(round: Pick<GeoCulturaRound, 'artwork'>, chosen: string): boolean {
+  return normalizeGeoCulture(chosen) === normalizeGeoCulture(round.artwork.culture);
+}
+
+// Región más frecuente de cada cultura en el catálogo cargado.
+export function buildCultureRegionIndex(objects: readonly ArtworkObject[]): Map<string, RegionName> {
+  const counts = new Map<string, Map<RegionName, number>>();
+  for (const o of objects) {
+    if (!isGeoCulturaEligible(o)) continue;
+    const key = normalizeGeoCulture(o.culture);
+    const byRegion = counts.get(key) ?? new Map<RegionName, number>();
+    byRegion.set(o.region, (byRegion.get(o.region) ?? 0) + 1);
+    counts.set(key, byRegion);
+  }
+  const index = new Map<string, RegionName>();
+  for (const [key, byRegion] of counts) {
+    const [top] = [...byRegion.entries()].sort((a, b) => b[1] - a[1]);
+    if (top) index.set(key, top[0]);
+  }
+  return index;
+}
+
+export type GeoCulturaVerdict =
+  | { kind: 'correct' }
+  | { kind: 'other-region'; chosenRegion: RegionName }
+  | { kind: 'same-region' }
+  | { kind: 'region-unknown' };
+
+// Explica el acierto o el fallo solo con datos del catálogo.
+export function explainGeoCulturaAnswer(
+  round: Pick<GeoCulturaRound, 'artwork'>,
+  chosen: string,
+  cultureRegions: ReadonlyMap<string, RegionName>
+): GeoCulturaVerdict {
+  if (isGeoCulturaCorrect(round, chosen)) return { kind: 'correct' };
+  const chosenRegion = cultureRegions.get(normalizeGeoCulture(chosen));
+  if (!chosenRegion) return { kind: 'region-unknown' };
+  if (chosenRegion === round.artwork.region) return { kind: 'same-region' };
+  return { kind: 'other-region', chosenRegion };
+}
+
+export interface GeoCulturaSummary {
+  hits: number;
+  total: number;
+  bestStreak: number;
+  knownKm: number;
+  knownKmCount: number;
+}
+
+export function summarizeGeoCultura(history: readonly GeoCulturaAnswerRecord[]): GeoCulturaSummary {
+  let streak = 0;
+  let bestStreak = 0;
+  let knownKm = 0;
+  let knownKmCount = 0;
+  for (const item of history) {
+    streak = item.correct ? streak + 1 : 0;
+    bestStreak = Math.max(bestStreak, streak);
+    if (item.km !== null) {
+      knownKm += item.km;
+      knownKmCount++;
+    }
+  }
+  return {
+    hits: history.filter((item) => item.correct).length,
+    total: history.length,
+    bestStreak,
+    knownKm,
+    knownKmCount,
+  };
 }
