@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/amatohtli-logo.svg" alt="Logotipo de Amatohtli: una figurilla Valdivia dibujada en un sello bermellón" width="88" height="88" />
+  <img src="assets/amatohtli-sello.svg" alt="Logotipo de Amatohtli: una figurilla Valdivia dibujada en un sello bermellón" width="88" height="88" />
 </p>
 
 <h1 align="center">Amatohtli</h1>
@@ -71,7 +71,7 @@ Muchas figuras, vasijas y tejidos de América se conservan hoy en museos lejos d
   <tr>
     <td width="50%" valign="top">
       <img src="assets/feature-detalle.webp" alt="Ficha del Panel con mujer noble maya: fotografía, material, dimensiones, época, licencia CC0 y enlaces al catálogo y a Wikimedia Commons" width="100%" />
-      <p><b>Ficha de la pieza</b><br />Amplía la fotografía, escucha la ficha y sigue el viaje de la pieza hasta el sello de llegada al museo.</p>
+      <p><b>Ficha de la pieza</b><br />Amplía la fotografía, recorre sus cuatro capas (superficie, material, técnica e inscripción), escucha la ficha y sigue el viaje de la pieza hasta el museo.</p>
     </td>
     <td width="50%" valign="top">
       <img src="assets/feature-linea-tiempo.webp" alt="Línea de tiempo: cuatro mil años en capítulos, del Formativo temprano al Posclásico, con un trazo que une las obras" width="100%" />
@@ -176,7 +176,7 @@ La web añade una columna con The Met, evaluado como quinto museo posible. Estad
 
 | Enlace permanente al catálogo | Rango de fechas numérico | Dimensiones publicadas | Identificador de Wikidata |
 | :---: | :---: | :---: | :---: |
-| 751 de 751 | 689 de 751 | 751 de 751 | 677 de 751 |
+| 751 de 751 | 692 de 751 | 751 de 751 | 680 de 751 |
 
 ### 2. Recomendaciones a las instituciones
 
@@ -235,7 +235,7 @@ La licencia de cada pieza viaja en su ficha y es la que manda. Las capturas de e
 
 <!-- DEMO_URL: añade aquí el enlace a la instancia pública cuando exista. -->
 
-- Disponible: las nueve vistas, los dos idiomas, la Guía local, el validador de catálogos y la copia de respaldo sin base de datos.
+- Disponible: todas las vistas, los dos idiomas, la Guía local, el validador de catálogos y la copia de respaldo sin base de datos.
 - Evaluados, todavía sin integrar: The Met, LACMA y el Museo Histórico de Berna.
 - Pendiente: la instancia pública.
 
