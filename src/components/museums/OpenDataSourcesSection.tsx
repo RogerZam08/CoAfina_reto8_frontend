@@ -4,6 +4,7 @@ import { siteCopy } from '../../../lib/copy-site';
 import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../../lib/utils';
 import { OpenDataExport } from './OpenDataExport';
+import { MuseumMaturity } from './MuseumMaturity';
 
 /**
  * T-033 · Portal de datos abiertos y «Acerca de / Fuentes del reto»
@@ -46,6 +47,8 @@ export function OpenDataSourcesSection() {
           {t.intro}
         </p>
       </div>
+
+      <MuseumMaturity />
 
       <OpenDataExport />
 

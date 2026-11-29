@@ -21,8 +21,6 @@ export const SITE_COPY = {
   es: {
     door: DOOR_COPY.es,
     museums: {
-      proofWorks: (n: number) => `${n} obras`,
-      proofMuseums: (n: number) => `${n} museos`,
       eyebrow: '[ PARA LOS MUSEOS · GUÍA EDITORIAL DE METADATOS ABIERTOS ]',
       onThisPage: 'En esta página',
       navRecommendations: '9 recomendaciones',
@@ -30,13 +28,18 @@ export const SITE_COPY = {
       navComparator: 'Comparador',
       navOpenData: 'Datos abiertos y descargas',
       navValidator: 'Prueba tu catálogo',
+      heroTitle: 'Abrir una colección también es devolver acceso.',
+      connected: {
+        title: 'Instituciones conectadas',
+        works: (n: number) => `${n} ${n === 1 ? 'obra' : 'obras'}`,
+        openMuseum: (name: string, n: number) => `Ver ${n === 1 ? 'la obra' : `las ${n} obras`} de ${name} en la colección`,
+      },
       auditLead: '¿Qué datos publica cada museo sobre sus obras?',
-      heroDek: 'Abrir una colección también es devolver acceso: imágenes en dominio público, fechas consistentes y enlaces permanentes dejan que comunidades, docentes e investigadores encuentren estas piezas sin barreras. Mira abajo las métricas de este catálogo o prueba cómo se integraría el tuyo.',
+      heroDek: 'Imágenes en dominio público, fechas consistentes y enlaces permanentes dejan que comunidades, docentes e investigadores encuentren estas piezas sin barreras. Mira abajo las métricas de este catálogo o prueba cómo se integraría el tuyo.',
       lead: 'No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos CC0 en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.',
-      collectionsByMuseum: 'Colecciones por museo',
       guidedBtn: 'Visita guiada · 5 paradas',
-      auditEyebrow: '[ AUDITORÍA DEL CATÁLOGO ACTUAL ]',
-      auditTitle: (n: number) => `Radiografía de los ${n} registros`,
+      auditEyebrow: '[ AUDITORÍA EN VIVO DEL CATÁLOGO CARGADO ]',
+      auditTitle: (n: number) => `Radiografía de transparencia de los ${n} registros`,
       scorecard: {
         catalog: 'Enlace permanente de catálogo',
         dates: 'Rango cronológico numérico verificado',
@@ -71,7 +74,7 @@ export const SITE_COPY = {
         },
         'rec-05': {
           q: '05 · ¿Por qué las portadas se ven borrosas o pesan 18 MB?',
-          proof: '3 hashes reparados · 4 anchos' as RecProof,
+          proof: 'Anchos de 500 a 1920 px' as RecProof,
           a: 'Porque solo existen dos extremos: miniaturas de 400 px o TIFF de 9 MB. Sirvan anchos intermedios estándar (500w / 960w / 1280w / 1920w) con licencia CC0 explícita.',
         },
         'rec-06': {
@@ -91,7 +94,7 @@ export const SITE_COPY = {
         },
         'rec-09': {
           q: '09 · ¿Y el rendimiento para visitantes desde móvil en América Latina?',
-          proof: 'Puerta < 200 KB gzip · 0 3D' as RecProof,
+          proof: 'Portada ligera, sin 3D' as RecProof,
           a: 'Paginación real, compresión gzip/brotli, caché HTTP y cero dependencias 3D innecesarias. Una obra tarda milisegundos en abrirse, no quince segundos.',
         },
       },
@@ -221,6 +224,25 @@ export const SITE_COPY = {
       eyebrow: '[ PORTAL DE DATOS ABIERTOS · FUENTES DEL RETO ]',
       title: 'De dónde salen los datos, y qué falta',
       intro: 'Cuatro colecciones con licencia abierta alimentan o alimentarán Amatohtli. The Met, LACMA y el Museo Histórico de Berna se evaluaron con el Anexo del reto y quedan fuera por ahora: aquí se explica por qué.',
+      maturity: {
+        title: 'Madurez de publicación por museo',
+        lead: 'Qué parte de las obras de cada museo trae cada dato en el catálogo cargado. Una brecha se declara; no se rellena.',
+        average: 'Cobertura media',
+        works: (n: number) => `${n} ${n === 1 ? 'obra' : 'obras'}`,
+        fields: { catalog: 'Enlace de catálogo', dates: 'Fechas numéricas', dimensions: 'Medidas', wikidata: 'Wikidata', photo: 'Foto' },
+        have: (n: number, total: number) => `${n} de ${total}`,
+        priority: 'Prioridad',
+        advice: {
+          catalog: 'Publiquen un enlace permanente de catálogo por obra.',
+          dates: 'Publiquen date_start y date_end como enteros con signo.',
+          dimensions: 'Publiquen las medidas reales de cada obra, con unidades.',
+          wikidata: 'Vinculen cada obra con su identificador Wikidata (QID).',
+          photo: 'Sirvan una foto por obra, en anchos legibles y con licencia explícita.',
+        },
+        priorityLine: (field: string, pct: number) => `${field}: solo ${pct}% de las obras`,
+        allComplete: 'Todos los campos medidos están completos en este museo.',
+        openMuseum: (name: string) => `Ver la colección de ${name}`,
+      },
       caption: 'Fuentes de datos abiertos de Amatohtli: museos integrados, en integración y evaluados del Anexo del reto',
       export: {
         title: 'Descarga el catálogo cargado',
@@ -303,8 +325,6 @@ export const SITE_COPY = {
   en: {
     door: DOOR_COPY.en,
     museums: {
-      proofWorks: (n: number) => `${n} works`,
-      proofMuseums: (n: number) => `${n} museums`,
       eyebrow: '[ FOR MUSEUMS · EDITORIAL GUIDE TO OPEN METADATA ]',
       onThisPage: 'On this page',
       navRecommendations: '9 recommendations',
@@ -312,13 +332,18 @@ export const SITE_COPY = {
       navComparator: 'Comparator',
       navOpenData: 'Open data and downloads',
       navValidator: 'Test your catalog',
+      heroTitle: 'Opening a collection also restores access.',
+      connected: {
+        title: 'Connected institutions',
+        works: (n: number) => `${n} ${n === 1 ? 'work' : 'works'}`,
+        openMuseum: (name: string, n: number) => `See ${n === 1 ? 'the work' : `all ${n} works`} from ${name} in the collection`,
+      },
       auditLead: 'What information does each museum publish about its works?',
-      heroDek: 'Opening a collection also restores access: public-domain images, consistent dates and persistent links let communities, educators and researchers find these pieces without barriers. See this catalog’s metrics below, or test how yours would integrate.',
+      heroDek: 'Public-domain images, consistent dates and persistent links let communities, educators and researchers find these pieces without barriers. See this catalog’s metrics below, or test how yours would integrate.',
       lead: 'You do not need to wait ten years for treaties to open a display case. When a museum publishes CC0 photos at readable widths, dates with the correct sign and links that never expire, communities regain real access to their heritage from day one.',
-      collectionsByMuseum: 'Collections by museum',
       guidedBtn: 'Guided tour · 5 stops',
-      auditEyebrow: '[ AUDIT OF THE CURRENT CATALOG ]',
-      auditTitle: (n: number) => `Breakdown of the ${n} records`,
+      auditEyebrow: '[ LIVE AUDIT OF THE LOADED CATALOG ]',
+      auditTitle: (n: number) => `Live record transparency breakdown (${n})`,
       scorecard: {
         catalog: 'Permanent catalog link',
         dates: 'Verified numeric date range',
@@ -353,7 +378,7 @@ export const SITE_COPY = {
         },
         'rec-05': {
           q: '05 · Why do cover images look blurry or weigh 18 MB?',
-          proof: '3 hashes fixed · 4 widths' as RecProof,
+          proof: 'Widths from 500 to 1920 px' as RecProof,
           a: 'Because only two extremes exist: 400 px thumbnails or 9 MB TIFFs. Serve standard intermediate widths (500w / 960w / 1280w / 1920w) with an explicit CC0 license.',
         },
         'rec-06': {
@@ -373,7 +398,7 @@ export const SITE_COPY = {
         },
         'rec-09': {
           q: '09 · And performance for mobile visitors in Latin America?',
-          proof: 'Door < 200 KB gzip · 0 3D' as RecProof,
+          proof: 'Light entry page, no 3D' as RecProof,
           a: 'Real pagination, gzip/brotli compression, HTTP caching and zero unnecessary 3D dependencies. A work opens in milliseconds, not fifteen seconds.',
         },
       },
@@ -503,6 +528,25 @@ export const SITE_COPY = {
       eyebrow: '[ OPEN DATA PORTAL · CHALLENGE SOURCES ]',
       title: 'Where the data comes from, and what is missing',
       intro: 'Four collections with open licenses feed or will feed Amatohtli. The Met, LACMA and the Bern Historical Museum were evaluated against the challenge Annex and stay out for now: here is why.',
+      maturity: {
+        title: 'Publishing maturity by museum',
+        lead: 'What share of each museum’s works carries each field in the loaded catalog. A gap is declared, never filled in.',
+        average: 'Average coverage',
+        works: (n: number) => `${n} ${n === 1 ? 'work' : 'works'}`,
+        fields: { catalog: 'Catalog link', dates: 'Numeric dates', dimensions: 'Dimensions', wikidata: 'Wikidata', photo: 'Photo' },
+        have: (n: number, total: number) => `${n} of ${total}`,
+        priority: 'Priority',
+        advice: {
+          catalog: 'Publish a permanent catalog link for every work.',
+          dates: 'Publish date_start and date_end as signed integers.',
+          dimensions: 'Publish the real dimensions of each work, with units.',
+          wikidata: 'Link every work to its Wikidata identifier (QID).',
+          photo: 'Serve one photo per work, at readable widths and with an explicit license.',
+        },
+        priorityLine: (field: string, pct: number) => `${field}: only ${pct}% of works`,
+        allComplete: 'Every measured field is complete for this museum.',
+        openMuseum: (name: string) => `See the collection of ${name}`,
+      },
       caption: 'Amatohtli open data sources: integrated museums, museums being integrated and museums evaluated from the challenge Annex',
       export: {
         title: 'Download the loaded catalog',

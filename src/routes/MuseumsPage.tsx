@@ -6,7 +6,9 @@ import { Link, useNavigate } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
+  Building2,
   ChevronDown,
+  Database,
   FlaskConical,
   Scale,
 } from 'lucide-react';
@@ -20,7 +22,7 @@ import { cn } from '../../lib/utils';
 import type { ArtworkObject } from '../../lib/schema';
 import type { AppLang } from '../../lib/i18n';
 import { siteCopy, type SampleStats } from '../../lib/copy-site';
-import { localizedTitle, translateEraSuffix, translateMaterial, translatePlace } from '../../lib/i18n-data';
+import { localizedTitle, translateCountry, translateEraSuffix, translateMaterial, translatePlace } from '../../lib/i18n-data';
 import { translateRegionLabel } from '../../lib/i18n';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -95,8 +97,6 @@ export function MuseumsPage() {
   const { objects, curatedObjects } = useCollection();
 
   const museums = useMemo(() => extractFacets(objects).museums, [objects]);
-  const proofStats = [t.proofWorks(objects.length), t.proofMuseums(museums.length),
-    ...new Set(objects.map(o => o.license))];
 
   const [openRecId, setOpenRecId] = useState<string | null>('rec-01');
 
@@ -153,40 +153,78 @@ export function MuseumsPage() {
     <div className="bg-[var(--color-canvas)] text-[var(--color-ink)]">
       {/* Editorial intro + live scorecard */}
       <div className="mx-auto max-w-6xl space-y-7 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-12 lg:px-8">
-        <header className="space-y-5 max-w-4xl">
-          <p className="font-mono-label text-[var(--color-muted)]">
-            {t.eyebrow}
-          </p>
-          <PassingBarTitle
-            as="h1"
-            className="type-section text-[var(--color-ink)]"
+        <header className="grid gap-8 border-b border-[var(--color-border)] pb-8 lg:grid-cols-12 lg:items-start">
+          <div className="space-y-5 lg:col-span-7">
+            <p className="font-mono-label text-[var(--color-muted)]">
+              {t.eyebrow}
+            </p>
+            <PassingBarTitle
+              as="h1"
+              className="type-section text-[var(--color-ink)]"
+            >
+              {t.heroTitle}
+            </PassingBarTitle>
+            <p className="max-w-prose text-base leading-relaxed text-[var(--color-ink-secondary)]">
+              {t.heroDek}
+            </p>
+            <nav aria-label={t.onThisPage} className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
+              {[
+                { id: 'recomendaciones-museos', label: t.navRecommendations },
+                { id: 'equivalencias-metadatos', label: t.navEquivalences },
+                ...(selections.length > 0 ? [{ id: 'comparador-de-museos', label: t.navComparator }] : []),
+                { id: 'portal-datos-abiertos', label: t.navOpenData },
+                { id: 'aportar-museos', label: t.navValidator },
+              ].map(({ id, label }) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  className="inline-flex min-h-11 items-center underline decoration-[var(--color-border-strong)] underline-offset-4 hover:decoration-current"
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </div>
+
+          <aside
+            aria-labelledby="connected-heading"
+            data-testid="connected-institutions-card"
+            className="card-surface space-y-4 p-5 lg:col-span-5"
           >
-            {tr.museums.title}
-          </PassingBarTitle>
-          <p className="max-w-prose text-base leading-relaxed text-[var(--color-ink-secondary)]">
-            {t.auditLead}
-          </p>
-          {/* T-067 · idea de portada de Luis, Stalin y Roger (6190b68): invita a abrir y probar. */}
-          <p className="max-w-prose text-pretty text-sm leading-relaxed text-[var(--color-muted)]">
-            {t.heroDek}
-          </p>
-          <nav aria-label={t.onThisPage} className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
-            {[
-              { id: 'recomendaciones-museos', label: t.navRecommendations },
-              { id: 'equivalencias-metadatos', label: t.navEquivalences },
-              ...(selections.length > 0 ? [{ id: 'comparador-de-museos', label: t.navComparator }] : []),
-              { id: 'portal-datos-abiertos', label: t.navOpenData },
-              { id: 'aportar-museos', label: t.navValidator },
-            ].map(({ id, label }) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                className="inline-flex min-h-11 items-center underline decoration-[var(--color-border-strong)] underline-offset-4 hover:decoration-current"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
+              <h2 id="connected-heading" className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-ink)]">
+                <Database className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
+                <span>{t.connected.title}</span>
+              </h2>
+              <span className="rounded-[5px] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--color-ink)]">
+                {t.connected.works(objects.length)}
+              </span>
+            </div>
+            <ul className="space-y-2.5">
+              {museums.map((m) => (
+                <li key={m.id}>
+                  <Link
+                    to={`/collection?museum=${encodeURIComponent(m.id)}`}
+                    aria-label={t.connected.openMuseum(m.name, m.count)}
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-[7px] border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5 hover:border-[var(--color-ink)]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-[var(--color-ink)]">{m.name}</span>
+                        <span className="block font-mono text-[10px] text-[var(--color-muted)]">
+                          {translateCountry(MUSEUMS[m.id].country, lang)}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--color-accent)]">
+                      {m.count} →
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
         </header>
 
         <section aria-labelledby="scorecard-heading" className="space-y-4">
@@ -198,24 +236,6 @@ export function MuseumsPage() {
               <h2 id="scorecard-heading" className="mt-1 font-display text-3xl font-medium">
                 {t.auditTitle(objects.length)}
               </h2>
-            </div>
-          </div>
-
-          <div
-            data-testid="museums-proof-strip"
-            className="overflow-hidden border-b border-[var(--color-border)] bg-[#141413] py-3.5 text-[#f7f6f2]"
-          >
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 font-mono text-xs tracking-[0.1em]">
-              {proofStats.map((stat, idx) => (
-                <span key={stat} className="inline-flex items-center gap-4 whitespace-nowrap">
-                  <span>{stat}</span>
-                  {idx < proofStats.length - 1 && (
-                    <span aria-hidden="true" className="text-[#f07465]">
-                      ●
-                    </span>
-                  )}
-                </span>
-              ))}
             </div>
           </div>
 
@@ -246,11 +266,6 @@ export function MuseumsPage() {
           <ScrollPaintedText className="font-display text-2xl leading-[1.45] sm:text-3xl">
             {t.lead}
           </ScrollPaintedText>
-          <nav aria-label={t.collectionsByMuseum} className="flex flex-wrap gap-4">
-            {museums.map(m => <Link key={m.id} to={`/collection?museum=${m.id}`} className="underline">
-              {m.name} ({m.count})
-            </Link>)}
-          </nav>
           <div className="pt-1">
             <Link
               data-testid="museums-guided-btn"
