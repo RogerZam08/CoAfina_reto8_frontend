@@ -1,12 +1,14 @@
 import type { ArtworkObject, MuseumId, RegionName } from './schema';
 import { translateRegionLabel, type AppLang } from './i18n';
+import { getMaterialCategory } from './collection';
+import { classifyEra } from './dates';
 import { translatePlace } from './i18n-data';
 import { COPY_GAMES } from './copy-games';
 
 /**
  * Pure domain logic for Amatohtli v4's two Memorama replacements and custom galleries:
  * 1. "¿De dónde viene? ¿Dónde está hoy?" (Night Drive explicit rules, combo, grace, rolling score, ratings)
- * 2. "¿Cuál es tu perfil de explorador?" (Delta 3-question visual quiz -> tailored route)
+ * 2. "¿Cuál es tu perfil de explorador?" (visual preference quiz -> tailored route)
  * 3. UNESCO "Crea tu propia galería" (named filter-based gallery persisted + URL-encoded)
  */
 
@@ -250,6 +252,22 @@ const QUIZ_BASE: readonly QuizQuestionBase[] = [
       { id: 'fecha', artworkId: 'rietberg-2025-616', pointsTo: 'formativo-antiguo' },
     ],
   },
+  {
+    id: 'detalle',
+    choices: [
+      { id: 'escena', artworkId: 'cleveland-1990-181', pointsTo: 'maya-piedra' },
+      { id: 'fibra', artworkId: 'rietberg-2025-1172', pointsTo: 'oro-textil' },
+      { id: 'gesto', artworkId: 'rietberg-2025-614', pointsTo: 'formativo-antiguo' },
+    ],
+  },
+  {
+    id: 'comparar',
+    choices: [
+      { id: 'vasijas', artworkId: 'rietberg-2025-458', pointsTo: 'maya-piedra' },
+      { id: 'adornos', artworkId: 'cleveland-1940-509', pointsTo: 'oro-textil' },
+      { id: 'figuras', artworkId: 'rietberg-2025-497', pointsTo: 'formativo-antiguo' },
+    ],
+  },
 ];
 
 /** Preguntas del cuestionario en el idioma pedido. El resultado se decide por `pointsTo`, no por texto. */
@@ -285,10 +303,7 @@ export function computeExplorerProfile(
     'maya-piedra') as ExplorerProfileId;
 
   if (winner === 'oro-textil') {
-    const matchCount = objects.filter((o) => {
-      const m = o.material.toLowerCase();
-      return m.includes('oro') || m.includes('fibra') || m.includes('textil');
-    }).length;
+    const matchCount = objects.filter(o => ['Oro y metalurgia', 'Textil'].includes(getMaterialCategory(o.material))).length;
     return {
       id: 'oro-textil',
       routeTitle: profiles['oro-textil'].routeTitle,
@@ -300,7 +315,7 @@ export function computeExplorerProfile(
   }
 
   if (winner === 'formativo-antiguo') {
-    const matchCount = objects.filter((o) => o.date_start !== null && o.date_start < 0).length;
+    const matchCount = objects.filter((o) => classifyEra(o) === 'formativo-temprano').length;
     return {
       id: 'formativo-antiguo',
       routeTitle: profiles['formativo-antiguo'].routeTitle,

@@ -17,11 +17,12 @@ test('extractOriginCountry rejects unknown placeholders and maps canonical place
   assert.equal(extractOriginCountry('Origen sin especificar'), null);
   assert.equal(extractOriginCountry('Desconocida'), null);
   assert.equal(extractOriginCountry('Región del río Usumacinta, Guatemala o México'), null);
+  assert.equal(extractOriginCountry('México, Guatemala'), null);
   assert.equal(extractOriginCountry('Costa sur del Perú, Nasca'), 'Perú');
   assert.equal(extractOriginCountry('Península de Santa Elena, Ecuador'), 'Ecuador');
 });
 
-test('GuessCulture quiz produces up to 10 questions with 4 unique non-unknown options', () => {
+test('GuessCulture quiz produces five questions with 4 unique non-unknown options', () => {
   const qs = buildQuizQuestions(objects, 'guess-culture', QUIZ_ROUND_TOTAL, 1);
   assert.equal(qs.length, QUIZ_ROUND_TOTAL);
   for (const q of qs) {
@@ -34,7 +35,7 @@ test('GuessCulture quiz produces up to 10 questions with 4 unique non-unknown op
 
 test('WhereFrom quiz produces clean country options with no duplicates and valid artwork references', () => {
   const qs = buildQuizQuestions(objects, 'where-from', QUIZ_ROUND_TOTAL, 2);
-  assert.ok(qs.length >= 6 && qs.length <= QUIZ_ROUND_TOTAL);
+  assert.equal(qs.length, 5);
   for (const q of qs) {
     assert.equal(q.options.length, 4);
     assert.equal(new Set(q.options).size, 4);
@@ -80,5 +81,37 @@ test('las variantes del nombre de una cultura no compiten en una ronda', () => {
   const pieces = labels.map((culture, i) => ({ ...objects[0], culture, id: String(i) }));
   for (const q of buildQuizQuestions(pieces, 'guess-culture')) {
     assert.equal(new Set(q.options.map(s => s.replace('Cultura ', '').replace('Nazca', 'Nasca'))).size, 4);
+  }
+});
+
+for (const mode of ['guess-culture', 'where-from'] as const) {
+  test(`${mode}: exige cinco obras distintas y cuatro respuestas documentadas`, () => {
+    const rounds = buildQuizQuestions(objects, mode);
+    assert.equal(new Set(rounds.map(q => q.artwork.id)).size, 5);
+    assert.deepEqual(buildQuizQuestions(rounds.slice(0, 4).map(q => q.artwork), mode), []);
+    const uncertain = { ...objects[0], id: 'incierta', culture: 'Maya?', place_of_origin: 'México o Guatemala' };
+    const withoutPhoto = { ...objects[0], id: 'sin-foto', image_full: '', image_fallback: '', image_thumb_400: '' };
+    const sample = [...rounds.map(q => q.artwork), uncertain, withoutPhoto];
+    const dealt = buildQuizQuestions(sample, mode);
+    assert.equal(dealt.length, 5);
+    for (const q of dealt) {
+      assert.ok(!['incierta', 'sin-foto'].includes(q.artwork.id));
+    }
+  });
+}
+
+test('la atribución probable en la cartela tampoco sirve como respuesta cultural', () => {
+  const piece = objects.find(o => o.id === 'rietberg-2025-498')!;
+  const valid = buildQuizQuestions(objects, 'guess-culture').slice(0, 4).map(q => q.artwork);
+  assert.deepEqual(buildQuizQuestions([...valid, piece], 'guess-culture'), []);
+});
+
+test('ambas trivias dan turno a los museos elegibles con una misma semilla reproducible', () => {
+  for (const mode of ['guess-culture', 'where-from'] as const) {
+    for (const seed of [1, 2, 97]) {
+      const deal = buildQuizQuestions(objects, mode, 5, seed);
+      assert.equal(new Set(deal.map(q => q.artwork.museum.id)).size, 2);
+      assert.deepEqual(deal, buildQuizQuestions(objects, mode, 5, seed));
+    }
   }
 });

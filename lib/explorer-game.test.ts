@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { ArtworkObject } from './schema.ts';
 import {
   computeExplorerProfile,
+  getExplorerQuizQuestions,
   createInitialChallengeState,
   decodeGalleryShareParam,
   encodeGalleryShareParam,
@@ -70,4 +71,19 @@ test('UNESCO custom gallery share parameter encodes and decodes cleanly', () => 
     name: 'Oro y Barro Andino',
     objectIds: ['rietberg-2025-614', 'cleveland-1954-588'],
   });
+});
+
+test('el perfil presenta cinco preguntas bilingües y quince elecciones con una obra real', () => {
+  const es = getExplorerQuizQuestions('es');
+  const en = getExplorerQuizQuestions('en');
+  assert.equal(es.length, 5);
+  assert.equal(en.length, 5);
+  for (const [i, question] of es.entries()) {
+    assert.notEqual(question.prompt, en[i].prompt);
+    assert.equal(new Set(question.choices.map(c => c.pointsTo)).size, 3);
+    for (const [j, choice] of question.choices.entries()) {
+      assert.ok(objects.find(art => art.id === choice.artworkId)?.image_thumb_400);
+      assert.equal(en[i].choices[j].pointsTo, choice.pointsTo);
+    }
+  }
 });

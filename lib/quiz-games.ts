@@ -4,7 +4,7 @@ import type { ArtworkObject } from './schema';
 
 export type QuizMode = 'guess-culture' | 'where-from';
 
-export const QUIZ_ROUND_TOTAL = 10;
+export const QUIZ_ROUND_TOTAL = 5;
 
 export interface QuizQuestion {
   artwork: ArtworkObject;
@@ -33,7 +33,7 @@ export function extractOriginCountry(placeOfOrigin: string): string | null {
   const raw = (placeOfOrigin ?? '').trim();
   if (!raw || INVALID_VALUE_RE.test(raw)) return null;
 
-  if (/\s(?:o|or)\s|probabl|possibly|posible/i.test(raw)) return null;
+  if (/\s(?:o|or)\s|probabl|possibly|posible|perhaps|tal vez/i.test(raw)) return null;
   // Read geographic segments only; later clauses can name styles or sites
   // such as El Perú in Guatemala.
   const countries: readonly [RegExp, string][] = [
@@ -43,19 +43,22 @@ export function extractOriginCountry(placeOfOrigin: string): string | null {
     [/\bbolivia\b/i, 'Bolivia'], [/\bpanam[aá](?!\w)/i, 'Panamá'],
     [/\bhonduras\b/i, 'Honduras'], [/\bchile\b/i, 'Chile'],
     [/\bbr[ae][sz]il\b/i, 'Brasil'],
+    [/\bel salvador\b/i, 'El Salvador'], [/\bnicaragua\b/i, 'Nicaragua'],
+    [/\bargentina\b/i, 'Argentina'],
     [/caribe|caribbean|antillas|antilles/i, 'Caribe / Antillas'],
   ];
+  const found = new Set<string>();
   for (const segment of raw.split(',')) {
-    const matches = countries.filter(([pattern]) => pattern.test(segment));
-    if (matches.length > 1) return null;
-    if (matches.length) return matches[0][1];
+    const geographic = segment.replace(/\bEl Perú(?!\w)/gi, '');
+    for (const [pattern, country] of countries) {
+      if (pattern.test(geographic)) found.add(country);
+    }
   }
-  return null;
+  return found.size === 1 ? [...found][0] : null;
 }
 
 /**
- * Generates deterministic, non-duplicate 4-option multiple-choice rounds across all 3 museums
- * strictly using `.sort()` without mutating input arrays.
+ * Deals complete rounds from documented answers without mutating the catalog.
  */
 export function buildQuizQuestions(
   objects: readonly ArtworkObject[],
@@ -63,58 +66,53 @@ export function buildQuizQuestions(
   count = QUIZ_ROUND_TOTAL,
   seed = 1
 ): QuizQuestion[] {
-  const getAnswer = (o: ArtworkObject): string | null =>
-    mode === 'guess-culture' ? catalogCulture(o) : extractOriginCountry(o.place_of_origin);
+  if (!Number.isInteger(count) || count < 1) return [];
 
-  const key = mode === 'guess-culture' ? normalizeGeoCulture : (value: string) => value;
-  const candidates = objects.filter((o) => {
-    if (!(o.image_thumb_400 || o.image_full || o.image_fallback)) return false;
-    return getAnswer(o) !== null;
-  });
+  function getAnswer(art: ArtworkObject): string | null {
+    if (mode === 'where-from') return extractOriginCountry(art.place_of_origin);
+    if (/^michoac[aá]n$/i.test(art.culture.trim())) return null;
+    if (INVALID_VALUE_RE.test(art.culture) || /probabl|posibl|possibly|perhaps|\s(?:o|or)\s/i.test(art.culture)) return null;
+    if (/atribuci[oó]n (?:probable|incierta)|attribution (?:uncertain|probable)/i.test(art.title_es)) return null;
+    return catalogCulture(art);
+  }
 
-  if (candidates.length === 0) return [];
-
-  // Balance museum representation first, then diversify by answer & deterministic hash
-  const ranked = [...candidates].sort((a, b) => {
-    const scoreMuseum = (m: string) => (m === 'birmingham' ? 0 : m === 'cleveland' ? 1 : 2);
-    const ma = scoreMuseum(a.museum.id);
-    const mb = scoreMuseum(b.museum.id);
-    if (ma !== mb && seed === 1) return ma - mb;
-    return hashString(a.id, seed) - hashString(b.id, seed);
-  });
-
-  const picked: ArtworkObject[] = [];
+  const key = (value: string) => mode === 'guess-culture'
+    ? normalizeGeoCulture(value).replace(/^tarasca$/, 'purepecha')
+    : value;
+  const eligible = new Map<string, { artwork: ArtworkObject; correctAnswer: string }>();
+  const pool = new Map<string, string>();
+  for (const artwork of objects) {
+    if (!artwork.source_url?.trim() || !artwork.inventory_number?.trim()) continue;
+    if (eligible.has(artwork.id) || !(artwork.image_thumb_400 || artwork.image_full || artwork.image_fallback)) continue;
+    const correctAnswer = getAnswer(artwork);
+    if (!correctAnswer) continue;
+    eligible.set(artwork.id, { artwork, correctAnswer });
+    pool.set(key(correctAnswer), correctAnswer);
+  }
+  if (pool.size < 4 || eligible.size < count) return [];
+  const ranked = [...eligible.values()].sort((a, b) => hashString(a.artwork.id, seed) - hashString(b.artwork.id, seed));
+  const picked: typeof ranked = [];
   const usedIds = new Set<string>();
   const usedAnswers = new Set<string>();
+  const usedMuseums = new Set<string>();
 
-  // Pass 1: maximize unique answers across museums
-  for (const obj of ranked) {
-    if (picked.length >= count) break;
-    const ans = getAnswer(obj);
-    if (!ans || usedAnswers.has(key(ans))) continue;
-    picked.push(obj);
-    usedIds.add(obj.id);
-    usedAnswers.add(key(ans));
+  // Give each museum a turn, then vary the answers before filling the last slots.
+  for (const priority of ['museum', 'answer', 'any'] as const) {
+    for (const entry of ranked) {
+      if (picked.length === count) break;
+      const { artwork, correctAnswer } = entry;
+      if (usedIds.has(artwork.id)) continue;
+      if (priority === 'museum' && usedMuseums.has(artwork.museum.id)) continue;
+      if (priority !== 'any' && usedAnswers.has(key(correctAnswer))) continue;
+      picked.push(entry);
+      usedIds.add(artwork.id);
+      usedAnswers.add(key(correctAnswer));
+      usedMuseums.add(artwork.museum.id);
+    }
   }
 
-  // Pass 2: top up to `count` if fewer unique answers exist than `count`
-  for (const obj of ranked) {
-    if (picked.length >= count) break;
-    if (usedIds.has(obj.id)) continue;
-    picked.push(obj);
-    usedIds.add(obj.id);
-  }
-
-  const pool = new Map<string, string>();
-  for (const obj of candidates) {
-    const answer = getAnswer(obj);
-    if (answer) pool.set(key(answer), answer);
-  }
-  if (pool.size < 4) return [];
   const allDistractors = [...pool.values()];
-
-  return picked.map((artwork) => {
-    const correctAnswer = getAnswer(artwork) as string;
+  return picked.map(({ artwork, correctAnswer }) => {
     const distractors = allDistractors
       .filter((opt) => key(opt) !== key(correctAnswer))
       .sort((a, b) => hashString(`${artwork.id}:${a}`, seed) - hashString(`${artwork.id}:${b}`, seed))

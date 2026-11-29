@@ -1,234 +1,191 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
-import {
-  buildQuizQuestions,
-  evaluateQuizChoice,
-  type QuizMode,
-} from '../../lib/quiz-games';
-import { TEAM_GAMES } from '../../lib/copy-games';
+import { Link, useLocation } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowRight, Check, X } from 'lucide-react';
+import { buildQuizQuestions, evaluateQuizChoice, extractOriginCountry, type QuizMode } from '../../lib/quiz-games';
+import { GEOCULTURA_COPY, TEAM_GAMES } from '../../lib/copy-games';
 import type { ArtworkObject } from '../../lib/schema';
 import {
-  localizedTitle,
-  translateEraSuffix,
-  translateObjectType,
-  translateCountry,
-  translateCulture,
-  translateMaterial,
-  translateEraName,
+  localizedTitle, translateCountry, translateCulture, translateCultureRegion, translateEraName, translateEraSuffix, translateMaterial, translatePlace,
 } from '../../lib/i18n-data';
 import { useLanguage } from '../context/LanguageContext';
-import { ArtworkImage } from './ui/ArtworkImage';
-import { Figurine, type FigurineKind } from './procession/Figurine';
+import { figurineSrc, type FigurineKind } from './procession/Figurine';
+import { ExplorerProfileGame } from './ExplorerProfileGame';
+import { QuizFrame, QuizOptions, RoundTrack } from './QuizRound';
 
-type Mode = QuizMode;
-const modes = [
+const games = [
   ['guess-culture', 'chancay', 'cultureIntro'],
   ['where-from', 'nayarit', 'originIntro'],
-] as const satisfies readonly [Mode, FigurineKind, string][];
-function deal(objects: ArtworkObject[], mode: Mode) {
-  return buildQuizQuestions(objects, mode, undefined, Date.now());
-}
+  ['profile', 'valdivia', 'profileIntro'],
+] as const satisfies readonly [QuizMode | 'profile', FigurineKind, string][];
 
-export function TeamGames({ objects }: { objects: ArtworkObject[] }) {
+type Result = ReturnType<typeof evaluateQuizChoice> & { chosen: string; correct: boolean };
+
+export function TeamGames({ objects, loading = false }: { objects: ArtworkObject[]; loading?: boolean }) {
   const { lang } = useLanguage();
   const t = TEAM_GAMES[lang];
-  const [game, setGame] = useState<{
-    mode: Mode;
-    rounds: ReturnType<typeof deal>;
-  } | null>(null);
+  const g = GEOCULTURA_COPY[lang];
+  const reduce = useReducedMotion();
+  const profileOpen = useLocation().hash === '#perfil';
+  const profileTrigger = useRef<HTMLAnchorElement>(null);
+  const wasProfileOpen = useRef(profileOpen);
+  useLayoutEffect(() => {
+    if (wasProfileOpen.current && !profileOpen) profileTrigger.current?.focus();
+    wasProfileOpen.current = profileOpen;
+  }, [profileOpen]);
+  const [game, setGame] = useState<{ mode: QuizMode; rounds: ReturnType<typeof buildQuizQuestions> } | null>(null);
   const [index, setIndex] = useState(0);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [score, setScore] = useState(0);
-  const [hits, setHits] = useState(0);
-  const [best, setBest] = useState(0);
-  const [streak, setStreak] = useState(0);
+  const [history, setHistory] = useState<Result[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const advance = useRef<HTMLButtonElement>(null);
   const round = game?.rounds[index];
   const art = round?.artwork;
+  const result = history[index];
+  const score = history.at(-1)?.nextScore ?? 0;
   useLayoutEffect(() => {
-    if (chosen !== null) advance.current?.focus();
+    if (game && result && advance.current) {
+      const button = advance.current;
+      button.focus({ preventScroll: true });
+      const { top, bottom } = button.getBoundingClientRect();
+      if (bottom > window.innerHeight || top < 72) {
+        button.scrollIntoView({ block: 'end', behavior: reduce ? 'instant' : 'smooth' });
+      }
+    }
     else if (game) heading.current?.focus();
     else trigger.current?.focus();
-  }, [game, index, chosen]);
+  }, [game, index, result, reduce]);
 
-  function start(mode: Mode, button: HTMLButtonElement) {
-    trigger.current = button;
+  function start(mode: QuizMode) {
+    setHistory([]);
     setIndex(0);
-    setHits(0);
-    setBest(0);
-    setScore(0);
-    setStreak(0);
-    setChosen(null);
-    setGame({ mode, rounds: deal(objects, mode) });
+    setGame({ mode, rounds: buildQuizQuestions(objects, mode, undefined, Date.now()) });
   }
 
-  function answer(option: string) {
-    if (!round || chosen !== null) return;
-    const result = evaluateQuizChoice(
-      option,
-      round.correctAnswer,
-      streak,
-      score,
-    );
-    if (result.isCorrect) {
-      setHits(hits + 1);
-      setBest(Math.max(best, result.nextStreak));
-    }
-    setStreak(result.nextStreak);
-    setScore(result.nextScore);
-    setChosen(option);
+  function answer(chosen: string) {
+    if (!round) return;
+    setHistory(previous => {
+      if (previous.length !== index) return previous;
+      const last = previous.at(-1);
+      const evaluation = evaluateQuizChoice(chosen, round.correctAnswer, last?.nextStreak ?? 0, last?.nextScore ?? 0);
+      return [...previous, { ...evaluation, chosen, correct: evaluation.isCorrect }];
+    });
   }
 
-  const label = (value: string) =>
-    game?.mode === 'where-from'
-      ? translateCountry(value, lang)
-      : translateCulture(value, lang);
-  const caption =
-    art &&
-    (chosen === null
-      ? translateObjectType(art.object_type, lang)
-      : localizedTitle(art, lang).text);
-  const action =
-    'min-h-11 cursor-pointer border-b border-current py-2 font-medium';
+  const waiting = loading && objects.length === 0;
+  const isOrigin = game?.mode === 'where-from';
+  const label = (value: string) => isOrigin ? translateCountry(value, lang) : translateCulture(value, lang);
+  const place = art && translatePlace(art.place_of_origin, lang);
+  const extraClues = art ? [
+    translateEraName(art.era, lang),
+    art.region !== 'Región por definir' ? translateCultureRegion(art.region, lang) : '',
+    isOrigin ? art.museum.name : '',
+  ].filter(Boolean) : [];
+  const action = 'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[7px] px-4 text-sm font-medium';
+  const card = 'group grid min-w-0 cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 rounded-[10px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] p-4 text-left hover:border-[var(--color-ink)] sm:p-5';
   return (
-    <section
-      id="mas-juegos"
-      aria-labelledby="team-heading"
-      className="scroll-mt-20 border-y border-[var(--color-ink)] py-7 text-[var(--color-ink)]"
-    >
-      <h2 id="team-heading" className="font-display text-4xl sm:text-5xl">
-        {t.heading}
-      </h2>
-      <div
-        hidden={!!game}
-        className={game ? 'hidden' : 'mt-5 grid gap-x-8 md:grid-cols-3'}
-      >
-        {modes.map(([mode, kind, intro]) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={(event) => start(mode, event.currentTarget)}
-            className="group grid cursor-pointer grid-cols-[1fr_auto] items-end gap-x-2 border-t border-[var(--color-border)] py-5 text-left hover:text-[var(--color-accent)]"
-          >
-            <span
-              aria-hidden="true"
-              className="col-span-2 mb-3 [&_.j]:[animation:none]"
-            >
-              <Figurine kind={kind} cycleS={1.25} adultHeight={52} />
+    <section id="mas-juegos" aria-labelledby="team-heading"
+      className="scroll-mt-24 space-y-5 border-t border-[var(--color-border-strong)] pt-7 text-[var(--color-ink)]"
+      onKeyDown={e => {
+        if (profileOpen || !round || result || e.repeat || e.altKey || e.ctrlKey || e.metaKey || !/^[1-4]$/.test(e.key)) return;
+        e.preventDefault();
+        answer(round.options[Number(e.key) - 1]);
+      }}>
+      <h2 id="team-heading" className="font-display text-3xl sm:text-4xl">{t.heading}</h2>
+      {waiting && <p role="status">{g.loading}</p>}
+      <div hidden={!!game || profileOpen} className={game || profileOpen ? 'hidden' : 'grid gap-3 md:grid-cols-3'}>
+        {games.map(([mode, kind, intro]) => {
+          const content = <>
+            <span className="font-display text-2xl leading-tight">{t[mode]}</span>
+            <img alt="" src={figurineSrc(kind, 160)} className="row-span-3 h-20 w-14 object-contain" />
+            <span className="mt-2 text-sm leading-relaxed text-[var(--color-ink-secondary)]">{t[intro]}</span>
+            <span className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[var(--color-accent)]">
+              {mode === 'profile' ? t.discover : t.play}<ArrowRight aria-hidden="true" size={15} />
             </span>
-            <span className="font-display text-3xl">{t[mode]}</span>
-            <ArrowRight aria-hidden="true" size={20} />
-            <span className="col-span-2 mt-2 text-sm">{t[intro]}</span>
-          </button>
-        ))}
+          </>;
+          return mode === 'profile'
+            ? <Link key={mode} ref={profileTrigger} to="#perfil" className={card}>{content}</Link>
+            : <button type="button" disabled={waiting} key={mode} data-game={mode} className={card}
+                onClick={e => { trigger.current = e.currentTarget; start(mode); }}>{content}</button>;
+        })}
       </div>
-      {game && (
-        <div className="mt-5 space-y-5 border-t border-[var(--color-border)] pt-5">
-          <p className="font-mono-label text-[var(--color-accent)]">
-            {t[game.mode]}{' '}
-            {round && (
-              <>
-                {' '}
-                · {t.round} {index + 1}/{game.rounds.length}
-              </>
-            )}{' '}
-            · {t.score} {score}
-          </p>
-          <h3 tabIndex={-1} ref={heading} className="font-display text-3xl">
-            {round
-              ? game.mode === 'where-from'
-                ? t.originQuestion
-                : t.cultureQuestion
-              : game.rounds.length
-                ? t.result
-                : t.unavailable}
+      {profileOpen && !waiting && <ExplorerProfileGame objects={objects} />}
+      {!profileOpen && game && <div className="card-surface space-y-4 p-4 sm:p-6">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
+          <p className="font-display text-2xl">{t[game.mode]}</p>
+          <div className="flex items-center gap-4 font-mono text-xs">
+            {game.rounds.length > 0 && <div className="text-center">
+              {t.round} {Math.min(index + 1, game.rounds.length)}/{game.rounds.length}
+              <RoundTrack total={game.rounds.length} index={index} history={history} />
+            </div>}
+            <span>{score} {t.score.toLowerCase()}</span>
+          </div>
+        </header>
+        {art && round ? <motion.article key={art.id} data-artwork-id={art.id}
+          initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduce ? 0 : 0.32, ease: [0.33, 0, 0, 1] }}
+          className="grid items-start gap-4 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] md:gap-x-7">
+          <h3 id="team-question" ref={heading} tabIndex={-1}
+            className="scroll-mt-24 font-display text-2xl leading-tight md:col-start-2 sm:text-3xl">
+            {isOrigin ? t.originQuestion : t.cultureQuestion}
           </h3>
-          {!round && game.rounds.length > 0 && (
-            <p>{t.summary(hits, game.rounds.length, best)}</p>
-          )}
-          {round && art ? (
-            <div className="grid gap-5 md:grid-cols-[minmax(0,22rem)_1fr]">
-              <figure>
-                <ArtworkImage
-                  priority
-                  fallbackLabel={caption}
-                  key={art.id}
-                  src={art.image_thumb_400}
-                  fullSrc={art.image_full}
-                  fallbackSrc={art.image_fallback}
-                  alt={caption ?? ''}
-                  imgClassName="object-contain"
-                  aspectClassName="aspect-[3/2]"
-                />
-                <figcaption className="mt-2 text-sm">
-                  {caption} · {art.museum.name}
-                </figcaption>
-              </figure>
-              <div className="space-y-3">
-                <p>
-                  {t.hint} ·{' '}
-                  {game.mode === 'where-from'
-                      ? [
-                          translateCulture(art.culture, lang),
-                          translateEraName(art.era, lang),
-                          art.museum.name,
-                        ].join(' · ')
-                      : [
-                          translateMaterial(art.material, lang),
-                          translateEraName(art.era, lang),
-                          translateEraSuffix(art.date_label, lang),
-                        ].join(' · ')}
+          <div className="space-y-2 md:col-start-1 md:row-span-2 md:row-start-1">
+            <QuizFrame artwork={art} outcome={result ? result.correct ? 'correct' : 'wrong' : null} />
+            <p className="text-sm text-[var(--color-ink-secondary)]"><strong>{t.hint}</strong> · {
+              [isOrigin ? translateCulture(art.culture, lang) : translateMaterial(art.material, lang),
+               translateEraSuffix(art.date_label, lang)].filter(Boolean).join(' · ')
+            }</p>
+            {!result && extraClues.length > 0 && <details className="text-sm text-[var(--color-ink-secondary)]">
+              <summary className="min-h-11 cursor-pointer py-3 underline underline-offset-4">{t.moreClues}</summary>
+              <p>{extraClues.join(' · ')}</p>
+            </details>}
+          </div>
+          <div className="space-y-3">
+            <QuizOptions questionId="team-question" options={round.options} chosen={result?.chosen ?? null}
+              correct={option => option === round.correctAnswer} label={label} onAnswer={answer} />
+            {!result && <p className="font-mono text-xs text-[var(--color-muted)]">{g.shortcutHint}</p>}
+            <div role="status" aria-atomic="true">
+              {result && <div className="space-y-2 border-l-2 border-[var(--color-accent)] pl-4">
+                <p className="font-mono-label">{result.correct ? g.hit : g.miss} · {g.earned(result.pointsAwarded)}{result.nextStreak > 1 && ' · ' + g.streak(result.nextStreak)}</p>
+                <h4 className="font-display text-xl">{localizedTitle(art, lang).text}</h4>
+                <p className="text-sm leading-relaxed">
+                  {!result.correct && t.picked(label(result.chosen))}{' '}
+                  {isOrigin ? t.originRecord(place ?? '', label(round.correctAnswer))
+                    : t.cultureRecord(art.museum.name, label(round.correctAnswer))}{' '}
+                  {isOrigin ? g.kept(art.museum.name, translateCountry(art.museum.country, lang))
+                    : place && extractOriginCountry(art.place_of_origin) && t.provenance(place)}
                 </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {round.options.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      disabled={chosen !== null}
-                      onClick={() => answer(option)}
-                      className="min-h-11 cursor-pointer border border-current px-3 py-2 text-left enabled:hover:bg-[var(--color-ink)] enabled:hover:text-[var(--color-canvas)]"
-                    >
-                      {label(option)}
-                    </button>
-                  ))}
-                </div>
-                <p role="status">
-                  {chosen !== null && (
-                    <>
-                      {chosen === round.correctAnswer ? t.correct : t.answer} ·{' '}
-                      {label(round.correctAnswer)}
-                    </>
-                  )}
-                </p>
-                {chosen !== null && (
-                  <button
-                    ref={advance}
-                    className={action}
-                    onClick={() => {
-                      setIndex(index + 1);
-                      setChosen(null);
-                    }}
-                  >
-                    {index + 1 === game.rounds.length ? t.finish : t.next}
-                  </button>
-                )}
-              </div>
+                <p className="font-mono text-xs">{art.museum.name} · {art.inventory_number}</p>
+              </div>}
             </div>
-          ) : null}
-          <button
-            type="button"
-            className={action}
-            onClick={() => {
-              setChosen(null);
-              setGame(null);
-            }}
-          >
-            {t.back}
-          </button>
-        </div>
-      )}
+            {result && <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link className="inline-flex min-h-11 items-center text-sm underline" to={'/object/' + encodeURIComponent(art.id)}>{g.record}</Link>
+              <button type="button" ref={advance} className={action + ' btn-journey-accent scroll-mb-4'} onClick={() => setIndex(index + 1)}>
+                {index + 1 === game.rounds.length ? t.finish : t.next}<ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>}
+          </div>
+        </motion.article> : <div className="space-y-4">
+          <h3 ref={heading} tabIndex={-1} className="scroll-mt-24 font-display text-3xl">{history.length ? t.result : t.unavailable}</h3>
+          {!!history.length && <>
+            <p>{t.summary(history.filter(r => r.correct).length, history.length, Math.max(...history.map(r => r.nextStreak)))}</p>
+            <ol className="divide-y divide-[var(--color-border)]">
+              {history.map((r, i) => {
+                const q = game.rounds[i];
+                const Icon = r.correct ? Check : X;
+                return <li key={q.artwork.id} className="flex items-start gap-3 py-2">
+                  <Icon size={18} aria-label={r.correct ? g.hit : g.miss} role="img" />
+                  <span><Link className="underline" to={'/object/' + encodeURIComponent(q.artwork.id)}>{localizedTitle(q.artwork, lang).text}</Link>
+                    <span className="block text-sm">{label(q.correctAnswer)}{!r.correct && ' · ' + t.picked(label(r.chosen))}</span>
+                  </span>
+                </li>;
+              })}
+            </ol>
+          </>}
+          <button type="button" className={action + ' btn-journey-accent'} onClick={() => start(game.mode)}>{g.restart}</button>
+        </div>}
+        <button type="button" className="min-h-11 cursor-pointer text-sm underline underline-offset-4" onClick={() => setGame(null)}>{t.back}</button>
+      </div>}
     </section>
   );
 }

@@ -7,9 +7,10 @@
 export const COPY_GAMES = {
   es: {
     page: {
-      quizEyebrow: 'PERFIL DE EXPLORADOR · 3 PREGUNTAS VISUALES',
+      quizEyebrow: 'PERFIL DE EXPLORADOR · 5 PREGUNTAS VISUALES',
       quizTitle: '¿Cuál es tu perfil de explorador?',
       quizReset: 'Reiniciar cuestionario',
+      profileMatch: (matches: number, total: number) => `${matches} de tus ${total} elecciones apuntan a esta ruta.`,
       questionCounter: (n: number, total: number) => `PREGUNTA 0${n} / 0${total}`,
       routeHeading: (route: string, count: number) => `Tu ruta: ${route} — ${count} obras`,
       openRoute: 'Abrir mi ruta en la colección',
@@ -61,6 +62,22 @@ export const COPY_GAMES = {
               label: 'Qué tan antigua es y qué fechas corrigió el archivo',
               caption: 'Cronología verificada del Formativo',
             },
+          ],
+        },
+        {
+          prompt: '4. Al acercarte a la pieza, ¿qué detalle mirarías con lupa?',
+          choices: [
+            { label: 'La escena pintada', caption: 'Vaso maya' },
+            { label: 'Los motivos tejidos', caption: 'Textil chancay' },
+            { label: 'El gesto de la figura', caption: 'Figurilla valdivia' },
+          ],
+        },
+        {
+          prompt: '5. ¿Qué compararías en una segunda vitrina?',
+          choices: [
+            { label: 'Formas de vasijas mayas', caption: 'Una vasija trípode' },
+            { label: 'Adornos de metal', caption: 'Un adorno frontal nasca' },
+            { label: 'Figuras de arcilla', caption: 'Una figura de Chupícuaro' },
           ],
         },
       ],
@@ -141,8 +158,9 @@ export const COPY_GAMES = {
   },
   en: {
     page: {
-      quizEyebrow: 'EXPLORER PROFILE · 3 VISUAL QUESTIONS',
+      quizEyebrow: 'EXPLORER PROFILE · 5 VISUAL QUESTIONS',
       quizTitle: 'What is your explorer profile?',
+      profileMatch: (matches: number, total: number) => `${matches} of your ${total} choices point to this route.`,
       quizReset: 'Restart quiz',
       questionCounter: (n: number, total: number) => `QUESTION 0${n} / 0${total}`,
       routeHeading: (route: string, count: number) => `Your route: ${route} — ${count} works`,
@@ -195,6 +213,22 @@ export const COPY_GAMES = {
               label: 'How old it is and which dates the archive corrected',
               caption: 'Verified chronology of the Formative',
             },
+          ],
+        },
+        {
+          prompt: '4. If you could look closer, which detail would you magnify?',
+          choices: [
+            { label: 'The painted scene', caption: 'A Maya vessel' },
+            { label: 'The woven motifs', caption: 'A Chancay textile' },
+            { label: 'The figure’s gesture', caption: 'A Valdivia figurine' },
+          ],
+        },
+        {
+          prompt: '5. What would you compare in a second display case?',
+          choices: [
+            { label: 'Shapes of Maya vessels', caption: 'A tripod vessel' },
+            { label: 'Metal ornaments', caption: 'A Nasca forehead ornament' },
+            { label: 'Clay figures', caption: 'A Chupícuaro figure' },
           ],
         },
       ],
@@ -278,7 +312,14 @@ export const COPY_GAMES = {
 export const TEAM_GAMES = {
   es: {
     summary: (hits: number, rounds: number, best: number) => `${hits} de ${rounds} aciertos · Mejor racha: ${best}`, heading: 'Más juegos', 'guess-culture': 'Adivina la cultura', 'where-from': '¿De dónde es?',
-    cultureIntro: 'Observa diez piezas y encadena aciertos.', originIntro: 'Identifica la procedencia de diez piezas.',
+    cultureIntro: 'Lee el material y la datación para reconocer la cultura de cinco piezas.',
+    originIntro: 'Sigue las pistas de cinco obras hasta su país o área de origen.',
+    play: 'Jugar', moreClues: 'Ver otra pista', discover: 'Descubrir mi perfil',
+    profile: 'Perfil de explorador', profileIntro: 'Elige lo que más te interesa y descubre tu ruta por la colección.',
+    cultureRecord: (museum: string, answer: string) => `La ficha de ${museum} registra esta atribución cultural: ${answer}.`,
+    provenance: (place: string) => `Su procedencia registrada es «${place}».`,
+    originRecord: (place: string, answer: string) => place === answer ? `La ficha sitúa su origen en ${answer}.` : `La ficha sitúa su origen en «${place}», en el área de ${answer}.`,
+    picked: (answer: string) => `Elegiste ${answer}.`,
     cultureQuestion: '¿A qué cultura pertenece esta pieza?', originQuestion: '¿De dónde procede esta pieza?',
     hint: 'Pista', round: 'Ronda', score: 'Puntos', correct: 'Acierto', answer: 'Respuesta correcta',
     next: 'Siguiente pieza', finish: 'Ver resultado', back: 'Volver a los juegos', result: 'Resultado',
@@ -286,7 +327,14 @@ export const TEAM_GAMES = {
   },
   en: {
     summary: (hits: number, rounds: number, best: number) => `${hits} of ${rounds} correct · Best streak: ${best}`, heading: 'More games', 'guess-culture': 'Guess the culture', 'where-from': 'Where is it from?',
-    cultureIntro: 'Study ten pieces and build a streak.', originIntro: 'Identify the origins of ten pieces.',
+    cultureIntro: 'Read the materials and dates to identify the cultures of five works.',
+    originIntro: 'Follow the clues to trace five works to their country or area of origin.',
+    play: 'Play', moreClues: 'Show another clue', discover: 'Find my profile',
+    profile: 'Explorer profile', profileIntro: 'Choose what interests you and find your own route through the collection.',
+    cultureRecord: (museum: string, answer: string) => `The record from ${museum} lists its cultural attribution as ${answer}.`,
+    provenance: (place: string) => `Its recorded origin is “${place}”.`,
+    originRecord: (place: string, answer: string) => place === answer ? `The record places its origin in ${answer}.` : `The recorded place of origin, “${place}”, matches the answer ${answer}.`,
+    picked: (answer: string) => `You chose ${answer}.`,
     cultureQuestion: 'Which culture does this piece belong to?', originQuestion: 'Where does this piece come from?',
     hint: 'Clue', round: 'Round', score: 'Points', correct: 'Correct', answer: 'Correct answer',
     next: 'Next piece', finish: 'See result', back: 'Back to games', result: 'Result',
