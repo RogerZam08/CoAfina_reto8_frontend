@@ -319,7 +319,7 @@ export const TEAM_GAMES = {
     hint: 'Pista', round: 'Ronda', score: 'Puntos', correct: 'Acierto', answer: 'Respuesta correcta',
     next: 'Siguiente pieza', finish: 'Ver resultado', back: 'Volver a los juegos', result: 'Resultado',
     unavailable: 'Aún no hay suficientes piezas para esta partida.', absent: 'Distancia sin publicar',
-    distance: 'Distancia aproximada entre la región de origen y el museo', credit: 'GeoCultura: idea e implementación de Roger Zambrano y Anghelo. Trivias de Anghelo.',
+    distance: 'Distancia aproximada entre la región de origen y el museo', credit: 'GeoCultura y trivias: ideas del equipo Byters (Roger Zambrano, Yosue Morocho, Stalin Ortega, Luis Diego Hernández Calva y Angel Hernández González).',
   },
   en: {
     summary: (hits: number, rounds: number, best: number) => `${hits} of ${rounds} correct · Best streak: ${best}`, total: 'Sum of available distances', heading: 'More games', geo: 'GeoCultura', 'guess-culture': 'Guess the culture', 'where-from': 'Where is it from?',
@@ -328,6 +328,6 @@ export const TEAM_GAMES = {
     hint: 'Clue', round: 'Round', score: 'Points', correct: 'Correct', answer: 'Correct answer',
     next: 'Next piece', finish: 'See result', back: 'Back to games', result: 'Result',
     unavailable: 'There are too few pieces for this game yet.', absent: 'Distance unavailable',
-    distance: 'Approximate distance between the region of origin and the museum', credit: 'GeoCultura: concept and implementation by Roger Zambrano and Anghelo. Quizzes by Anghelo.',
+    distance: 'Approximate distance between the region of origin and the museum', credit: 'GeoCultura and quizzes: ideas by the Byters team (Roger Zambrano, Yosue Morocho, Stalin Ortega, Luis Diego Hernández Calva and Angel Hernández González).',
   },
 } as const;

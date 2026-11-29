@@ -202,15 +202,13 @@ La página incluye un validador: un museo puede pegar un extracto de su catálog
 
 ## Equipo
 
-**Equipo Amatohtli · CoAfina 2026.** Nombres tal como constan en el historial de Git del proyecto:
+**Byters · CoAfina 2026, Reto 08.**
 
-- **Roger Zambrano** · backend con PostgreSQL, Birmingham Museum of Art y paginación; GeoCultura (con Anghelo)
-- **Anghelo** · guía local, cuarto museo (Museo Chileno de Arte Precolombino), idioma ES/EN, voces plurales y datos abiertos
-- **Jorge Ortega** · revisión de fuentes y datos abiertos (The Met, LACMA, Berna)
-- **Luis y Stalin** · consolidación del mapa, el juego y la portada de museos (commit `6190b68`)
-- **ValakZx** · web, diseño e integración
-
-<!-- Kepler: confirmar nombres completos antes de la entrega. -->
+- Roger Zambrano
+- Yosue Morocho
+- Stalin Ortega
+- Luis Diego Hernández Calva
+- Angel Hernández González
 
 Amatohtli parte del prototipo que BrandoLightx23 presentó en el Hackatón BAM BUAP 2026 ([web](https://github.com/BrandoLightx23/AMATOHTLI_FRONTEND) y [API](https://github.com/BrandoLightx23/AMATOHTLI_BACKEND) originales).
 
