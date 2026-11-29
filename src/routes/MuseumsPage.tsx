@@ -2,24 +2,18 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  ArrowDown,
   ArrowRight,
+  Building2,
   CheckCircle2,
   ChevronDown,
+  Database,
   FlaskConical,
   Scale,
 } from 'lucide-react';
 import { useCollection } from '../context/CollectionContext';
 import { runViewTransition } from '../../lib/view-transition';
-import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
 import { cn } from '../../lib/utils';
-
-const PROOF_STATS = [
-  '19 obras verificadas',
-  '2 museos',
-  '0 Amazonía (vitrina honesta)',
-  '3 hashes reparados',
-  '100% CC0',
-] as const;
 
 interface RecommendationItem {
   id: string;
@@ -28,7 +22,6 @@ interface RecommendationItem {
   a: string;
 }
 
-// Fix 11: Each of the 9 recommendations carries one real verified proof chip beside its title
 const RECOMMENDATION_CHAPTERS: readonly {
   id: string;
   tag: string;
@@ -46,7 +39,7 @@ const RECOMMENDATION_CHAPTERS: readonly {
       {
         id: 'rec-01',
         q: '01 · ¿Por qué fallan las líneas de tiempo al mezclar museos?',
-        proof: '2 Valdivia + 1 Chimú corregidas',
+        proof: 'Fechas a. C. / d. C. normalizadas',
         a: 'Porque un año negativo mal parseado manda a Valdivia al siglo XXI. Publiquen siempre date_start y date_end como enteros con signo, separados de la etiqueta legible.',
       },
       {
@@ -58,7 +51,7 @@ const RECOMMENDATION_CHAPTERS: readonly {
       {
         id: 'rec-03',
         q: '03 · ¿Tenemos que traducir todo nuestro catálogo al español?',
-        proof: '13 títulos DE + 6 EN armonizados',
+        proof: 'Títulos DE / EN armonizados',
         a: 'No hace falta reescribir la base de datos: mantengan title_original + código de idioma y dejen que la capa editorial muestre la traducción honesta al lado.',
       },
     ],
@@ -72,20 +65,20 @@ const RECOMMENDATION_CHAPTERS: readonly {
       {
         id: 'rec-04',
         q: '04 · ¿Qué pasa cuando un enlace de obra cambia tras rediseñar la web?',
-        proof: '13 QIDs + 19/19 URLs activas',
+        proof: '100% enlaces verificables',
         a: 'Se rompe la cita académica y la confianza pública. Un URI persistente o un identificador Wikidata (QID) sobrevive a cualquier migración de CMS.',
       },
       {
         id: 'rec-05',
         q: '05 · ¿Por qué las portadas se ven borrosas o pesan 18 MB?',
-        proof: '3 hashes reparados · 4 anchos',
-        a: 'Porque solo existen dos extremos: miniaturas de 400 px o TIFF de 9 MB. Sirvan anchos intermedios estándar (500w / 960w / 1280w / 1920w) con licencia CC0 explícita.',
+        proof: 'Miniaturas optimizadas + respaldo',
+        a: 'Porque solo existen dos extremos: miniaturas muy pequeñas o TIFF de 9 MB. Sirvan anchos intermedios estándar (500w / 960w / 1280w / 1920w) con licencia abierta explícita.',
       },
       {
         id: 'rec-06',
         q: '06 · ¿Debemos rellenar regiones vacías para que el mapa «se vea lleno»?',
-        proof: 'Amazonía: 0 obras declaradas',
-        a: 'Nunca. Una vitrina vacía declarada con honestidad —como Amazonía (0)— genera más credibilidad y abre mejor la puerta a nuevas colecciones.',
+        proof: 'Cobertura territorial transparente',
+        a: 'Nunca. Mostrar con honestidad qué regiones tienen pocas o cero piezas registradas genera más credibilidad y abre mejor la puerta a nuevas colecciones.',
       },
     ],
   },
@@ -99,20 +92,20 @@ const RECOMMENDATION_CHAPTERS: readonly {
       {
         id: 'rec-07',
         q: '07 · ¿Cómo integramos colecciones con esquemas distintos?',
-        proof: '681 catálogo → 19 verificadas',
+        proof: '3 instituciones armonizadas',
         a: 'Mapeen los campos mínimos comunes (inventario, cultura, rango de fecha, material, licencia, URL de catálogo) y documenten toda corrección en un archivo público de notas.',
       },
       {
         id: 'rec-08',
         q: '08 · ¿Qué licencia habilita realmente la repatriación digital?',
-        proof: 'CC0 en 19/19 obras',
-        a: 'CC0 o Dominio Público sin marcas de agua. Cuando el permiso es ambiguo, docentes, diseñadores y comunidades no pueden reutilizar su propia herencia.',
+        proof: 'CC0 / CC BY-SA abierto',
+        a: 'CC0 o licencias abiertas sin marcas de agua. Cuando el permiso es ambiguo, docentes, diseñadores y comunidades no pueden reutilizar su propia herencia.',
       },
       {
         id: 'rec-09',
         q: '09 · ¿Y el rendimiento para visitantes desde móvil en América Latina?',
-        proof: 'Puerta < 200 KB gzip · 0 3D',
-        a: 'Paginación real, compresión gzip/brotli, caché HTTP y cero dependencias 3D innecesarias. Una obra tarda milisegundos en abrirse, no quince segundos.',
+        proof: 'Paginación real + API en caché',
+        a: 'Paginación real, compresión gzip/brotli, caché en base de datos y cero dependencias 3D innecesarias. Una obra tarda milisegundos en abrirse, no quince segundos.',
       },
     ],
   },
@@ -155,16 +148,16 @@ const TALLER_EXPERIMENTS = [
   {
     id: 'exp-01',
     name: 'Sala de inspección con lupa 2.5× opcional y fondo en tono real',
-    tests: 'Prueba estudiar textiles verticales y glifos en 1920w con lupa activable a demanda y cajas focales dentro de la pieza.',
+    tests: 'Prueba estudiar textiles verticales y glifos en alta resolución con lupa activable a demanda y cajas focales dentro de la pieza.',
     to: '/object/rietberg-2025-936',
     cta: 'Probar en Faja textil inca',
   },
   {
     id: 'exp-02',
-    name: 'Figuras unificadas en el mapa y Guardián sobre costa real',
-    tests: 'Prueba un único sistema de 19 marcadores precolombinos y el mini-juego Guardián con lista de brechas en vivo.',
-    to: '/games#guardian',
-    cta: 'Jugar Guardián',
+    name: 'GeoCultura: reto interactivo de origen y distancia patrimonial',
+    tests: 'Toma 5 piezas aleatorias del archivo multimuseo, identifica su cultura y descubre a cuántos kilómetros de su origen se conservan.',
+    to: '/games',
+    cta: 'Jugar GeoCultura',
   },
   {
     id: 'exp-03',
@@ -189,7 +182,24 @@ export function MuseumsPage() {
 
   const [openRecId, setOpenRecId] = useState<string | null>('rec-01');
 
-  // Fix 10b: "Comparador de museos" — 1 Rietberg piece vs 1 Cleveland piece side-by-side
+  const museumSummary = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; country: string; count: number }>();
+    for (const o of objects) {
+      const existing = map.get(o.museum.id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(o.museum.id, {
+          id: o.museum.id,
+          name: o.museum.name,
+          country: o.museum.country,
+          count: 1,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => b.count - a.count);
+  }, [objects]);
+
   const rietbergObjects = useMemo(
     () => objects.filter((o) => o.museum.id === 'rietberg'),
     [objects]
@@ -250,22 +260,22 @@ export function MuseumsPage() {
         label: 'Lugar de origen',
         rietberg: rietbergPiece.place_of_origin,
         cleveland: clevelandPiece.place_of_origin,
-        rietbergGap: /sin sitio|desconocido/i.test(rietbergPiece.place_of_origin),
-        clevelandGap: /sin sitio|desconocido/i.test(clevelandPiece.place_of_origin),
+        rietbergGap: /sin sitio|desconocido|sin especificar/i.test(rietbergPiece.place_of_origin),
+        clevelandGap: /sin sitio|desconocido|sin especificar/i.test(clevelandPiece.place_of_origin),
       },
       {
         label: 'Material',
         rietberg: rietbergPiece.material,
         cleveland: clevelandPiece.material,
-        rietbergGap: !rietbergPiece.material,
-        clevelandGap: !clevelandPiece.material,
+        rietbergGap: !rietbergPiece.material || /no especificado/i.test(rietbergPiece.material),
+        clevelandGap: !clevelandPiece.material || /no especificado/i.test(clevelandPiece.material),
       },
       {
         label: 'Dimensiones',
         rietberg: rietbergPiece.dimensions ?? 'No publicadas en el registro abierto',
         cleveland: clevelandPiece.dimensions ?? 'No publicadas en el registro abierto',
-        rietbergGap: !rietbergPiece.dimensions,
-        clevelandGap: !clevelandPiece.dimensions,
+        rietbergGap: !rietbergPiece.dimensions || /no publicadas/i.test(rietbergPiece.dimensions),
+        clevelandGap: !clevelandPiece.dimensions || /no publicadas/i.test(clevelandPiece.dimensions),
       },
       {
         label: 'Wikidata QID',
@@ -290,7 +300,9 @@ export function MuseumsPage() {
     const total = objects.length || 1;
     const withCatalog = objects.filter((o) => Boolean(o.source_url)).length;
     const withDates = objects.filter((o) => o.date_start !== null).length;
-    const withDimensions = objects.filter((o) => Boolean(o.dimensions)).length;
+    const withDimensions = objects.filter(
+      (o) => Boolean(o.dimensions) && !/no publicadas|sin dimensiones/i.test(o.dimensions ?? '')
+    ).length;
     const withWikidata = objects.filter((o) => Boolean(o.wikidata_qid)).length;
     return [
       {
@@ -304,7 +316,7 @@ export function MuseumsPage() {
         count: `${withDates}/${objects.length}`,
       },
       {
-        label: 'Dimensiones publicadas',
+        label: 'Dimensiones reales publicadas',
         pct: Math.round((withDimensions / total) * 100),
         count: `${withDimensions}/${objects.length}`,
       },
@@ -316,54 +328,117 @@ export function MuseumsPage() {
     ];
   }, [objects]);
 
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      {/* Proof-first stats strip */}
-      <div
-        data-testid="museums-proof-strip"
-        className="overflow-hidden border-b border-[var(--color-border)] bg-[#141413] py-3.5 text-[#f7f6f2]"
-      >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 font-mono text-xs tracking-[0.1em]">
-          {PROOF_STATS.map((stat, idx) => (
-            <span key={stat} className="inline-flex items-center gap-4 whitespace-nowrap">
-              <span>{stat}</span>
-              {idx < PROOF_STATS.length - 1 && (
-                <span aria-hidden="true" className="text-[#f07465]">
-                  ●
-                </span>
-              )}
-            </span>
-          ))}
-        </div>
-      </div>
+      {/* Compact, actionable hero + live institutions overview */}
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+        <header className="grid gap-6 border-b border-[var(--color-border)] pb-8 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <p className="font-mono-label text-[var(--color-accent)]">
+              [ OBSERVATORIO DE DATOS ABIERTOS · PARA MUSEOS ]
+            </p>
+            <h1 className="font-display text-4xl font-medium leading-[1.04] tracking-[-0.03em] text-[var(--color-ink)] sm:text-5xl">
+              Auditoría en vivo y estándar para colecciones abiertas.
+            </h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--color-ink-secondary)] sm:text-base">
+              Revisa qué tan completos son los metadatos abiertos de las instituciones integradas,
+              compara registros campo por campo y consulta las reglas técnicas para sumar nuevas
+              colecciones a Amatohtli.
+            </p>
 
-      {/* Editorial intro + live scorecard */}
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
-        <header className="space-y-5 max-w-4xl">
-          <p className="font-mono-label text-[var(--color-muted)]">
-            [ PARA LOS MUSEOS · GUÍA EDITORIAL DE METADATOS ABIERTOS ]
-          </p>
-          <PassingBarTitle
-            as="h1"
-            className="font-display heading-hero font-medium leading-[0.96] tracking-[-0.04em] text-[var(--color-ink)]"
+            <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px]">
+              <button
+                type="button"
+                onClick={() => scrollToSection('comparador-de-museos')}
+                className="pressable inline-flex items-center gap-1.5 rounded-[7px] bg-[var(--color-ink)] px-3.5 py-2 text-[var(--color-canvas)] cursor-pointer"
+              >
+                <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Comparador de museos</span>
+                <ArrowDown className="h-3 w-3 opacity-75" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('equivalencias')}
+                className="pressable inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 py-2 text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
+              >
+                <span>Tabla de equivalencias</span>
+                <ArrowDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('recomendaciones')}
+                className="pressable inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 py-2 text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
+              >
+                <span>9 recomendaciones</span>
+                <ArrowDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <aside
+            aria-label="Instituciones conectadas actualmente"
+            className="lg:col-span-5 card-surface p-5 space-y-4"
           >
-            Publicar bien también es devolver.
-          </PassingBarTitle>
-          <ScrollPaintedText className="font-display text-2xl leading-[1.45] sm:text-3xl">
-            No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos CC0 en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.
-          </ScrollPaintedText>
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] pb-3">
+              <div className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
+                <span className="font-mono text-[11px] font-semibold uppercase text-[var(--color-ink)]">
+                  Instituciones conectadas
+                </span>
+              </div>
+              <span className="rounded-[5px] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--color-ink)]">
+                {objects.length} obras
+              </span>
+            </div>
+
+            <ul className="space-y-2.5">
+              {museumSummary.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 rounded-[7px] border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[var(--color-ink)] truncate">
+                        {m.name}
+                      </p>
+                      <p className="font-mono text-[10px] text-[var(--color-muted)]">{m.country}</p>
+                    </div>
+                  </div>
+                  <Link
+                    to={`/collection?museum=${encodeURIComponent(m.id)}`}
+                    className="shrink-0 font-mono text-[11px] font-semibold text-[var(--color-accent)] hover:underline tabular-nums"
+                  >
+                    {m.count} →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <p className="font-mono text-[10px] text-[var(--color-muted)]">
+              Fuente: PostgreSQL + Wikimedia Commons · Licencias CC0 / CC BY-SA
+            </p>
+          </aside>
         </header>
 
         <section aria-labelledby="scorecard-heading" className="space-y-4">
-          <div className="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="font-mono-label text-[var(--color-muted)]">
-                [ AUDITORÍA EN VIVO SOBRE DATA/OBJECTS.JSON ]
+                [ AUDITORÍA EN VIVO SOBRE {objects.length} REGISTROS ]
               </p>
-              <h2 id="scorecard-heading" className="mt-1 font-display text-3xl font-medium">
-                Radiografía real de los 19 registros
+              <h2 id="scorecard-heading" className="mt-1 font-display text-2xl font-medium sm:text-3xl">
+                Calidad actual de metadatos
               </h2>
             </div>
+            <p className="font-mono text-[11px] text-[var(--color-muted)]">
+              Calculada automáticamente sobre el archivo cargado
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -390,8 +465,8 @@ export function MuseumsPage() {
         </section>
       </div>
 
-      {/* 9 Recommendations in 3 AA Chapters + Proof Chips (Fix 11) */}
-      <section aria-labelledby="recommendations-heading" data-testid="museums-faq-accordion">
+      {/* 9 Recommendations in 3 Chapters */}
+      <section id="recomendaciones" aria-labelledby="recommendations-heading" data-testid="museums-faq-accordion">
         <h2 id="recommendations-heading" className="sr-only">
           9 recomendaciones técnicas para museos
         </h2>
@@ -490,7 +565,7 @@ export function MuseumsPage() {
         ))}
       </section>
 
-      {/* FIX 10b (NEW SECTION): "COMPARADOR DE MUSEOS" + Schema Equivalence Table + Taller */}
+      {/* Comparator + Schema Equivalence Table + Taller */}
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-14">
         {rietbergPiece && clevelandPiece && (
           <section
@@ -514,7 +589,6 @@ export function MuseumsPage() {
               </p>
             </div>
 
-            {/* Dual Selectors */}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
                 <label
@@ -561,7 +635,6 @@ export function MuseumsPage() {
               </div>
             </div>
 
-            {/* Side-by-side 8-field comparison table */}
             <div className="overflow-x-auto rounded-[8px] border border-[var(--color-border)]">
               <table className="w-full min-w-[640px] border-collapse text-left text-xs">
                 <thead>
@@ -641,11 +714,10 @@ export function MuseumsPage() {
           </section>
         )}
 
-        {/* Schema Equivalence Table */}
-        <section aria-labelledby="equivalence-heading" className="space-y-4">
+        <section id="equivalencias" aria-labelledby="equivalence-heading" className="space-y-4">
           <div>
             <p className="font-mono-label text-[var(--color-muted)]">
-              [ ARMONIZACIÓN MULTIMUSEO · 2 COLECCIONES ]
+              [ ARMONIZACIÓN MULTIMUSEO · ESQUEMA COMÚN ]
             </p>
             <h2 id="equivalence-heading" className="mt-1 font-display text-3xl font-medium">
               Tabla de equivalencias de metadatos
@@ -690,7 +762,6 @@ export function MuseumsPage() {
           </div>
         </section>
 
-        {/* Taller */}
         <section
           aria-labelledby="taller-heading"
           data-testid="museums-taller"
@@ -744,7 +815,6 @@ export function MuseumsPage() {
           </div>
         </section>
 
-        {/* Closing invitation (Decision Log #1: 'forward' intent so /map starts cleanly at top) */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] bg-[#141413] p-6 sm:p-8 text-[#f7f6f2]">
           <div className="space-y-1 max-w-xl">
             <p className="font-mono-label text-[#f07465]">[ PRÓXIMA VITRINA · AMAZONÍA ]</p>

@@ -200,7 +200,7 @@ export function AppShell() {
                   AMATOHTLI
                 </p>
                 <p>
-                  Muestra curada de 19 obras verificadas · Museum Rietberg (Zúrich) y Cleveland Museum of Art (CC0 / Dominio público).
+                  Archivo multimuseo de arte precolombino · Museum Rietberg (Zúrich), Cleveland Museum of Art y Birmingham Museum of Art (CC0 / CC BY-SA).
                 </p>
               </div>
               <div className="shrink-0">

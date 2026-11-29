@@ -16,7 +16,7 @@ import {
   extractFacets,
   filterAndPaginateCollection,
   getMaterialCategory,
-  PAGE_SIZE
+  PAGE_SIZE,
 } from '../../lib/collection';
 import {
   decodeGalleryShareParam,
@@ -40,13 +40,10 @@ import {
 import { ArtworkCard } from '../components/ArtworkCard';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
-import { Passport } from '../components/Passport';
 import { cn } from '../../lib/utils';
 
-// Fix 7 (Decision Log #3): Diamante is a persistent 4th view mode, NEVER an unsolicited takeover.
 type CollectionViewMode = 'grilla' | 'listado' | 'galeria' | 'diamante';
 
-// 1-3-5-3-1 diamond normalized offsets (13 coordinates) + 6 edge cards
 const DIAMOND_COORDS: readonly [number, number][] = [
   [0, -2],
   [-1, -1], [0, -1], [1, -1],
@@ -64,23 +61,18 @@ export function CollectionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { objects, savedIds, loading } = useCollection();
 
-  // Fix 7: Collection always opens calmly in 'grilla'.
   const [viewMode, setViewMode] = useState<CollectionViewMode>('grilla');
   const [gallerySlideIdx, setGallerySlideIdx] = useState(0);
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
   const [hoveredDiamondId, setHoveredDiamondId] = useState<string | null>(null);
   const [quickViewItem, setQuickViewItem] = useState<ArtworkObject | null>(null);
-
-  // Brief 1.2s skippable gather animation when user chooses [ DIAMANTE ]; stays permanently in Diamante.
   const [diamondGathering, setDiamondGathering] = useState(false);
 
-  // Signature Gesture 2 (197 + AUGE): Shutter-wave card -> detail closing state
   const [shutterState, setShutterState] = useState<{
     active: boolean;
     delaysById: Record<string, number>;
   }>({ active: false, delaysById: {} });
 
-  // UNESCO "Crea tu propia galería" modal + saved galleries
   const [createGalleryOpen, setCreateGalleryOpen] = useState(
     searchParams.get('create') === '1'
   );
@@ -97,7 +89,6 @@ export function CollectionPage() {
     [searchParams]
   );
 
-  // Preserve v5 door-signal synchronization hook
   const [doorReady, setDoorReady] = useState<boolean>(() => !shouldWaitForDoorSignal());
   useEffect(() => {
     if (doorReady) return;
@@ -106,8 +97,6 @@ export function CollectionPage() {
     return () => window.removeEventListener(DOOR_OPENED_EVENT, onOpened);
   }, [doorReady]);
 
-  // Brief 1.2s gather animation when entering [ DIAMANTE ] — skippable on any click/scroll/key;
-  // NEVER switches viewMode back to 'grilla'.
   useEffect(() => {
     if (viewMode !== 'diamante' || prefersReduced || !doorReady) {
       setDiamondGathering(false);
@@ -167,7 +156,6 @@ export function CollectionPage() {
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
-  // Prägen stepped filter live counts: Step 1 Region -> Step 2 Culture -> Step 3 Material
   const step1RegionCounts = useMemo(() => {
     const facets = extractFacets(objects);
     return facets.regions;
@@ -178,7 +166,13 @@ export function CollectionPage() {
     [objects, filters.region]
   );
 
-  const step2Cultures = useMemo(() => extractFacets(step2Pool).cultures, [step2Pool]);
+  const step2Cultures = useMemo(() => {
+    const list = extractFacets(step2Pool).cultures;
+    return [
+      ...list.filter((c) => !/sin atribuci[oó]n|desconocid/i.test(c.value)),
+      ...list.filter((c) => /sin atribuci[oó]n|desconocid/i.test(c.value)),
+    ];
+  }, [step2Pool]);
 
   const step3Pool = useMemo(
     () =>
@@ -222,7 +216,6 @@ export function CollectionPage() {
     setGallerySlideIdx(0);
   }, [result.totalFiltered, viewMode]);
 
-  // Signature Gesture 2 (197 + AUGE): Shutter-wave radiating from clicked card
   const handleCardOpenWithShutter = (artwork: ArtworkObject, clickedEl: HTMLElement | null) => {
     const targetUrl = `/object/${encodeURIComponent(artwork.id)}`;
     if (prefersReduced || !gridRef.current || !clickedEl) {
@@ -269,7 +262,6 @@ export function CollectionPage() {
     }, 480);
   };
 
-  // UNESCO "Crea tu propia galería" save & share
   const handleCreateGallery = (e: React.FormEvent) => {
     e.preventDefault();
     const name = newGalleryName.trim();
@@ -316,7 +308,6 @@ export function CollectionPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-      {/* Header + Fixed-Width 4-View Switcher [ GRILLA ] [ LISTADO ] [ GALERÍA ] [ DIAMANTE ] */}
       <header className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1.5">
           <p className="font-mono-label text-[var(--color-muted)]">
@@ -329,7 +320,6 @@ export function CollectionPage() {
           </h1>
         </div>
 
-        {/* Fixed-slot header controls: pixel-identical bounding box across all 4 modes (0 px shift) */}
         <div
           data-testid="collection-header-controls"
           className="flex shrink-0 flex-wrap items-center gap-2 min-h-[40px] sm:flex-nowrap sm:w-[580px] sm:justify-end"
@@ -377,7 +367,6 @@ export function CollectionPage() {
         </div>
       </header>
 
-      {/* Shared Custom Gallery Banner */}
       {sharedGallery && (
         <div
           data-testid="shared-gallery-banner"
@@ -412,7 +401,6 @@ export function CollectionPage() {
         </div>
       )}
 
-      {/* "Crea tu propia galería" inline drawer */}
       {createGalleryOpen && (
         <form
           data-testid="create-gallery-form"
@@ -428,7 +416,7 @@ export function CollectionPage() {
                 Nombra y guarda tu propia galería ({result.totalFiltered} piezas activas)
               </h2>
               <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                Combina región, cultura y material con el filtro inferior y guarda la selección junto a tu pasaporte en este navegador.
+                Combina región, cultura y material con el filtro inferior y guarda la selección en este navegador.
               </p>
             </div>
             <button
@@ -499,7 +487,6 @@ export function CollectionPage() {
         </form>
       )}
 
-      {/* PRÄGEN STEPPED FILTER STRIP: 1 Región -> 2 Cultura -> 3 Material */}
       <section
         aria-label="Filtro en tres pasos"
         data-testid="stepped-filter-strip"
@@ -518,6 +505,7 @@ export function CollectionPage() {
                     const next = new URLSearchParams(searchParams);
                     next.delete('region');
                     next.delete('culture');
+                    next.delete('page');
                     setSearchParams(next, { replace: true });
                   }}
                   className="font-mono text-[10px] text-[var(--color-muted)] hover:underline cursor-pointer"
@@ -542,6 +530,7 @@ export function CollectionPage() {
                       }
                       next.delete('culture');
                       next.delete('gallery');
+                      next.delete('page');
                       setSearchParams(next, { replace: true });
                     }}
                     aria-pressed={active}
@@ -708,14 +697,8 @@ export function CollectionPage() {
         </div>
       </section>
 
-      <Passport variant="collection" />
-
-      {/* =====================================================================
-          STABLE VIEW STAGE: [ GRILLA ] | [ LISTADO ] | [ GALERÍA ] | [ DIAMANTE ]
-         ===================================================================== */}
       <div className="relative min-h-[640px]" data-testid="collection-view-stage">
         <AnimatePresence mode="popLayout" initial={false}>
-          {/* VIEW 1: [ GRILLA ] */}
           {!loading && viewMode === 'grilla' && (
             <motion.div
               key="view-grilla"
@@ -762,9 +745,7 @@ export function CollectionPage() {
                     Ninguna pieza coincide con esa combinación
                   </p>
                   <p className="text-sm text-[var(--color-muted)]">
-                    {filters.region === 'Amazonía'
-                      ? 'Amazonía tiene 0 obras verificadas en esta muestra piloto. Consulta la vitrina vacía en el Mapa o la página Para los museos.'
-                      : 'Prueba limpiar uno de los tres pasos del filtro para volver a ver obras.'}
+                    Prueba limpiar uno de los pasos del filtro para volver a ver obras.
                   </p>
                   <button
                     type="button"
@@ -778,7 +759,6 @@ export function CollectionPage() {
             </motion.div>
           )}
 
-          {/* VIEW 2: [ LISTADO ] */}
           {!loading && viewMode === 'listado' && (
             <motion.div
               key="view-listado"
@@ -830,7 +810,7 @@ export function CollectionPage() {
                     >
                       <div className="flex items-center gap-4 min-w-0">
                         <span className="font-mono text-xs tabular-nums opacity-60 shrink-0">
-                          {String(idx + 1).padStart(2, '0')}
+                          {String((filters.page - 1) * PAGE_SIZE + idx + 1).padStart(2, '0')}
                         </span>
 
                         <div
@@ -886,7 +866,6 @@ export function CollectionPage() {
             </motion.div>
           )}
 
-          {/* VIEW 3: [ GALERÍA ] */}
           {!loading && viewMode === 'galeria' && activeGalleryArtwork && (
             <motion.section
               key="view-galeria"
@@ -1023,7 +1002,6 @@ export function CollectionPage() {
             </motion.section>
           )}
 
-          {/* VIEW 4: [ DIAMANTE ] — Persistent Interactive 1-3-5-3-1 + 6 Constellation (Fix 7) */}
           {!loading && viewMode === 'diamante' && (
             <motion.section
               key="view-diamante"
@@ -1038,7 +1016,7 @@ export function CollectionPage() {
             >
               <div className="flex w-full flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--color-muted)]">
                 <span>
-                  [ VISTA DIAMANTE · 1-3-5-3-1 + 6 LATERALES · {result.items.length} PIEZAS ]
+                  [ VISTA DIAMANTE · 1-3-5-3-1 + 6 LATERALES · {Math.min(result.items.length, 19)} PIEZAS ]
                 </span>
                 <span>
                   {hoveredDiamondArtwork
@@ -1048,7 +1026,7 @@ export function CollectionPage() {
               </div>
 
               <div className="relative my-6 h-[460px] w-full max-w-[780px] flex items-center justify-center">
-                {result.items.map((art, idx) => {
+                {result.items.slice(0, 19).map((art, idx) => {
                   const inDiamond = idx < 13;
                   const [dx, dy] = inDiamond
                     ? DIAMOND_COORDS[idx]
@@ -1143,7 +1121,7 @@ export function CollectionPage() {
               </div>
             </motion.section>
           )}
-       </AnimatePresence>
+        </AnimatePresence>
       </div>
 
       {!loading && result.totalFiltered > PAGE_SIZE && (

@@ -480,7 +480,7 @@ export function HomePage() {
                 </h2>
               </div>
               <span className="font-mono text-xs text-[#524b42]">
-                6 DE 19 OBRAS VERIFICADAS
+                6 DE {objects.length} OBRAS DEL ARCHIVO
               </span>
             </div>
 
@@ -621,7 +621,7 @@ export function HomePage() {
               La repatriación digital empieza con metadatos legibles.
             </h2>
             <p className="text-sm leading-relaxed text-[#b8b5ad] sm:text-base">
-              19 obras verificadas · 2 museos · 0 datos inventados · 100% con enlace permanente de catálogo. Consulta la tabla de equivalencias y las 9 recomendaciones técnicas.
+              {objects.length} obras integradas · 3 museos · datos abiertos y enlaces verificables. Consulta la tabla de equivalencias y las recomendaciones técnicas.
             </p>
           </div>
 

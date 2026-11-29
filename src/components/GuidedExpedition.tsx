@@ -376,7 +376,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
             [ PARADA 05 / 05 · RECORRIDO COMPLETO ]
           </p>
           <h2 className="font-display text-3xl font-medium leading-[1.06] sm:text-5xl">
-            Recorrido completo — 5 paradas, 19 obras, 2 museos
+            Recorrido completo — 5 paradas, archivo multimuseo
           </h2>
           <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#b8b5ad]">
             Has recorrido el mapa de origen, el relieve maya, la corrección cronológica de Valdivia y la traducción honesta del textil Chancay. Elige ahora cómo continuar:

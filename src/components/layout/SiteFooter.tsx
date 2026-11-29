@@ -9,7 +9,7 @@ export function SiteFooter() {
             <p className="font-display text-lg font-semibold text-[var(--color-ink)]">AMATOHTLI</p>
             <p className="text-sm text-[var(--color-muted)] leading-relaxed">
               Exploración abierta de patrimonio precolombino en museos del mundo. Muestra curada con
-              19 obras verificadas del Museum Rietberg (Zúrich) y del Cleveland Museum of Art bajo
+              Archivo multimuseo de arte precolombino · Museum Rietberg (Zúrich), Cleveland Museum of Art y Birmingham Museum of Art (CC0 / CC BY-SA).
               licencia abierta CC0.
             </p>
           </div>

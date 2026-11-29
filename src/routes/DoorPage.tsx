@@ -623,7 +623,7 @@ export function DoorPage() {
                 transform: subtitleHidden ? 'translateY(6px)' : 'translateY(0)',
               }}
             >
-              19 piezas verificadas en dos museos del mundo. Una sola exploración.
+              Archivo abierto de arte precolombino en múltiples museos del mundo. Una sola exploración.
             </p>
             <div className="h-32 sm:h-36" aria-hidden="true" />
           </div>
@@ -681,7 +681,7 @@ export function DoorPage() {
                 transform: subtitleHidden ? 'translateY(6px)' : 'translateY(0)',
               }}
             >
-              19 piezas verificadas en dos museos del mundo. Una sola exploración.
+              Archivo abierto de arte precolombino en múltiples museos del mundo. Una sola exploración.
             </p>
             <div className="h-32 sm:h-36" aria-hidden="true" />
           </div>
@@ -758,7 +758,7 @@ export function DoorPage() {
       {/* Subtle archival footer */}
       <footer className="pointer-events-none absolute inset-x-0 bottom-4 z-30 px-6 text-center font-mono text-[11px] text-[#59564f]">
         <span className="rounded-[6px] bg-[#f7f6f2]/92 px-3 py-1 backdrop-blur-[2px] border border-[#dbd7cc]">
-          Museum Rietberg (13) · Cleveland Museum of Art (6) · Sin registro
+          Museum Rietberg · Cleveland Museum of Art · Birmingham Museum of Art · Acceso abierto
         </span>
       </footer>
 
