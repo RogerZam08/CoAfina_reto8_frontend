@@ -1,5 +1,5 @@
-import { lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Compass, Layers, Map, Search, Sparkles } from 'lucide-react';
 import { FEATURED_HERO_STATIC, useCollection } from '../context/CollectionContext';
@@ -19,7 +19,6 @@ import { localizedTitle, translateCulture, translateEraSuffix } from '../../lib/
 import './home-hero.css';
 import type { ArtworkObject } from '../../lib/schema';
 
-const GuidedExpedition = lazy(() => import('../components/GuidedExpedition').then(module => ({ default: module.GuidedExpedition })));
 
 const HERO_CROSSFADE_IDS = [
   'cleveland-1962-32',
@@ -39,28 +38,6 @@ export function HomePage() {
   const { tr, lang } = useLanguage();
   const copy = copyHome(lang);
 
-  const [params, setParams] = useSearchParams();
-  const guided = params.get('visita') === 'guiada';
-  const opener = useRef('hero-guided');
-  const wasGuided = useRef(guided);
-  useLayoutEffect(() => {
-    if (wasGuided.current && !guided) {
-      document.querySelector<HTMLButtonElement>(`[data-testid="${opener.current}"]`)?.focus();
-    }
-    wasGuided.current = guided;
-  }, [guided]);
-
-  function openGuided(id: string) {
-    opener.current = id;
-    const next = new URLSearchParams(params);
-    next.set('visita', 'guiada');
-    setParams(next, { replace: true });
-  }
-  function exitGuided() {
-    const next = new URLSearchParams(params);
-    next.delete('visita');
-    setParams(next, { replace: true });
-  }
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroQuery, setHeroQuery] = useState('');
   const [quickViewItem, setQuickViewItem] = useState<ArtworkObject | null>(null);
@@ -101,15 +78,6 @@ export function HomePage() {
     runViewTransition(() => navigate(target), 'forward');
   };
 
-  if (guided) {
-    return (
-      <GuidedExpedition
-        objects={objects}
-        onExitGuided={exitGuided}
-      />
-    );
-  }
-
   return (
     <div className="bg-[var(--color-canvas)] text-[var(--color-ink)]">
       <HomeHeroSection
@@ -119,7 +87,6 @@ export function HomePage() {
         heroIndex={heroIndex}
         onSelectHero={setHeroIndex}
         onNavigate={(target) => runViewTransition(() => navigate(target), 'forward')}
-        onGuided={() => openGuided('hero-guided')}
       />
 
       {/* =====================================================================
@@ -186,17 +153,6 @@ export function HomePage() {
          ===================================================================== */}
       <div className="bg-[#171c24] py-12 text-[#f4f3ee] sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 flex justify-end">
-            <button
-              type="button"
-              data-testid="toggle-guided-mode"
-              onClick={() => openGuided('toggle-guided-mode')}
-              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-[#f4f3ee]/40 px-5 text-sm font-semibold text-[#f4f3ee] hover:border-[#f4f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f07465] cursor-pointer"
-            >
-              {tr.homeHero.guided}
-              <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </div>
           <ExpeditionRoutes objects={objects} />
         </div>
       </div>
@@ -542,7 +498,6 @@ interface HomeHeroSectionProps {
   heroIndex: number;
   onSelectHero: (index: number) => void;
   onNavigate: (target: string) => void;
-  onGuided: () => void;
 }
 
 /**
@@ -550,7 +505,7 @@ interface HomeHeroSectionProps {
  * Una sola acción primaria; la pieza en portada con su cartela; cifras que salen de los datos y no
  * cambian de sitio mientras se sincroniza el catálogo.
  */
-function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, onSelectHero, onNavigate, onGuided }: HomeHeroSectionProps) {
+function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, onSelectHero, onNavigate }: HomeHeroSectionProps) {
   const location = useLocation();
   const { tr, lang } = useLanguage();
   const t = tr.homeHero;
@@ -598,9 +553,6 @@ function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, 
           <button type="button" className="home-hero__cta" onClick={() => onNavigate('/map')}>
             {t.cta}
             <ArrowRight size={18} aria-hidden="true" />
-          </button>
-          <button type="button" className="home-hero__ghost" data-testid="hero-guided" onClick={onGuided}>
-            {t.guided}
           </button>
         </div>
         {/* T-073: las cifras van con el texto (no al pie del héroe) y salen del catálogo cargado. */}

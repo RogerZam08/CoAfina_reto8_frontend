@@ -181,14 +181,6 @@ export function MuseumsPage() {
             <p className="max-w-[60ch] text-lg leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
               {t.heroDek}
             </p>
-            <Link
-              data-testid="museums-guided-btn"
-              to="/home?visita=guiada"
-              className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
-            >
-              <span>{t.guidedBtn}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
             <nav aria-label={t.onThisPage} className="flex flex-wrap gap-x-5 gap-y-0 border-t border-[var(--color-border)] pt-3 text-sm font-medium">
               {navItems.map(({ id, label }) => (
                 <a
