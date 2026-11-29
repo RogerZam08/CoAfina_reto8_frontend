@@ -78,6 +78,7 @@ export function stampObject(objectId: string, region?: RegionName): boolean {
 }
 
 export function usePassport() {
+  const { objects } = useCollection();
   const [state, setState] = useState<PassportState>(() => readPassport());
 
   useEffect(() => {
@@ -103,6 +104,7 @@ export function usePassport() {
     recordRegion,
     recordObject,
     totalRegions: ALL_REGIONS.length,
+    totalObjects: objects.length || 19,
     allRegionsComplete: state.visitedRegions.length >= ALL_REGIONS.length,
   };
 }
@@ -122,10 +124,8 @@ export function Passport({
   justStamped = false,
   className,
 }: PassportProps) {
-  const { objects } = useCollection();
-  const { visitedRegions, viewedObjects, totalRegions, allRegionsComplete, lastStampedKey } =
+  const { visitedRegions, viewedObjects, totalRegions, totalObjects, allRegionsComplete, lastStampedKey } =
     usePassport();
-  const totalObjects = objects.length || 19;
 
   if (variant === 'detail' && currentRegion) {
     const objectNumber = currentObjectId

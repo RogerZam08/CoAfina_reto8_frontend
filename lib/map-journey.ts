@@ -1,4 +1,4 @@
-import { isMacroRegion, type ArtworkObject, type RegionName } from './schema';
+import type { ArtworkObject, RegionName } from './schema';
 
 export interface ResolveJourneyTargetInput {
   explicit?: ArtworkObject | null;
@@ -15,7 +15,7 @@ export interface ResolveJourneyTargetInput {
  *   1. Explicit artwork argument (when user launches a specific object's journey)
  *   2. Currently selected pin (`selectedPinId`)
  *   3. First verified object inside `selectedRegion` (skipping empty Amazonía)
- *   4. Default featured anchor (`rietberg-2025-614`, Valdivia) or first macro-region object
+ *   4. Default featured anchor (`rietberg-2025-614`, Valdivia) or `objects[0]`
  */
 export function resolveActiveJourneyTarget({
   explicit,
@@ -35,10 +35,5 @@ export function resolveActiveJourneyTarget({
     if (regionMatch) return regionMatch;
   }
 
-  return (
-    objects.find((o) => o.id === 'rietberg-2025-614') ??
-    objects.find((o) => isMacroRegion(o.region)) ??
-    objects[0] ??
-    null
-  );
+  return objects.find((o) => o.id === 'rietberg-2025-614') ?? objects[0] ?? null;
 }

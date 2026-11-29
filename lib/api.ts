@@ -144,7 +144,7 @@ export interface AiGuideResponse {
 }
 
 export interface DatasetSpec {
-  id: MuseumId | 'anexo';
+  id: MuseumId | 'anexo' | 'met' | 'lacma' | 'bern';
   name: string;
   channel: string;
   url: string;
