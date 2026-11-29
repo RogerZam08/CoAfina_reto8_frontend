@@ -16,7 +16,8 @@ import {
 } from './timeline-jump';
 import {
   computeDisplayedImageRect,
-  getFocalPreset,
+  verifiedZone,
+  focalLayers,
   mapImageBoxToStagePx,
   mapImageOriginToStagePct,
   mapStagePointerToImageFrac,
@@ -115,30 +116,10 @@ test('Fix 6: Vertical Faja textil inca (1:8) focal box & zoom origin stay 100% i
   assert.ok(imgRect.width > 60 && imgRect.width < 64);
   assert.ok(imgRect.x > 320 && imgRect.x < 335);
 
-  for (const layerId of ['superficie', 'material', 'tecnica', 'inscripcion'] as const) {
-    const preset = getFocalPreset(layerId, naturalW, naturalH);
-    const box = mapImageBoxToStagePx(preset.boxFrac, imgRect);
-
-    // Strictly contained within displayed image rect — zero pixels on matte!
-    assert.ok(box.left >= imgRect.x - 0.01, `${layerId} left ${box.left} < imgRect.x ${imgRect.x}`);
-    assert.ok(box.top >= imgRect.y - 0.01, `${layerId} top ${box.top} < imgRect.y ${imgRect.y}`);
-    assert.ok(
-      box.left + box.width <= imgRect.x + imgRect.width + 0.01,
-      `${layerId} right exceeds image rect`
-    );
-    assert.ok(
-      box.top + box.height <= imgRect.y + imgRect.height + 0.01,
-      `${layerId} bottom exceeds image rect`
-    );
-  }
-
-  // Transform origin stays strictly inside displayed image X band (~45.7%..54.3%)
-  const insc = getFocalPreset('inscripcion', naturalW, naturalH);
-  const originCss = mapImageOriginToStagePct(insc.originFrac, imgRect, stageW, stageH);
-  const [oxPct] = originCss.split(' ').map((s) => parseFloat(s));
-  const minImgPct = (imgRect.x / stageW) * 100;
-  const maxImgPct = ((imgRect.x + imgRect.width) / stageW) * 100;
-  assert.ok(oxPct >= minImgPct && oxPct <= maxImgPct, `Origin ${oxPct}% outside image band [${minImgPct}%, ${maxImgPct}%]`);
+  // Geometry fixture exercises the projection, independently of curatorial data.
+  const box = mapImageBoxToStagePx({ x: 0, y: 0, w: 1, h: 1 }, imgRect);
+  assert.deepEqual(box, { left: imgRect.x, top: imgRect.y, width: imgRect.width, height: imgRect.height });
+  assert.equal(mapImageOriginToStagePct([0.5, 0.5], imgRect, stageW, stageH), '50.00% 50.00%');
 
   // Pointer outside displayed image rect is flagged insideImage = false
   const matteCheck = mapStagePointerToImageFrac(40, 200, imgRect);
@@ -159,4 +140,12 @@ test('Q01: Amazonía reproduce la tapa de urna 2025.447 y nunca cae a Andes; sin
   // Sin región: ancla destacada
   const none = resolveActiveJourneyTarget({ selectedRegion: null, selectedPinId: null, objects });
   assert.ok(none);
+});
+
+test('unannotated photographs never acquire a box for any layer', () => {
+  for (const id of ['mchap-64396145', 'rietberg-2025-614', 'unknown']) {
+    for (const layer of focalLayers) {
+      assert.equal(verifiedZone(id, 'unannotated photograph', layer), undefined);
+    }
+  }
 });

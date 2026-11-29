@@ -28,8 +28,7 @@ import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { ArtworkCard } from '../components/ArtworkCard';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { ScrollPaintedText } from '../components/motion/ScrollPaintedText';
-import { EraLineGlyph } from '../components/CrowdFigureGlyph';
-import { Figurine, type FigurineKind } from '../components/procession/Figurine';
+import { FIGURINE_SOURCES, figurineSrc, figurineBox } from '../components/procession/Figurine';
 import type { ArtworkObject, EraBucketId } from '../../lib/schema';
 import {
   BOOM_EASE,
@@ -54,41 +53,56 @@ const ERA_TONE: Record<EraBucketId, { chapterTone: string; dark?: boolean }> = {
 const OSMO_EASE = [0.625, 0.05, 0, 1] as const;
 const MAGIC_EASE = [0.33, 0, 0, 1] as const;
 
-/**
- * Personaje de cada época (T-055): figurilla del desfile cuando el capítulo nombra ese tipo real
- * (Valdivia, Chupícuaro, la muñeca Chancay; fotos de piezas del archivo, T-070). Clásico, Nasca y
- * «sin fecha» no tienen figurilla propia: conservan su dibujo de línea, sin inventar un personaje.
- */
-const ERA_FIGURINE: Partial<Record<EraBucketId, FigurineKind>> = {
+const ERA_FIGURINE = {
   'formativo-temprano': 'valdivia',
   'preclasico-tardio': 'chupicuaro',
+  'intermedio-temprano': 'jalisco',
+  clasico: 'rietberg-2025-531',
   'posclasico-tardio': 'chancay',
+  'fecha-desconocida': 'rietberg-2025-485',
+} as const satisfies Record<EraBucketId, string>;
+
+const STATION_SOURCES = {
+  'rietberg-2025-531': { culture: 'Veracruz', ratio: 335 / 898 },
+  'rietberg-2025-485': { culture: 'Michoacán', ratio: 399 / 886 },
 };
 
-/**
- * Estación del recorrido: el dibujo de la época se sienta sobre su ancla real del zigzag
- * (mismo x/y que calcula TimelineRouteInk) y aparece con el boom cuando la tinta llega.
- * Sin caja ni sombra: el trazo entra y sale por detrás del disco del color del capítulo.
- */
 function EraStation({ clock, index, id, reduced }: {
   clock: MotionValue<number>; index: number; id: EraBucketId; reduced: boolean | null;
 }) {
-  // El primer capítulo ya está en pantalla al llegar (390×844): su estación entra completa, sin quedarse a medio boom.
+  const { lang } = useLanguage();
   const encounter = useEncounter(clock, index, ERAS.length, index === 0 ? -0.14 : 0);
   const kind = ERA_FIGURINE[id];
+  const source = kind === 'rietberg-2025-531' || kind === 'rietberg-2025-485'
+    ? { ...STATION_SOURCES[kind], id: kind, height: 64 }
+    : { ...FIGURINE_SOURCES[kind], height: figurineBox(kind, 64).height };
+  const width = Math.round(source.height * source.ratio);
+  const alt = lang === 'es'
+    ? `Figurilla de la cultura ${source.culture}. Museum Rietberg, CC0 1.0.`
+    : `${source.culture} figurine. Museum Rietberg, CC0 1.0.`;
   return (
     <motion.span
-      aria-hidden="true"
       data-testid={`era-glyph-frame-${id}`}
-      data-figurine={kind ?? 'glyph'}
+      data-figurine={kind}
+      data-artwork-id={source.id}
       style={reduced ? undefined : encounter}
       className="timeline-station"
     >
-      {kind ? (
-        <Figurine kind={kind} adultHeight={64} cycleS={1.25} className="is-still" />
-      ) : (
-        <EraLineGlyph eraId={id} size={56} />
-      )}
+      <span className="pz-fig is-still" style={{ width, height: source.height }}>
+        <span className="pz-shadow" />
+        <span className="pz-squash">
+          <img
+            src={figurineSrc(kind, 160)}
+            srcSet={`${figurineSrc(kind, 160)} ${Math.round(160 * source.ratio)}w, ${figurineSrc(kind, 480)} ${Math.round(480 * source.ratio)}w`}
+            sizes={`${Math.ceil(width * 1.2)}px`}
+            width={width}
+            height={Math.round(source.height)}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+      </span>
     </motion.span>
   );
 }

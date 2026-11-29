@@ -1,3 +1,4 @@
+import { detailTitlesEn } from './copy-detail-data';
 import type { ArtworkObject } from './schema';
 import type { AppLang } from './i18n';
 import { translateRegionLabel } from './i18n';
@@ -21,6 +22,7 @@ export function translateEraSuffix(label: string, lang: AppLang): string {
       .replace(/\bC\.?E\.?(?![A-Za-z])/g, 'd. C.')
       .replace(/\bA\.D\.(?![A-Za-z])/g, 'd. C.');
   }
+  if (ERA_NAMES_EN[label]) return ERA_NAMES_EN[label];
   return label
     .replace(/\ba\.\s?C\./g, 'BCE')
     .replace(/\bd\.\s?C\./g, 'CE');
@@ -116,6 +118,17 @@ export function translateCountry(country: string, lang: AppLang): string {
 }
 
 const PLACE_EN: Record<string, string> = {
+  'Antillas Mayores, Caribe': 'Greater Antilles, Caribbean',
+  'Costa Central, Perú': 'Central coast, Peru',
+  'Costa Norte, Perú': 'Northern coast, Peru',
+  'Costa Sur, Perú': 'Southern coast, Peru',
+  'Guerrero, México': 'Guerrero, Mexico',
+  'Michoacán, México': 'Michoacán, Mexico',
+  'Yucatán, México': 'Yucatán, Mexico',
+  'Petén Norte, Guatemala o sur de Campeche, México': 'Northern Petén, Guatemala, or southern Campeche, Mexico',
+  'Región del río Sinú, Colombia': 'Sinú River region, Colombia',
+  'Región del río Usumacinta, Guatemala o México': 'Usumacinta River region, Guatemala or Mexico',
+  'Costa de Ecuador': 'Coast of Ecuador',
   Perú: 'Peru',
   México: 'Mexico',
   'Origen sin especificar': 'Origin unspecified',
@@ -130,6 +143,16 @@ export function translatePlace(place: string, lang: AppLang): string {
 }
 
 const MATERIAL_TERMS_EN: Record<string, string> = {
+  'Aleación de oro martillado': 'Hammered gold alloy',
+  'Barro cocido con pigmento': 'Fired clay with pigment',
+  'Cerámica con engobes bruñidos de color': 'Ceramic with burnished coloured slips',
+  'Hueso de manatí tallado': 'Carved manatee bone',
+  'Oro martillado': 'Hammered gold',
+  'Piedra caliza tallada': 'Carved limestone',
+  'Piedra tallada': 'Carved stone',
+  'Piedra tallada y pulida': 'Carved and polished stone',
+  'Textil, fibra natural y madera': 'Textile, natural fibre and wood',
+  tejeduría: 'weaving',
   'fibra natural': 'natural fiber',
   'fibras naturales': 'natural fibers',
   tejida: 'woven',
@@ -184,6 +207,8 @@ export function localizedTitle(
   if (obj.title_original_lang === 'en' && obj.title_original.trim()) {
     return { text: obj.title_original, spanishFallback: false };
   }
+  const translated = detailTitlesEn[obj.title_es];
+  if (translated) return { text: translated, spanishFallback: false };
   return { text: obj.title_es, spanishFallback: true };
 }
 

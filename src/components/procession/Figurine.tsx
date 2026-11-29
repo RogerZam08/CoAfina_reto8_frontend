@@ -60,7 +60,7 @@ export function processionSpeed(adultHeight: number) {
 
 // En tests (tsx) no hay import.meta.env: la app se sirve desde la raíz.
 const BASE = import.meta.env?.BASE_URL ?? '/';
-export function figurineSrc(kind: FigurineKind, height: 160 | 480) {
+export function figurineSrc(kind: FigurineKind | `rietberg-${string}`, height: 160 | 480) {
   return `${BASE}assets/figurillas/${kind}-${height}.webp`;
 }
 

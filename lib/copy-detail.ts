@@ -49,7 +49,7 @@ export function inventoryClauseLang(obj: Attr, lang: AppLang): string {
 export function licenseStatementLang(obj: Lic, lang: AppLang): string {
   if (lang === 'es') return licenseStatement(obj);
   if (isPublicDomainLicense(obj.license)) return `in the public domain (${obj.license})`;
-  return `under license ${obj.license} (credit: ${obj.credits || 'the author'})`;
+  return `under license ${obj.license} (credit: ${obj.credits?.replace(/^Fotografía:\s*/i, '') || 'the author'})`;
 }
 
 export function sourceLinkLabel(link: SourceLink, kind: 'primary' | 'photo', lang: AppLang): string {
@@ -135,6 +135,7 @@ interface DetailCopy {
   };
   stage: {
     layersEyebrow: string;
+    layersFullPhoto: string;
     layersAria: string;
     zone: (label: string) => string;
   };
@@ -196,6 +197,7 @@ interface DetailCopy {
     germanTitle: (title: string) => string;
   };
   description: {
+    sourceLanguage: string;
     eyebrow: string;
     colophon: (museum: string) => string;
   };
@@ -265,6 +267,7 @@ const es: DetailCopy = {
     zoom: 'Ampliar',
   },
   stage: {
+    layersFullPhoto: '[ CAPAS DE LA PIEZA · FOTO COMPLETA ]',
     layersEyebrow: '[ CAPAS DE LA PIEZA · INSPECCIÓN ]',
     layersAria: 'Capas de inspección',
     zone: (label) => `ZONA · ${label}`,
@@ -278,7 +281,7 @@ const es: DetailCopy = {
     dimensionsAbsent: 'No publicadas por el museo',
     era: 'Época',
     license: 'Licencia',
-    photoCredit: (credits) => `Foto: ${credits}`,
+    photoCredit: (credits) => `Foto: ${credits.replace(/^Fotografía:\s*/i, '')}`,
     marqueeCulture: (culture) => `CULTURA ${culture}`,
   },
   citation: (title, culture, date, museum, inv, url) =>
@@ -310,10 +313,10 @@ const es: DetailCopy = {
     eyebrow: '[ TALLER · EL TALLER DE LA PIEZA ]',
     heading: 'Cómo leer esta pieza capa por capa',
     intro:
-      'Cada paso selecciona únicamente hechos registrados en la fuente primaria y enfoca la fotografía superior en la zona correspondiente de la obra.',
+      'Selecciona una capa para leer su ficha junto a la fotografía.',
     layer: (step) => `CAPA ${step}`,
-    focused: 'Enfocada en sala ↑',
-    focus: 'Enfocar zona en la obra ↑',
+    focused: 'Capa seleccionada ↑',
+    focus: 'Ver capa ↑',
     titles: {
       superficie: 'Superficie y forma general',
       material: 'Materia prima documentada',
@@ -322,7 +325,7 @@ const es: DetailCopy = {
     },
     surfaceDetail: (statement) => `Fotografía abierta ${statement}.`,
     surfaceNote: (title) =>
-      `Silueta completa de «${title}» en proporción real sin recortes ni barras negras sólidas.`,
+      `Fotografía completa de «${title}».`,
     dimensionsRecorded: (dims) => `Dimensiones registradas por el museo: ${dims}.`,
     dimensionsAbsent: 'Dimensiones exactas no publicadas en el registro abierto.',
     materialNote: (material, dims) =>
@@ -347,6 +350,7 @@ const es: DetailCopy = {
       `Traducción curatorial: el registro original en alemán («${title}») se traduce al español conservando el título original visible.`,
   },
   description: {
+    sourceLanguage: 'Descripción en el idioma de la fuente',
     eyebrow: '[ DESCRIPCIÓN EDITORIAL ]',
     colophon: (museum) =>
       `Esta ficha armoniza el registro institucional de ${museum} bajo un esquema bilingüe verificable. Ningún dato de datación, procedencia o iconografía se completa mediante suposiciones: cuando el archivo abierto calla un detalle, la ficha lo declara explícitamente.`,
@@ -424,20 +428,21 @@ const en: DetailCopy = {
     zoom: 'Zoom in',
   },
   stage: {
+    layersFullPhoto: '[ LAYERS OF THE PIECE · FULL PHOTO ]',
     layersEyebrow: '[ LAYERS OF THE PIECE · INSPECTION ]',
     layersAria: 'Inspection layers',
     zone: (label) => `ZONE · ${label}`,
   },
   head: {
     originalTitle: (code, title) => `Original title (${code}): “${title}”`,
-    spanishTitleLine: (title) => `Spanish title: “${title}”`,
-    spanishTitleMark: 'Spanish title',
+    spanishTitleLine: (title) => `Spanish catalogue title: “${title}”`,
+    spanishTitleMark: 'English title unavailable',
     material: 'Material',
     dimensions: 'Dimensions',
     dimensionsAbsent: 'Not published by the museum',
     era: 'Period',
     license: 'License',
-    photoCredit: (credits) => `Photo: ${credits}`,
+    photoCredit: (credits) => `Photo: ${credits.replace(/^Fotografía:\s*/i, '')}`,
     marqueeCulture: (culture) => `CULTURE ${culture}`,
   },
   citation: (title, culture, date, museum, inv, url) =>
@@ -469,10 +474,10 @@ const en: DetailCopy = {
     eyebrow: '[ WORKSHOP · THE PIECE’S WORKSHOP ]',
     heading: 'How to read this piece layer by layer',
     intro:
-      'Each step selects only facts recorded in the primary source and focuses the photograph above on the matching area of the work.',
+      'Select a layer to read its record alongside the photograph.',
     layer: (step) => `LAYER ${step}`,
-    focused: 'In focus above ↑',
-    focus: 'Focus this area on the work ↑',
+    focused: 'Selected layer ↑',
+    focus: 'View layer ↑',
     titles: {
       superficie: 'Surface and overall shape',
       material: 'Documented raw material',
@@ -481,7 +486,7 @@ const en: DetailCopy = {
     },
     surfaceDetail: (statement) => `Open photograph ${statement}.`,
     surfaceNote: (title) =>
-      `Full silhouette of “${title}” at true proportion, with no cropping or solid black bars.`,
+      `Full photograph of “${title}”.`,
     dimensionsRecorded: (dims) => `Dimensions recorded by the museum: ${dims}.`,
     dimensionsAbsent: 'Exact dimensions not published in the open record.',
     materialNote: (material, dims) =>
@@ -506,6 +511,7 @@ const en: DetailCopy = {
       `Curatorial translation: the original German record (“${title}”) is translated into Spanish, and the original title stays visible.`,
   },
   description: {
+    sourceLanguage: 'Description in the source language',
     eyebrow: '[ EDITORIAL DESCRIPTION ]',
     colophon: (museum) =>
       `This record harmonizes the institutional record of ${museum} under a verifiable bilingual scheme. No dating, provenance or iconography data is filled in by guesswork: when the open archive is silent on a detail, the record says so explicitly.`,
@@ -519,7 +525,7 @@ const en: DetailCopy = {
     sideBHeading: 'What the archive does not record',
     viewSideA: 'View side A',
     fields: {
-      titleEs: 'Spanish title',
+      titleEs: 'Catalogue title (ES)',
       titleOriginal: (code) => `Original title (${code})`,
       cultureRegion: 'Culture and region',
       dating: 'Verified dating',

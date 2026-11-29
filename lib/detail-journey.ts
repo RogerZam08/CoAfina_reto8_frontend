@@ -1,3 +1,4 @@
+import { dimensionsLang, provenanceLang } from './copy-detail-data';
 import type { ArtworkObject } from './schema';
 import { hasInventory } from './attribution';
 import type { AppLang } from './i18n';
@@ -10,6 +11,7 @@ import {
 } from './copy-detail';
 import {
   translateCountry,
+  translateCulture,
   translateEraName,
   translateEraSuffix,
   translateMaterial,
@@ -91,11 +93,11 @@ export function buildFirstPersonDetailChapters(
   const statement = licenseStatementLang(obj, lang);
 
   const viajeLine = firstProv
-    ? c.travelLineProv(firstProv.event, translateEraSuffix(firstProv.period, lang), country)
+    ? c.travelLineProv(provenanceLang(firstProv.event, lang), provenanceLang(translateEraSuffix(firstProv.period, lang), lang), country)
     : c.travelLineNoProv(region, country);
 
   const museoLine = lastProv
-    ? c.museumLineProv(obj.museum.name, translateEraSuffix(lastProv.period, lang), clause)
+    ? c.museumLineProv(obj.museum.name, provenanceLang(translateEraSuffix(lastProv.period, lang), lang), clause)
     : c.museumLineNoProv(obj.museum.name, clause);
 
   const hoyLine = obj.wikidata_qid
@@ -108,7 +110,7 @@ export function buildFirstPersonDetailChapters(
       code: '01',
       label: c.labels[0],
       heading: place,
-      firstPersonLine: c.originLine(place, obj.culture, date),
+      firstPersonLine: c.originLine(place, translateCulture(obj.culture, lang), date),
       meta: `${region} · ${translateEraName(obj.era, lang)}`,
     },
     {
@@ -117,7 +119,7 @@ export function buildFirstPersonDetailChapters(
       label: c.labels[1],
       heading: `${region} → ${country}`,
       firstPersonLine: viajeLine,
-      meta: `${translateMaterial(obj.material, lang)} · ${obj.dimensions}`,
+      meta: `${translateMaterial(obj.material, lang)} · ${dimensionsLang(obj.dimensions, lang)}`,
     },
     {
       index: 2,
@@ -164,14 +166,14 @@ export function buildTransparentCardData(
     },
     {
       label: k.fields.cultureRegion,
-      value: `${obj.culture} · ${translateCultureRegion(obj.region, lang)}`,
+      value: `${translateCulture(obj.culture, lang)} · ${translateCultureRegion(obj.region, lang)}`,
     },
     { label: k.fields.dating, value: translateEraSuffix(obj.date_label, lang) },
     {
       label: k.fields.materialSupport,
       value: `${translateMaterial(obj.material, lang)} (${translateObjectType(obj.object_type, lang)})`,
     },
-    { label: k.fields.dimensions, value: obj.dimensions },
+    { label: k.fields.dimensions, value: dimensionsLang(obj.dimensions, lang) },
     {
       label: k.fields.museumInventory,
       value: `${obj.museum.name} · ${hasInventory(obj) ? obj.inventory_number : inventoryAbsentLang(lang)}`,
@@ -215,7 +217,7 @@ export function buildTransparentCardData(
     redactions.push({
       label: r.heightLabel,
       stamp: 'INCOMPLETO',
-      reason: r.heightReason(obj.dimensions),
+      reason: r.heightReason(dimensionsLang(obj.dimensions, lang)),
     });
   }
 

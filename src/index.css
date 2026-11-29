@@ -158,7 +158,7 @@
   --color-canvas: #eef3f0;
   --color-canvas-elevated: #f9fbfa;
   --color-surface: #e0eae4;
-  --color-surface-strong: #cfded5;
+  --color-surface-strong: #d2e0d7; /* T-073: bermellón #b52f21 encima llega a 4,53 (AA) */
   --color-ink: #111c17;
   --color-ink-secondary: #2e4037;
   --color-muted: #4b5e54;

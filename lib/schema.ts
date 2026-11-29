@@ -56,6 +56,7 @@ export interface ArtworkObject {
   license: string;
   credits: string;
   description_es: string;
+  description_en?: string;
   provenance?: ProvenanceEntry[];
   featured: boolean;
   /** Punto de referencia regional que da la API (no es lugar de hallazgo). */

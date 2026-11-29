@@ -48,7 +48,7 @@ test('capítulos y ficha: el ES conserva el literal y el EN no deja fechas a. C.
   const cardEn = buildTransparentCardData(valdivia, 'en');
   assert.equal(cardEs.redactions.length, cardEn.redactions.length);
   assert.ok(cardEn.redactions.some((r) => r.stamp === 'CORREGIDO' && /BCE/.test(r.reason)));
-  assert.equal(cardEn.known[0].label, 'Spanish title');
+  assert.equal(cardEn.known[0].label, 'Catalogue title (ES)');
   assert.equal(DETAIL_COPY.en.card.stamps.CORREGIDO, 'CORRECTED');
 });
 
@@ -90,4 +90,22 @@ test('T-059 sello de llegada: museo y ciudad sin repetir la ciudad del nombre of
   assert.equal(journeyArrivalPlace(cleveland, 'es'), 'Cleveland, EE. UU.');
   const mchap = { id: 'mchap', name: 'Museo Chileno de Arte Precolombino', country: 'Chile' } as const;
   assert.equal(journeyArrivalPlace(mchap, 'es'), 'Santiago, Chile');
+});
+
+import { detailDescription, dimensionsLang, dimensionsMissing } from './copy-detail-data';
+import { localizedTitle, translateEraSuffix } from './i18n-data';
+
+test('Commons display-case record localises gaps without treating them as measurements', () => {
+  const sculpture = {
+    ...objects[0], title_es: 'Adornos de concha Spondylus', title_original_lang: 'es' as const,
+    date_label: 'Fecha desconocida', dimensions: 'No publicadas en ficha Commons', culture: 'Cultura sin atribución',
+  };
+  assert.equal(localizedTitle(sculpture, 'en').text, 'Spondylus shell ornaments');
+  assert.equal(translateEraSuffix(sculpture.date_label, 'en'), 'Date unknown');
+  assert.ok(dimensionsMissing(sculpture.dimensions));
+  assert.equal(dimensionsLang(sculpture.dimensions, 'en'), 'Not listed in the Commons record');
+  assert.equal(dimensionsLang(sculpture.dimensions, 'es'), sculpture.dimensions);
+  const readings = [buildFirstPersonDetailChapters(sculpture, 'en'), buildTransparentCardData(sculpture, 'en')];
+  assert.doesNotMatch(JSON.stringify(readings), /Fecha desconocida|No publicadas|Cultura sin atribución/);
+  assert.ok(objects.every(obj => detailDescription(obj, 'en')));
 });

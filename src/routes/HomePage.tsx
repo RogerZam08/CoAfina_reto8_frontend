@@ -97,6 +97,7 @@ export function HomePage() {
         heroIndex={heroIndex}
         onSelectHero={setHeroIndex}
         onNavigate={(target) => runViewTransition(() => navigate(target), 'forward')}
+        onGuided={() => setMode('guided')}
       />
 
       {/* =====================================================================
@@ -519,6 +520,7 @@ interface HomeHeroSectionProps {
   heroIndex: number;
   onSelectHero: (index: number) => void;
   onNavigate: (target: string) => void;
+  onGuided: () => void;
 }
 
 /**
@@ -526,7 +528,7 @@ interface HomeHeroSectionProps {
  * Una sola acción primaria; la pieza en portada con su cartela; cifras que salen de los datos y no
  * cambian de sitio mientras se sincroniza el catálogo.
  */
-function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, onSelectHero, onNavigate }: HomeHeroSectionProps) {
+function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, onSelectHero, onNavigate, onGuided }: HomeHeroSectionProps) {
   const location = useLocation();
   const { tr, lang } = useLanguage();
   const t = tr.homeHero;
@@ -571,11 +573,38 @@ function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, 
           {t.title}
         </h1>
         <p className="home-hero__sub">{t.subtitle}</p>
-        <button type="button" className="home-hero__cta" onClick={() => onNavigate('/map')}>
-          {t.cta}
-          <ArrowRight size={18} aria-hidden="true" />
-        </button>
-
+        <div className="home-hero__actions">
+          <button type="button" className="home-hero__cta" onClick={() => onNavigate('/map')}>
+            {t.cta}
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="home-hero__ghost" data-testid="hero-guided" onClick={onGuided}>
+            {t.guided}
+          </button>
+        </div>
+        {/* T-073: las cifras van con el texto (no al pie del héroe) y salen del catálogo cargado. */}
+        <dl className="home-hero__stats" aria-busy={syncing || !curatedObjects}>
+          <div>
+            <dt>{t.curated}</dt>
+            <dd>
+              <b>{curatedCount ? heroNumber.format(curatedCount) : '—'}</b>
+              <span>{curatedCount ? t.pieces(curatedCount) : t.syncing}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{t.catalog}</dt>
+            <dd>
+              <b>{catalogReady ? heroNumber.format(catalog.total) : '—'}</b>
+              <span>
+                {catalogReady
+                  ? `${t.pieces(catalog.total)} ${t.fromMuseums(catalog.museums)}`
+                  : syncFailed
+                    ? t.syncFailed
+                    : t.syncing}
+              </span>
+            </dd>
+          </div>
+        </dl>
       </div>
 
       <div className="home-hero__work">
@@ -606,9 +635,11 @@ function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, 
             />
           </div>
           <figcaption className="home-hero__label">
-            <span className="home-hero__label-place">{place}</span>
-            <span className="home-hero__label-title">{activeHeroTitle}</span>
-            <span className="home-hero__label-museum">{activeHero.museum.name}</span>
+            <span className="home-hero__label-text">
+              <span className="home-hero__label-place">{place}</span>
+              <span className="home-hero__label-title">{activeHeroTitle}</span>
+              <span className="home-hero__label-museum">{activeHero.museum.name}</span>
+            </span>
             <Link className="home-hero__record" to={`/object/${activeHero.id}`}>
               {t.openRecord}
               <span className="sr-only">{copy.hero.openRecordAria(activeHeroTitle)}</span>
@@ -642,30 +673,6 @@ function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, 
           </div>
         )}
       </div>
-
-      {/* T-061: después de la lámina en el DOM; en móvil la obra y su cartela llegan antes que las cifras. */}
-      <dl className="home-hero__stats" aria-busy={syncing || !curatedObjects}>
-        <div>
-          <dt>{t.curated}</dt>
-          <dd>
-            <b>{curatedCount ? heroNumber.format(curatedCount) : '—'}</b>
-            <span>{curatedCount ? t.pieces(curatedCount) : t.syncing}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>{t.catalog}</dt>
-          <dd>
-            <b>{catalogReady ? heroNumber.format(catalog.total) : '—'}</b>
-            <span>
-              {catalogReady
-                ? `${t.pieces(catalog.total)} ${t.fromMuseums(catalog.museums)}`
-                : syncFailed
-                  ? t.syncFailed
-                  : t.syncing}
-            </span>
-          </dd>
-        </div>
-      </dl>
     </section>
   );
 }

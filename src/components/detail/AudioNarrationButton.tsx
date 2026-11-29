@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Square, Volume2 } from 'lucide-react';
-import { buildNarrationScript } from '../../../lib/narration';
+import { buildNarrationScript, selectNarrationVoice } from '../../../lib/narration';
 import type { ArtworkObject } from '../../../lib/schema';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -8,66 +8,106 @@ interface AudioNarrationButtonProps {
   artwork: ArtworkObject;
 }
 
-/**
- * 100 % local: Web Speech API del navegador, sin servicios de voz en la nube ni claves.
- * T-033 · trabajo de Anghelo (f54e985 / daa612b), integrado en el Detalle sin cambiar su diseño.
- */
+// Vite discovers published recordings at build time. An empty directory costs no requests.
+const recordings = import.meta.glob('/public/assets/audio/*.mp3', { query: '?url', import: 'default' });
+
 export function AudioNarrationButton({ artwork }: AudioNarrationButtonProps) {
+  const { lang } = useLanguage();
+  return <NarrationPlayer key={`${artwork.id}:${lang}`} artwork={artwork} />;
+}
+
+function NarrationPlayer({ artwork }: AudioNarrationButtonProps) {
   const { lang, tr } = useLanguage();
   const [speechState, setSpeechState] = useState<'idle' | 'speaking' | 'paused'>('idle');
-  const [supported] = useState<boolean>(
-    () => typeof window !== 'undefined' && 'speechSynthesis' in window
-  );
+  const synth = globalThis.speechSynthesis;
+  const [voice, setVoice] = useState(() => selectNarrationVoice(synth?.getVoices() ?? [], lang));
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const [recordingFailed, setRecordingFailed] = useState(false);
+  const [voiceFailed, setVoiceFailed] = useState(false);
+  const path = `/assets/audio/${encodeURIComponent(artwork.id)}.${lang}.mp3`;
+  const hasRecording = !recordingFailed && Object.hasOwn(recordings, `/public${path}`);
 
-  // Stop speech cleanly on unmount, artwork navigation, or language change
   useEffect(() => {
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      setSpeechState('idle');
-    };
-  }, [artwork.id, lang]);
+    const player = audio.current;
+    return () => { player?.pause(); };
+  }, [hasRecording]);
 
-  if (!supported) {
-    return (
-      <span className="font-mono text-[11px] text-[#b8b5ad]">
-        {tr.detail.audioUnsupported}
-      </span>
-    );
+  useEffect(() => {
+    const refresh = () => {
+      setVoice(selectNarrationVoice(synth?.getVoices() ?? [], lang));
+      setVoiceFailed(false);
+    };
+    refresh();
+    synth?.addEventListener('voiceschanged', refresh);
+    return () => {
+      synth?.removeEventListener('voiceschanged', refresh);
+      if (utteranceRef.current) {
+        utteranceRef.current = null;
+        synth.cancel();
+      }
+    };
+  }, [lang, synth]);
+
+  if (!hasRecording && (!voice || voiceFailed)) {
+    return <span role="status" className="font-mono text-[11px] text-[#b8b5ad]">{tr.detail.audioUnsupported}</span>;
   }
 
+  const handleStop = () => {
+    if (audio.current) {
+      audio.current.pause();
+      audio.current.currentTime = 0;
+    }
+    if (utteranceRef.current) {
+      utteranceRef.current = null;
+      synth.cancel();
+    }
+    setSpeechState('idle');
+  };
+
+  const failRecording = () => {
+    setRecordingFailed(true);
+    setSpeechState('idle');
+  };
+
   const handleToggle = () => {
-    const synth = window.speechSynthesis;
     if (speechState === 'speaking') {
-      synth.pause();
+      if (audio.current) audio.current.pause();
+      else synth.pause();
       setSpeechState('paused');
       return;
     }
-    if (speechState === 'paused') {
-      synth.resume();
+    if (audio.current) {
       setSpeechState('speaking');
+      void audio.current.play().catch((error: DOMException) => {
+        if (error.name !== 'AbortError') failRecording();
+      });
       return;
     }
-
-    synth.cancel();
-    const script = buildNarrationScript(artwork, lang);
-    const utterance = new SpeechSynthesisUtterance(script);
-    utterance.lang = lang === 'en' ? 'en-US' : 'es-MX';
-    utterance.rate = 0.96;
-    utterance.onend = () => setSpeechState('idle');
-    utterance.onerror = () => setSpeechState('idle');
     setSpeechState('speaking');
-    synth.speak(utterance);
-  };
-
-  const handleStop = () => {
-    window.speechSynthesis.cancel();
-    setSpeechState('idle');
+    if (speechState === 'paused') {
+      synth.resume();
+    } else if (voice) {
+      const utterance = new SpeechSynthesisUtterance(buildNarrationScript(artwork, lang));
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.rate = lang === 'en' ? 0.94 : 0.92;
+      utteranceRef.current = utterance;
+      utterance.onend = utterance.onerror = (event: Event) => {
+        if (utteranceRef.current !== utterance) return;
+        utteranceRef.current = null;
+        setSpeechState('idle');
+        if (event.type === 'error') setVoiceFailed(true);
+      };
+      synth.speak(utterance);
+    }
   };
 
   return (
     <div className="inline-flex items-center gap-1.5">
+      {hasRecording && (
+        <audio ref={audio} src={path} preload="none" onEnded={() => setSpeechState('idle')} onError={failRecording} />
+      )}
       <button
         type="button"
         data-testid="audio-narration-btn"

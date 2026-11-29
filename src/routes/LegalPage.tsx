@@ -281,7 +281,7 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
         headers: ['Storage Key / Cache', 'Mechanism', 'Purpose & Retention'],
         rows: [
           ['amatohtli-lang', 'localStorage', 'Saves selected UI language (es / en).'],
-          ['amatohtli_room_mode_v4', 'localStorage', 'Saves visual room mode (Día / Noche / Jade / Terracota / Neutro / Archivo).'],
+          ['amatohtli_room_mode_v5', 'localStorage', 'Saves visual room mode (Jade by default; Día / Noche / Terracota / Neutro / Archivo).'],
           ['amatohtli_saved_v1', 'localStorage', 'Stores IDs of artworks bookmarked locally by the visitor.'],
           ['amatohtli_passport_v1', 'localStorage', 'Stores cultural passport stamps and explored regions.'],
           ['amatohtli_custom_galleries_v4', 'localStorage', 'Stores user-created personal galleries locally in the browser.'],
@@ -360,7 +360,7 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
       headers: ['Clave / Caché', 'Mecanismo', 'Finalidad y permanencia'],
       rows: [
         ['amatohtli-lang', 'localStorage', 'Guarda la preferencia de idioma de interfaz (es / en).'],
-        ['amatohtli_room_mode_v4', 'localStorage', 'Guarda el modo visual de sala (Día / Noche / Jade / Terracota / Neutro / Archivo).'],
+        ['amatohtli_room_mode_v5', 'localStorage', 'Guarda el modo visual de sala (Jade por defecto; Día / Noche / Terracota / Neutro / Archivo).'],
         ['amatohtli_saved_v1', 'localStorage', 'Conserva las obras marcadas como guardadas por el visitante.'],
         ['amatohtli_passport_v1', 'localStorage', 'Registra sellos y regiones recorridas del pasaporte cultural.'],
         ['amatohtli_custom_galleries_v4', 'localStorage', 'Almacena galerías personalizadas creadas localmente en el navegador.'],

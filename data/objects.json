@@ -30,6 +30,7 @@
     "license": "CC0",
     "credits": "Adquisición del fondo J. H. Wade, Cleveland Museum of Art",
     "description_es": "Relieve en piedra caliza de la cuenca del río Usumacinta que representa a una mujer noble maya con tocado ceremonial y huipil finamente labrado. Conserva la composición arquitectónica característica de los dinteles y paneles cortesanos del Clásico tardío.",
+    "description_en": "A limestone relief from the Usumacinta River basin depicts a Maya noblewoman wearing a ceremonial headdress and a finely carved huipil. Its architectural composition is characteristic of Late Classic court lintels and panels.",
     "provenance": [
       {
         "period": "Hasta 1962",
@@ -72,6 +73,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Pequeña figura antropomorfa modelada en arcilla cocida con pigmento, atribuida a la tradición de Chupícuaro en la cuenca del río Lerma (Michoacán). Las figurillas de esta cultura solían depositarse en ofrendas funerarias.",
+    "description_en": "A small human figure modelled in fired clay with pigment, attributed to the Chupícuaro tradition of the Lerma River basin in Michoacán. Figures from this culture were often placed in funerary offerings.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -114,6 +116,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Figurilla de cerámica del Preclásico tardío vinculada al estilo Chupícuaro. El catálogo del museo conserva el signo de interrogación para indicar que su filiación exacta requiere confirmación estilística adicional.",
+    "description_en": "A Late Preclassic ceramic figure associated with the Chupícuaro style. The question mark in the museum catalogue signals that the attribution still needs stylistic confirmation.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -156,6 +159,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Figurilla de cerámica de la cultura Valdivia, una de las tradiciones alfareras más antiguas de América del Sur. Nota de depuración: en el volcado original el rango aparecía erróneamente como «2300 a. C. – 2000 d. C.»; aquí se corrige a c. 2300–2000 a. C.",
+    "description_en": "A ceramic figure from the Valdivia culture, one of South America’s earliest pottery traditions. The original dataset incorrectly gave the range as 2300 BCE–2000 CE. The corrected date is about 2300–2000 BCE.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -198,6 +202,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Pequeña figura cerámica del Formativo temprano ecuatoriano (cultura Valdivia). Corregida la fecha del registro original (+2000 d. C. por error de signo) a su horizonte real c. 2300–2000 a. C.",
+    "description_en": "A small ceramic figure from Ecuador’s Early Formative period, attributed to the Valdivia culture. A sign error in the original record gave an end date of 2000 CE. The corrected range is about 2300–2000 BCE.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -240,6 +245,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Fragmento escultórico en arcilla que representa la cabeza de un felino de la cultura Tumaco-La Tolita, desarrollada en la costa pacífica entre el actual norte de Ecuador y el sur de Colombia.",
+    "description_en": "A clay sculpture fragment depicting a feline head from the Tumaco–La Tolita culture, which developed on the Pacific coast between present-day northern Ecuador and southern Colombia.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -282,6 +288,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Pequeña escultura lítica de rasgos esquemáticos propios de la tradición Mezcala, caracterizada por planos geométricos limpios tallados mediante abrasión y cortes rectos.",
+    "description_en": "A small stone sculpture with the stylised features of the Mezcala tradition. Abrasion and straight cuts formed its geometric planes.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -324,6 +331,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Textil andino elaborado en fibra natural. Su formato alargado se presenta completo en el expediente mediante encuadre íntegro para evitar recortar los remates y flecos originales.",
+    "description_en": "An Andean textile made of natural fibre. The photograph shows its full length, including the original ends and fringe.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -367,6 +375,7 @@
     "license": "CC0",
     "credits": "Colección Norweb, Cleveland Museum of Art",
     "description_es": "Diadema u ornamento frontal de la cultura Nasca trabajado en lámina de oro martillado con prolongaciones simétricas. Piezas como esta formaban parte del atuendo ceremonial de figuras de alto rango en la costa sur del Perú.",
+    "description_en": "A Nasca diadem or forehead ornament made of hammered gold sheet with symmetrical extensions. Objects like this formed part of the ceremonial dress of high-ranking people on Peru’s southern coast.",
     "provenance": [
       {
         "period": "Hasta 1940",
@@ -410,6 +419,7 @@
     "license": "CC0",
     "credits": "Donación del Sr. y la Sra. James C. Gruener, Cleveland Museum of Art",
     "description_es": "Vaso cilíndrico polícromo del Clásico tardío maya que muestra una escena palaciega con un gobernante y un escriba acompañados de glifos pintados sobre engobe bruñido.",
+    "description_en": "A Late Classic Maya polychrome cylindrical vessel depicting a palace scene with a ruler and a scribe. Painted glyphs appear on the burnished slip.",
     "provenance": [
       {
         "period": "Hasta 1972",
@@ -453,6 +463,7 @@
     "license": "CC0",
     "credits": "Donación del Sr. y la Sra. James C. Gruener, Cleveland Museum of Art",
     "description_es": "Recipiente cerámico de estilo Chocholá (noroeste de Yucatán) tallado en relieve antes de la cocción. Representa a un jugador de pelota con yugo protector y atavío ritual.",
+    "description_en": "A Chocholá-style ceramic vessel from northwestern Yucatán, carved in relief before firing. It depicts a ballplayer wearing a protective yoke and ritual dress.",
     "provenance": [
       {
         "period": "Hasta 1971",
@@ -495,6 +506,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Vasija de cerámica sostenida sobre tres soportes cónicos, de filiación maya. Su amplia horquilla cronológica refleja la datación general registrada en el catálogo del museo.",
+    "description_en": "A Maya ceramic vessel resting on three conical supports. Its broad date range reflects the dating given in the museum catalogue.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -538,6 +550,7 @@
     "license": "CC0",
     "credits": "Donación de la Sra. Hoffman Philip, Cleveland Museum of Art",
     "description_es": "Ornamento nasal elaborado en oro martillado de la tradición orfebre Sinú (Zenú) en el norte de Colombia, reconocida por sus finos trabajos en metal y sus sistemas hidráulicos en las llanuras del Caribe colombiano.",
+    "description_en": "A hammered gold nose ornament from the Sinú (Zenú) metalworking tradition of northern Colombia, known for fine metalwork and water management systems on the Caribbean plains.",
     "provenance": [
       {
         "period": "1954",
@@ -577,6 +590,7 @@
     "license": "CC0",
     "credits": "Donación de Brian y Florence Mahony, Cleveland Museum of Art",
     "description_es": "Espátula vómica taína tallada en costilla de manatí, empleada en los rituales de purificación previos a la ceremonia de la cohoba en las Antillas Mayores.",
+    "description_en": "A Taíno vomiting spatula carved from a manatee rib. It was used in purification rituals before the cohoba ceremony in the Greater Antilles.",
     "provenance": [
       {
         "period": "1995",
@@ -615,6 +629,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Fragmento textil de la cultura Chancay decorado con hileras de motivos zoomorfos repetidos en contraste tonal. El clima árido de la costa central peruana permitió conservar la trama y los tintes originales.",
+    "description_en": "A Chancay textile fragment decorated with rows of repeating animal motifs in contrasting tones. The arid climate of Peru’s central coast helped preserve the weave and the original dyes.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -657,6 +672,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Cuenco de cerámica de tradición purépecha (tarasca) del Posclásico tardío en el occidente de México, con proporciones equilibradas y superficie bruñida.",
+    "description_en": "A Late Postclassic Purépecha (Tarascan) ceramic bowl from western Mexico, with balanced proportions and a burnished surface.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -699,6 +715,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Miniatura zoomorfa tallada en piedra procedente de la región andina fronteriza de Carchi-Nariño, entre Ecuador y Colombia.",
+    "description_en": "A miniature animal figure carved in stone, from the Carchi–Nariño region of the Andes on the border between Ecuador and Colombia.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -741,6 +758,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Faja tejida del Horizonte tardío (Imperio incaico). Por su formato vertical estrecho (452 × 1878 px), el expediente la muestra en modo completo para preservar los extremos sin recortes.",
+    "description_en": "A woven sash from the Late Horizon (Inca Empire). The photograph is tall and narrow (452 × 1878 pixels) and is shown in full to preserve both ends.",
     "provenance": [
       {
         "period": "Colección privada",
@@ -783,6 +801,7 @@
     "license": "CC0",
     "credits": "Donación de Anne-Marie y Caspar Reinhart",
     "description_es": "Vasija cerámica atribuida a la cultura Chimú de la costa norte del Perú. Nota de depuración: el registro de Wikidata presentaba una horquilla excesivamente amplia (100–1470 d. C.); se ajustó al horizonte histórico Chimú (900–1470 d. C.) y se documenta en data/NOTES.md.",
+    "description_en": "A ceramic vessel attributed to the Chimú culture of Peru’s northern coast. The original Wikidata range of 100–1470 CE was narrowed to the historical Chimú period, 900–1470 CE. The correction is documented in data/NOTES.md.",
     "provenance": [
       {
         "period": "Colección privada",

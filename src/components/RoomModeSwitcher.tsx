@@ -3,36 +3,21 @@ import { cn } from '../../lib/utils';
 import { lookingCopy } from '../../lib/copy-looking';
 import { useLanguage } from '../context/LanguageContext';
 
-export type RoomModeId = 'dia' | 'noche' | 'jade' | 'terracota' | 'neutro' | 'archivo';
+import {
+  applyRoomMode,
+  DEFAULT_ROOM_MODE,
+  readRoomMode,
+  ROOM_MODE_KEY,
+  ROOM_MODES,
+  type RoomModeId,
+} from '../../lib/room-mode';
 
-const ROOM_MODES: readonly { id: RoomModeId; swatch: string }[] = [
-  { id: 'dia', swatch: '#f7f6f2' },
-  { id: 'noche', swatch: '#141413' },
-  { id: 'jade', swatch: '#e0eae4' },
-  { id: 'terracota', swatch: '#eadcd0' },
-  { id: 'neutro', swatch: '#fafafa' },
-  { id: 'archivo', swatch: '#e7decb' },
-];
-
-const ROOM_MODE_KEY = 'amatohtli_room_mode_v4';
-
-export function applyRoomMode(mode: RoomModeId): void {
-  if (typeof document === 'undefined') return;
-  if (mode === 'dia') {
-    document.documentElement.removeAttribute('data-room-mode');
-  } else {
-    document.documentElement.setAttribute('data-room-mode', mode);
-  }
-}
+export { applyRoomMode, DEFAULT_ROOM_MODE, readRoomMode, type RoomModeId };
 
 export function RoomModeSwitcher({ compact = false }: { compact?: boolean }) {
   const { lang } = useLanguage();
   const copy = lookingCopy(lang).roomMode;
-  const [mode, setMode] = useState<RoomModeId>(() => {
-    if (typeof window === 'undefined') return 'dia';
-    const stored = window.localStorage.getItem(ROOM_MODE_KEY) as RoomModeId | null;
-    return stored && ROOM_MODES.some((m) => m.id === stored) ? stored : 'dia';
-  });
+  const [mode, setMode] = useState<RoomModeId>(readRoomMode);
 
   useEffect(() => {
     applyRoomMode(mode);

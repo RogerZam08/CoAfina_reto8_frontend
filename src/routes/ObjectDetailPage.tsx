@@ -1,3 +1,5 @@
+import { detailDescription, dimensionsLang, dimensionsMissing } from '../../lib/copy-detail-data';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { Dialog, DialogTrigger } from '@ui-sdk/react/dialog';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -21,10 +23,9 @@ import { runViewTransition } from '../../lib/view-transition';
 import { museumProfile } from '../../lib/museums';
 import {
   computeDisplayedImageRect,
-  getFocalPreset,
-  getFocalPresetsForAspect,
+  verifiedZone,
+  focalLayers,
   mapImageBoxToStagePct,
-  mapImageOriginToStagePct,
   type FocalLayerId,
 } from '../../lib/focal';
 import { ArtworkCard } from '../components/ArtworkCard';
@@ -55,7 +56,6 @@ import {
 } from '../../lib/copy-detail';
 import { translateCulture,
   localizedTitle,
-  descriptionLangNote,
   translateObjectType,
   translateCultureRegion,
   translateEraName,
@@ -168,10 +168,12 @@ export function ObjectDetailPage() {
     setJourneyProgress(0.05);
     setNaturalSize({ width: 0, height: 0 });
     setImgSrcOverride(null);
-    if (artwork) {
-      recordObject(artwork.id, artwork.region);
-    }
-  }, [artwork, recordObject]);
+  }, [id]);
+
+  const region = artwork?.region;
+  useEffect(() => {
+    if (id && region) recordObject(id, region);
+  }, [id, region, recordObject]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -204,37 +206,10 @@ export function ObjectDetailPage() {
     [stageSize.width, stageSize.height, naturalSize.width, naturalSize.height]
   );
 
-  const layerPresets = useMemo(
-    () => getFocalPresetsForAspect(naturalSize.width, naturalSize.height),
-    [naturalSize.width, naturalSize.height]
-  );
-
-  const currentPreset = useMemo(
-    () => getFocalPreset(activeLayer, naturalSize.width, naturalSize.height),
-    [activeLayer, naturalSize.width, naturalSize.height]
-  );
-
-  const focalBoxStyle = useMemo(
-    () =>
-      mapImageBoxToStagePct(
-        currentPreset.boxFrac,
-        displayedRect,
-        stageSize.width,
-        stageSize.height
-      ),
-    [currentPreset.boxFrac, displayedRect, stageSize.width, stageSize.height]
-  );
-
-  const focalOriginStyle = useMemo(
-    () =>
-      mapImageOriginToStagePct(
-        currentPreset.originFrac,
-        displayedRect,
-        stageSize.width,
-        stageSize.height
-      ),
-    [currentPreset.originFrac, displayedRect, stageSize.width, stageSize.height]
-  );
+  const zone = artwork && !imgSrcOverride && naturalSize.width > 0
+    ? verifiedZone(artwork.id, artwork.image_full, activeLayer)
+    : undefined;
+  const focalBoxStyle = zone && mapImageBoxToStagePct(zone, displayedRect, stageSize.width, stageSize.height);
 
   if (loading || (!artwork && syncing)) {
     return (
@@ -307,12 +282,14 @@ export function ObjectDetailPage() {
   const regionLabel = translateCultureRegion(artwork.region, lang);
   const cultureLabel = translateCulture(artwork.culture, lang);
   const eraLabel = translateEraName(artwork.era, lang);
+  const dimensions = dimensionsLang(artwork.dimensions, lang);
+  const measured = !dimensionsMissing(artwork.dimensions);
   const materialLabel = translateMaterial(artwork.material, lang);
   const placeLabel = translatePlace(artwork.place_of_origin, lang);
   const invTag = inventoryTagLang(artwork, lang);
   const invClause = inventoryClauseLang(artwork, lang);
   const licenseStmt = licenseStatementLang(artwork, lang);
-  const descNote = descriptionLangNote(lang);
+  const description = detailDescription(artwork, lang);
   const originalCode = artwork.title_original_lang.toUpperCase();
 
   // Verified per-layer facts (also powers Fix 10a "El taller de la pieza")
@@ -332,13 +309,13 @@ export function ObjectDetailPage() {
       step: '02',
       title: t.titles.material,
       field: materialLabel,
-      detail: artwork.dimensions ? t.dimensionsRecorded(artwork.dimensions) : t.dimensionsAbsent,
-      workshopNote: t.materialNote(materialLabel, artwork.dimensions || null),
+      detail: measured ? t.dimensionsRecorded(dimensions) : dimensions || t.dimensionsAbsent,
+      workshopNote: t.materialNote(materialLabel, measured ? dimensions : null),
     },
     tecnica: {
       step: '03',
       title: t.titles.tecnica,
-      field: `${eraLabel} · ${dateLabel}`,
+      field: eraLabel === dateLabel ? dateLabel : `${eraLabel} · ${dateLabel}`,
       detail: t.techniqueDetail(regionLabel, placeLabel),
       workshopNote: t.techniqueNote(cultureLabel, dateLabel, placeLabel),
     },
@@ -355,7 +332,7 @@ export function ObjectDetailPage() {
   const isChimu = artwork.id === 'rietberg-2025-424';
   const unknownItems: string[] = [
     k.unknown.coordinates,
-    ...(artwork.dimensions ? [] : [k.unknown.dimensions]),
+    ...(measured ? [] : [k.unknown.dimensions]),
     ...(isValdivia ? [k.unknown.valdivia] : []),
     ...(isChimu ? [k.unknown.chimu] : []),
     ...(artwork.title_original_lang === 'de' ? [k.unknown.germanTitle(artwork.title_original)] : []),
@@ -516,7 +493,7 @@ export function ObjectDetailPage() {
                   className="pointer-events-none absolute inset-0 bg-[#141413]/36"
                 />
 
-                {/* Sharp artwork scaled around exact image-space focal origin */}
+                {/* Full photograph in its original proportions */}
                 <div
                   className={cn(
                     'relative z-10 h-full w-full overflow-hidden',
@@ -544,15 +521,11 @@ export function ObjectDetailPage() {
                       }
                     }}
                     className="h-full w-full object-contain transition-transform duration-700 ease-[var(--ease-osmo)] drop-shadow-[0_10px_28px_rgba(0,0,0,0.42)]"
-                    style={{
-                      transform: `scale(${currentPreset.scale})`,
-                      transformOrigin: focalOriginStyle,
-                    }}
                   />
                 </div>
 
                 {/* Image-rect clamped Focal-Zone Box (strictly inside displayedRect, 0 px matte overlap) */}
-                {activeLayer !== 'superficie' && (
+                {focalBoxStyle && (
                   <div
                     data-testid="detail-focal-box"
                     data-focal-layer={activeLayer}
@@ -561,7 +534,7 @@ export function ObjectDetailPage() {
                     style={focalBoxStyle}
                   >
                     <span className="absolute -top-5 left-0 whitespace-nowrap rounded-xs bg-[#141413]/92 px-1.5 py-0.5 font-mono text-[9px] text-[#f07465]">
-                      {k.stage.zone(layerLabel(currentPreset.id, lang))}
+                      {k.stage.zone(layerLabel(activeLayer, lang))}
                     </span>
                   </div>
                 )}
@@ -599,45 +572,43 @@ export function ObjectDetailPage() {
               </p>
 
               {/* 4-step interactive anatomy selector */}
-              <div
+              <Tabs
+                value={activeLayer}
+                onValueChange={(next: FocalLayerId | null) => { if (next) setActiveLayer(next); }}
                 data-testid="detail-layers"
                 className="mt-4 rounded-[10px] border border-white/12 bg-white/[0.04] p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono-label text-[10px] text-[#b8b5ad]">
-                    {k.stage.layersEyebrow}
+                    {zone ? k.stage.layersEyebrow : k.stage.layersFullPhoto}
                   </span>
-                  <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={k.stage.layersAria}>
-                    {layerPresets.map((layer) => (
-                      <button
-                        key={layer.id}
+                  <TabsList className="flex flex-wrap gap-1.5" aria-label={k.stage.layersAria}>
+                    {focalLayers.map((layer) => (
+                      <TabsTab
+                        value={layer}
+                        key={layer}
                         type="button"
-                        role="tab"
-                        data-testid={`layer-tab-${layer.id}`}
-                        aria-selected={activeLayer === layer.id}
-                        onClick={() => setActiveLayer(layer.id)}
+                        data-testid={`layer-tab-${layer}`}
                         className={cn(
                           'pressable min-h-8 rounded-[5px] px-2.5 py-1 font-mono text-xs cursor-pointer',
-                          activeLayer === layer.id
+                          activeLayer === layer
                             ? 'bg-[#f7f6f2] text-[#141413] font-semibold'
                             : 'bg-white/8 text-[#b8b5ad] hover:bg-white/15 hover:text-white'
                         )}
                       >
-                        {layerLabel(layer.id, lang)}
-                      </button>
+                        {layerLabel(layer, lang)}
+                      </TabsTab>
                     ))}
-                  </div>
+                  </TabsList>
                 </div>
 
-                <div className="border-t border-white/10 pt-2.5 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                  <p className="font-mono text-xs font-medium text-[#f7f6f2]">
-                    {layerFacts[activeLayer].field}
-                  </p>
-                  <p className="text-xs text-[#b8b5ad]">
-                    {layerFacts[activeLayer].detail}
-                  </p>
-                </div>
-              </div>
+                {focalLayers.map((layer) => (
+                  <TabsPanel key={layer} value={layer} className="border-t border-white/10 pt-2.5 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                    <p className="font-mono text-xs font-medium text-[#f7f6f2]">{layerFacts[layer].field}</p>
+                    <p className="text-xs text-[#b8b5ad]">{layerFacts[layer].detail}</p>
+                  </TabsPanel>
+                ))}
+              </Tabs>
             </div>
 
             {/* Expediente headline column */}
@@ -679,7 +650,7 @@ export function ObjectDetailPage() {
               ) : (
                 artwork.title_es !== titleInfo.text && (
                   <p className="font-mono text-xs text-[#b8b5ad]">
-                    <span lang="es">{k.head.spanishTitleLine(artwork.title_es)}</span>
+                    {k.head.spanishTitleLine(artwork.title_es)}
                   </p>
                 )
               )}
@@ -692,7 +663,7 @@ export function ObjectDetailPage() {
                 <div>
                   <dt className="font-mono text-[10px] text-[#b8b5ad] uppercase">{k.head.dimensions}</dt>
                   <dd className="mt-1 text-[#f7f6f2]">
-                    {artwork.dimensions ?? k.head.dimensionsAbsent}
+                    {dimensions || k.head.dimensionsAbsent}
                   </dd>
                 </div>
                 <div>
@@ -913,15 +884,15 @@ export function ObjectDetailPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {layerPresets.map((preset) => {
-              const info = layerFacts[preset.id];
-              const isCurrent = activeLayer === preset.id;
+            {focalLayers.map((preset) => {
+              const info = layerFacts[preset];
+              const isCurrent = activeLayer === preset;
               return (
                 <button
-                  key={preset.id}
+                  key={preset}
                   type="button"
-                  data-testid={`taller-step-${preset.id}`}
-                  onClick={() => focusWorkshopLayer(preset.id)}
+                  data-testid={`taller-step-${preset}`}
+                  onClick={() => focusWorkshopLayer(preset)}
                   aria-pressed={isCurrent}
                   className={cn(
                     'pressable flex flex-col justify-between gap-3 rounded-[10px] border p-4 text-left transition-colors cursor-pointer',
@@ -935,7 +906,6 @@ export function ObjectDetailPage() {
                       <span className={isCurrent ? 'text-[#f07465]' : 'text-[var(--color-accent)]'}>
                         {k.taller.layer(info.step)}
                       </span>
-                      <span className="opacity-70">{preset.scale.toFixed(1)}×</span>
                     </div>
                     <h3 className="font-display text-lg font-medium leading-snug">
                       {info.title}
@@ -977,12 +947,12 @@ export function ObjectDetailPage() {
             <p className="font-mono-label text-[var(--color-muted)]">
               {k.description.eyebrow}
             </p>
-            {descNote && (
-              <p className="font-mono text-[11px] text-[var(--color-muted)]">{descNote}</p>
+            {!description && (
+              <p className="font-mono text-[11px] text-[var(--color-muted)]">{k.description.sourceLanguage}</p>
             )}
-            <div lang="es">
+            <div lang={description ? lang : 'und'}>
               <ScrollPaintedText className="font-display text-2xl leading-[1.45] sm:text-[28px]">
-                {artwork.description_es}
+                {description || artwork.description_es}
               </ScrollPaintedText>
             </div>
             <ScrollPaintedText className="text-base leading-relaxed">

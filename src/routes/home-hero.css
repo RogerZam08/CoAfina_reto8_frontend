@@ -1,23 +1,23 @@
-/* Héroe del Inicio (T-051). Mismo lenguaje que la portada (door.css): papel, Newsreader grande,
+/* Héroe del Inicio (T-051, recompuesto en T-073 sin huecos). Mismo lenguaje que la portada (door.css): papel, Newsreader grande,
    rótulos en mono, una sola acción en obsidiana. La pieza va en su lámina, sin degradado encima. */
 .home-hero {
-  --hh-ink: #141413;
-  --hh-ink-2: #55534d;
-  --hh-paper: #f7f6f2;
-  --hh-plate: #ebe8df;
+  /* T-073: sigue el modo de sala (Jade por defecto) para no dejar costura con la cabecera. */
+  --hh-ink: var(--color-ink, #141413);
+  --hh-ink-2: var(--color-muted, #59564f);
+  --hh-paper: var(--color-canvas, #f7f6f2);
   --hh-ver: #b52f21;
+  /* T-073: alto que cabe bajo la cabecera (65 px) y el desfile (42 px); la lámina se ajusta a él. */
+  --hh-room: calc(100svh - 107px);
+  --hh-pad-y: clamp(28px, 5svh, 52px);
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  /* T-061: las cifras siguen al pie de la columna izquierda en D aunque en el DOM van tras la lámina. */
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas: 'copy work' 'stats work';
-  column-gap: clamp(32px, 5vw, 88px);
-  align-items: stretch;
-  /* Cabecera (65 px) + franja del desfile (42 px): el héroe llena el resto de la primera pantalla. */
-  min-height: calc(100svh - 107px);
+  grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+  grid-template-areas: 'copy work';
+  column-gap: clamp(32px, 5vw, 80px);
+  /* Texto y cifras centrados frente a la pieza: sin columna estirada ni hueco en medio. */
+  align-items: center;
   max-width: 1440px;
   margin-inline: auto;
-  padding: clamp(32px, 6svh, 64px) clamp(20px, 5vw, 72px) clamp(28px, 5svh, 48px);
+  padding: var(--hh-pad-y) clamp(20px, 5vw, 72px);
   background: var(--hh-paper);
   color: var(--hh-ink);
 }
@@ -49,13 +49,19 @@
   font: 400 clamp(16px, 1.3vw, 19px) / 1.5 var(--font-sans);
   text-wrap: pretty;
 }
-.home-hero__cta {
-  align-self: flex-start;
+.home-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: clamp(20px, 4svh, 36px);
+}
+.home-hero__cta,
+.home-hero__ghost {
   display: inline-flex;
   align-items: center;
   gap: 0.7em;
   min-height: 48px;
-  margin-top: clamp(20px, 4svh, 36px);
   padding: 0 1.25em 0 1.5em;
   border: 0;
   border-radius: 999px;
@@ -66,12 +72,20 @@
   cursor: pointer;
   transition: background-color 0.2s var(--ease-magic);
 }
+.home-hero__ghost {
+  padding: 0 1.4em;
+  border: 1px solid var(--hh-ink);
+  background: transparent;
+  color: var(--hh-ink);
+}
 .home-hero__cta svg { transition: transform 0.35s var(--ease-osmo); }
 @media (hover: hover) {
   .home-hero__cta:hover { background: var(--hh-ver); }
   .home-hero__cta:hover svg { transform: translateX(3px); }
+  .home-hero__ghost:hover { background: var(--hh-ink); color: var(--hh-paper); }
 }
 .home-hero__cta:focus-visible,
+.home-hero__ghost:focus-visible,
 .home-hero__record:focus-visible,
 .home-hero__tab:focus-visible { outline: 2px solid var(--hh-ver); outline-offset: 3px; }
 
@@ -80,13 +94,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 15rem));
   gap: clamp(16px, 2.5vw, 40px);
-  grid-area: stats;
   margin: 0;
-  padding-top: clamp(28px, 5svh, 48px);
+  padding-top: clamp(28px, 5.5svh, 52px);
 }
 .home-hero__stats > div { padding-top: 12px; border-top: 1px solid var(--hh-ink); }
 .home-hero__stats dt { font: 500 0.75rem / 1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hh-ink-2); }
-.home-hero__stats dd { margin: 6px 0 0; min-height: 4.6em; font: 400 0.875rem / 1.45 var(--font-sans); color: var(--hh-ink-2); text-wrap: pretty; }
+.home-hero__stats dd { margin: 6px 0 0; min-height: 2.9em; font: 400 0.875rem / 1.45 var(--font-sans); color: var(--hh-ink-2); text-wrap: pretty; }
 .home-hero__stats b {
   display: block;
   margin-bottom: 4px;
@@ -96,14 +109,25 @@
   color: var(--hh-ink);
 }
 
-.home-hero__work { grid-area: work; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.home-hero__plate { display: flex; flex-direction: column; flex: 1; gap: 14px; margin: 0; min-height: 0; }
+.home-hero__work {
+  grid-area: work;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  /* Ancho de la columna = ancho del marco, así cartela y pestañas se alinean con la foto. */
+  max-width: calc((var(--hh-room) - 2 * var(--hh-pad-y) - 150px) * 7 / 6);
+  min-width: 0;
+}
+.home-hero__plate { display: flex; flex-direction: column; gap: 12px; margin: 0; min-height: 0; }
+/* T-073: sin lámina gris. El marco tiene la proporción de las piezas de portada (7:6) y su alto
+   se limita a lo que queda tras cartela y pestañas; la foto lo llena. */
 .home-hero__frame {
   position: relative;
-  flex: 1;
-  min-height: 280px;
-  max-height: calc(100svh - 107px - 300px);
-  background: var(--hh-plate);
+  width: 100%;
+  aspect-ratio: 7 / 6;
+  min-height: 0;
   overflow: hidden;
 }
 .home-hero__frame img {
@@ -111,9 +135,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  padding: clamp(12px, 3%, 28px);
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 @media (prefers-reduced-motion: no-preference) {
   .home-hero__frame img { animation: home-hero-in 420ms var(--ease-magic) both; }
@@ -121,17 +143,24 @@
 }
 
 /* Cartela: lugar y fecha en mono, título en Newsreader, museo en sans. */
-.home-hero__label { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--hh-ink); }
+.home-hero__label {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hh-ink);
+}
+.home-hero__label-text { display: grid; gap: 2px; min-width: 0; }
 .home-hero__label-place { font: 500 0.75rem / 1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hh-ink-2); }
 .home-hero__label-title { font: 400 clamp(20px, 1.6vw, 24px) / 1.2 var(--font-display); text-wrap: balance; }
 .home-hero__label-museum { font: 400 0.875rem / 1.45 var(--font-sans); color: var(--hh-ink-2); }
 .home-hero__record {
-  justify-self: start;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   min-height: 32px;
-  margin-top: 2px;
   font: 600 0.875rem / 1 var(--font-sans);
   color: var(--hh-ink);
   text-decoration: underline;
@@ -150,7 +179,7 @@
   min-height: 40px;
   min-width: 0;
   padding: 0 12px;
-  border: 1px solid #14141333;
+  border: 1px solid color-mix(in srgb, var(--hh-ink) 20%, transparent);
   border-radius: 6px;
   background: transparent;
   color: var(--hh-ink);
@@ -164,19 +193,25 @@
 @media (hover: hover) { .home-hero__tab:hover { border-color: var(--hh-ink); } }
 .home-hero__tab[aria-selected='true'] { background: var(--hh-ink); border-color: var(--hh-ink); color: var(--hh-paper); }
 .home-hero__tab[aria-selected='true'] .home-hero__tab-num { color: #f07465; }
+/* En Noche la pestaña activa es clara: el número vuelve al bermellón oscuro (5,6:1). */
+:root[data-room-mode='noche'] .home-hero__tab[aria-selected='true'] .home-hero__tab-num { color: #b52f21; }
 
 @media (max-width: 899px) {
   .home-hero {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas: 'copy' 'work' 'stats';
-    /* Del botón a la lámina, 24 px de aire; las cifras cierran el héroe. */
-    row-gap: 24px;
-    min-height: 0;
-    padding: 28px 20px 40px;
+    grid-template-areas: 'copy' 'work';
+    /* Texto, botones y cifras juntos; la pieza empieza dentro del primer pantallazo. */
+    row-gap: 28px;
+    padding: 24px 20px 36px;
   }
   .home-hero__title { max-width: 12ch; }
-  .home-hero__stats { padding-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-hero__stats dd { min-height: 2.9em; }
-  .home-hero__frame { flex: none; aspect-ratio: 4 / 3; min-height: 0; max-height: 56svh; }
+  .home-hero__sub { margin-top: 14px; font-size: 16px; }
+  .home-hero__actions { margin-top: 20px; gap: 8px; }
+  .home-hero__cta, .home-hero__ghost { min-height: 44px; }
+  .home-hero__stats { padding-top: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .home-hero__stats > div { padding-top: 8px; }
+  .home-hero__stats b { font-size: 32px; }
+  .home-hero__stats dd { min-height: 0; font-size: 0.8125rem; }
+  .home-hero__work { justify-self: stretch; max-width: none; }
+  .home-hero__label { align-items: flex-start; flex-direction: column; gap: 6px; }
 }

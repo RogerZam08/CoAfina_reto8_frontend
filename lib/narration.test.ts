@@ -24,3 +24,28 @@ test('los huecos se dicen como no publicados, nunca se leen vacíos', () => {
   const en = buildNarrationScript(art, 'en');
   assert.ok(en.includes('no inventory number published'));
 });
+
+import { selectNarrationVoice } from './narration';
+
+test('ranks natural voices before enhanced, then MX, US and ES within a tier', () => {
+  const voices = [
+    { name: 'Desktop', lang: 'es-MX' },
+    { name: 'Enhanced', lang: 'es-MX' },
+    { name: 'Google español', lang: 'es_ES' },
+    { name: 'Online (Natural)', lang: 'es-US' },
+    { name: 'Neural', lang: 'es-MX' },
+  ];
+  assert.equal(selectNarrationVoice(voices, 'es'), voices[4]);
+  assert.equal(selectNarrationVoice(voices.slice(0, 4), 'es'), voices[3]);
+  assert.equal(selectNarrationVoice(voices.slice(0, 3), 'es'), voices[2]);
+  assert.equal(selectNarrationVoice(voices.slice(0, 2), 'es'), voices[1]);
+  assert.equal(selectNarrationVoice(voices.slice(0, 1), 'es'), undefined);
+});
+
+test('English requires British pronunciation and a recognisable quality tier', () => {
+  const us = { name: 'Google', lang: 'en-US' };
+  const gb = { name: 'Google UK English', lang: 'en-GB' };
+  assert.equal(selectNarrationVoice([us, gb], 'en'), gb);
+  assert.equal(selectNarrationVoice([us, { ...gb, name: 'Desktop' }], 'en'), undefined);
+  assert.equal(selectNarrationVoice([], 'en'), undefined);
+});

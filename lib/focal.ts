@@ -8,7 +8,8 @@
  * matte bars — even on ultra-tall vertical textiles like `rietberg-2025-936` (~1:8).
  */
 
-export type FocalLayerId = 'superficie' | 'material' | 'tecnica' | 'inscripcion';
+export const focalLayers = ['superficie', 'material', 'tecnica', 'inscripcion'] as const;
+export type FocalLayerId = typeof focalLayers[number];
 
 export interface DisplayedImageRect {
   x: number;
@@ -28,14 +29,18 @@ export interface NormalizedBox {
   h: number;
 }
 
-export interface LayerFocalPreset {
-  id: FocalLayerId;
-  label: string;
-  scale: number;
-  /** Focal zoom origin as fraction (0..1) of the displayed image */
-  originFrac: [number, number];
-  /** Highlight box as fraction (0..1) of the displayed image */
-  boxFrac: NormalizedBox;
+interface VerifiedPhoto {
+  image: string;
+  source: string;
+  zones: Partial<Record<FocalLayerId, NormalizedBox>>;
+}
+
+// Add only documented annotations for the exact photograph and layer.
+const verifiedPhotos = new Map<string, VerifiedPhoto>();
+
+export function verifiedZone(id: string, image: string, layer: FocalLayerId) {
+  const photo = verifiedPhotos.get(id);
+  return photo?.image === image ? photo.zones[layer] : undefined;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -78,93 +83,6 @@ export function computeDisplayedImageRect(
 }
 
 /**
- * Verified per-layer focal presets stored in IMAGE FRACTIONS (0..1 of the artwork),
- * never stage percentages. Tall vertical artworks (ratio < 0.45, e.g. Faja textil inca
- * `rietberg-2025-936`) use full-strip horizontal bands so narrow textiles stay fully
- * framed without overflowing onto the blurred matte.
- */
-const STANDARD_PRESETS: readonly LayerFocalPreset[] = [
-  {
-    id: 'superficie',
-    label: '01 · Superficie',
-    scale: 1,
-    originFrac: [0.5, 0.5],
-    boxFrac: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 },
-  },
-  {
-    id: 'material',
-    label: '02 · Material',
-    scale: 1.55,
-    originFrac: [0.5, 0.46],
-    boxFrac: { x: 0.2, y: 0.24, w: 0.56, h: 0.44 },
-  },
-  {
-    id: 'tecnica',
-    label: '03 · Técnica',
-    scale: 1.85,
-    originFrac: [0.6, 0.62],
-    boxFrac: { x: 0.34, y: 0.44, w: 0.48, h: 0.38 },
-  },
-  {
-    id: 'inscripcion',
-    label: '04 · Inscripción / Detalle',
-    scale: 2.0,
-    originFrac: [0.42, 0.28],
-    boxFrac: { x: 0.16, y: 0.12, w: 0.5, h: 0.34 },
-  },
-];
-
-const TALL_VERTICAL_PRESETS: readonly LayerFocalPreset[] = [
-  {
-    id: 'superficie',
-    label: '01 · Superficie',
-    scale: 1,
-    originFrac: [0.5, 0.5],
-    boxFrac: { x: 0.04, y: 0.03, w: 0.92, h: 0.94 },
-  },
-  {
-    id: 'material',
-    label: '02 · Material',
-    scale: 1.55,
-    originFrac: [0.5, 0.46],
-    boxFrac: { x: 0.06, y: 0.34, w: 0.88, h: 0.24 },
-  },
-  {
-    id: 'tecnica',
-    label: '03 · Técnica',
-    scale: 1.85,
-    originFrac: [0.5, 0.68],
-    boxFrac: { x: 0.06, y: 0.58, w: 0.88, h: 0.24 },
-  },
-  {
-    id: 'inscripcion',
-    label: '04 · Inscripción / Detalle',
-    scale: 2.0,
-    originFrac: [0.5, 0.24],
-    boxFrac: { x: 0.06, y: 0.12, w: 0.88, h: 0.24 },
-  },
-];
-
-export function getFocalPresetsForAspect(
-  naturalW: number,
-  naturalH: number
-): readonly LayerFocalPreset[] {
-  if (naturalW > 0 && naturalH > 0 && naturalW / naturalH < 0.45) {
-    return TALL_VERTICAL_PRESETS;
-  }
-  return STANDARD_PRESETS;
-}
-
-export function getFocalPreset(
-  layerId: FocalLayerId,
-  naturalW: number,
-  naturalH: number
-): LayerFocalPreset {
-  const list = getFocalPresetsForAspect(naturalW, naturalH);
-  return list.find((p) => p.id === layerId) ?? list[0];
-}
-
-/**
  * Converts a normalized image-space box into pixel coordinates inside the stage,
  * strictly clamped so the resulting box is 100% contained within `imgRect`.
  */
@@ -174,8 +92,8 @@ export function mapImageBoxToStagePx(
 ): { left: number; top: number; width: number; height: number } {
   const fx = clamp(boxFrac.x, 0, 1);
   const fy = clamp(boxFrac.y, 0, 1);
-  const fw = clamp(boxFrac.w, 0.04, 1 - fx);
-  const fh = clamp(boxFrac.h, 0.04, 1 - fy);
+  const fw = clamp(boxFrac.w, 0, 1 - fx);
+  const fh = clamp(boxFrac.h, 0, 1 - fy);
 
   const left = imgRect.x + fx * imgRect.width;
   const top = imgRect.y + fy * imgRect.height;

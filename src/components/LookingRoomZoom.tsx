@@ -1,3 +1,4 @@
+import { dimensionsLang, provenanceLang } from '../../lib/copy-detail-data';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
 import { motion, useReducedMotion } from 'motion/react';
@@ -14,14 +15,12 @@ import {
 } from '../../lib/focal';
 import { cn } from '../../lib/utils';
 import { hasInventory, inventoryTag } from '../../lib/attribution';
-import type { AppLang } from '../../lib/i18n';
 import { translateRegionLabel } from '../../lib/i18n';
 import { translateCulture,
   localizedTitle,
   translateCountry,
   translateEraSuffix,
   translateMaterial,
-  translateObjectType,
   translatePlace,
 } from '../../lib/i18n-data';
 import { lookingCopy } from '../../lib/copy-looking';
@@ -39,35 +38,6 @@ const LENS_MAGNIFICATION = 2.5;
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
-}
-
-function getFocalTelemetry(nx: number, ny: number, artwork: ArtworkObject, lang: AppLang): {
-  layer: string;
-  fact: string;
-} {
-  const focal = lookingCopy(lang).focal;
-  if (ny < 0.36 && nx < 0.55) {
-    return {
-      layer: focal.inscripcion,
-      fact: `${translateCulture(artwork.culture, lang)} · ${translateEraSuffix(artwork.date_label, lang)}`,
-    };
-  }
-  if (nx >= 0.52 && ny >= 0.45) {
-    return {
-      layer: focal.tecnica,
-      fact: translateObjectType(artwork.object_type, lang),
-    };
-  }
-  if (nx >= 0.25 && nx <= 0.72 && ny >= 0.22 && ny <= 0.68) {
-    return {
-      layer: focal.material,
-      fact: translateMaterial(artwork.material, lang),
-    };
-  }
-  return {
-    layer: focal.superficie,
-    fact: artwork.dimensions ?? translatePlace(artwork.place_of_origin, lang),
-  };
 }
 
 /**
@@ -343,7 +313,7 @@ function LookingRoomZoomPanel({ artwork, unknownItems }: LookingRoomZoomProps) {
     });
   };
 
-  const telemetry = getFocalTelemetry(lensPos.nx, lensPos.ny, artwork, lang);
+
 
   const { mx, my } = maxPanForZoom(zoom);
   const viewBoxWidthPct = clamp(100 / zoom, 20, 100);
@@ -443,19 +413,6 @@ function LookingRoomZoomPanel({ artwork, unknownItems }: LookingRoomZoomProps) {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[#141413]/38"
           />
-
-          {/* Focal-zone telemetry readout */}
-          <div
-            data-testid="zoom-focal-readout"
-            className="pointer-events-none absolute top-3 left-3 z-20 rounded-[6px] border border-white/15 bg-[#141413]/85 px-2.5 py-1.5 font-mono text-[10px] text-[#f7f6f2] backdrop-blur-sm"
-          >
-            <span className="text-[#f07465]">{telemetry.layer}</span>
-            <span className="mx-1.5 opacity-45">·</span>
-            <span className="text-[#d4d1c9]">{telemetry.fact}</span>
-            <span className="ml-2 opacity-60 tabular-nums">
-              ({Math.round(lensPos.nx * 100)}%, {Math.round(lensPos.ny * 100)}%)
-            </span>
-          </div>
 
           {/* Opt-in one-line lens hint when first enabled */}
           {lensEnabled && showLensHint && (
@@ -697,7 +654,7 @@ function LookingRoomZoomPanel({ artwork, unknownItems }: LookingRoomZoomProps) {
               <dt className="font-mono text-[10px] uppercase text-[#b8b5ad]">{copy.materialAndSize}</dt>
               <dd className="mt-0.5 text-[#e3dfd4]">
                 {translateMaterial(artwork.material, lang)}
-                {artwork.dimensions ? ` · ${artwork.dimensions}` : ''}
+                {artwork.dimensions ? ` · ${dimensionsLang(artwork.dimensions, lang)}` : ''}
               </dd>
             </div>
           </dl>
@@ -707,8 +664,8 @@ function LookingRoomZoomPanel({ artwork, unknownItems }: LookingRoomZoomProps) {
             <ul className="space-y-1 text-[#d4d1c9]">
               {(artwork.provenance ?? []).map((p, idx) => (
                 <li key={idx}>
-                  <span className="font-mono text-[10px] text-[#f07465]">{translateEraSuffix(p.period, lang)}:</span>{' '}
-                  {p.event}
+                  <span className="font-mono text-[10px] text-[#f07465]">{provenanceLang(translateEraSuffix(p.period, lang), lang)}:</span>{' '}
+                  {provenanceLang(p.event, lang)}
                 </li>
               ))}
             </ul>

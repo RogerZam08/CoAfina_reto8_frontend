@@ -92,19 +92,6 @@ Tres tonos representativos (sombra, tono medio y luz) muestreados una sola vez d
 
 ---
 
-## 5. Fracciones focales relativas a la imagen mostrada (v6, `lib/focal.ts`)
+## 5. Zonas verificadas de la fotografía (T-075)
 
-Para evitar que las zonas focales («Material», «Técnica», «Inscripción / Detalle») o el origen de zoom caigan sobre márgenes en obras verticales estrechas como `rietberg-2025-936` (*Faja textil inca*, relación aproximada 1:5–1:8), todas las cajas focales se almacenan como **fracciones de la imagen real (`0..1`)** y se proyectan al rectángulo visible `object-contain` calculado con `naturalWidth` / `naturalHeight`:
-
-| Perfil de relación | Capa | Escala | Origen imagen (`[ox, oy]`) | Caja imagen (`x, y, w, h`) |
-|---|---|---:|---|---|
-| Estándar (`w/h >= 0.45`) | `01 · Superficie` | `1.00×` | `[0.50, 0.50]` | `0.04, 0.04, 0.92, 0.92` |
-| Estándar (`w/h >= 0.45`) | `02 · Material` | `1.55×` | `[0.50, 0.46]` | `0.20, 0.24, 0.56, 0.44` |
-| Estándar (`w/h >= 0.45`) | `03 · Técnica` | `1.85×` | `[0.60, 0.62]` | `0.34, 0.44, 0.48, 0.38` |
-| Estándar (`w/h >= 0.45`) | `04 · Inscripción / Detalle` | `2.00×` | `[0.42, 0.28]` | `0.16, 0.12, 0.50, 0.34` |
-| Vertical estrecha (`w/h < 0.45`, p. ej. `2025.936`) | `01 · Superficie` | `1.00×` | `[0.50, 0.50]` | `0.04, 0.03, 0.92, 0.94` |
-| Vertical estrecha (`w/h < 0.45`, p. ej. `2025.936`) | `02 · Material` | `1.55×` | `[0.50, 0.46]` | `0.06, 0.34, 0.88, 0.24` |
-| Vertical estrecha (`w/h < 0.45`, p. ej. `2025.936`) | `03 · Técnica` | `1.85×` | `[0.50, 0.68]` | `0.06, 0.58, 0.88, 0.24` |
-| Vertical estrecha (`w/h < 0.45`, p. ej. `2025.936`) | `04 · Inscripción / Detalle` | `2.00×` | `[0.50, 0.24]` | `0.06, 0.12, 0.88, 0.24` |
-
-
+Una zona necesita el identificador de pieza, la fotografía concreta, la capa y una fuente de verificación. Las coordenadas se expresan como fracciones de esa imagen. El catálogo actual no aporta anotaciones espaciales verificadas. Las cuatro capas conservan sus fichas y la imagen completa. La proporción de la foto no permite localizar una técnica, material o inscripción.

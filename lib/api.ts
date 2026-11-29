@@ -41,6 +41,7 @@ export function mapApiArtwork(raw: unknown): ArtworkObject | null {
     image_full: a.image_full, image_thumb_400: wikimediaUrlAtWidth(a.image_thumb_400, 500),
     image_fallback: httpsUrl(a.image_fallback) ? a.image_fallback : undefined,
     wikidata_qid: typeof a.wikidata_qid === 'string' && /^Q\d+$/.test(a.wikidata_qid) ? a.wikidata_qid : null,
+    description_en: typeof a.description_en === 'string' ? a.description_en : undefined,
     coordinates: coordinates(a.coordinates),
   } as ArtworkObject;
   return isValidArtworkObject(item) ? item : null;
