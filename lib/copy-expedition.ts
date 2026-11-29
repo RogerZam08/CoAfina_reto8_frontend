@@ -137,7 +137,7 @@ export const COPY = {
       collection: 'Explorar la colección',
       missing: 'Ficha no disponible',
       sync: 'Actualizando el catálogo…',
-      partial: 'Solo está disponible la muestra curada.',
+      partial: 'Solo está disponible la copia de respaldo.',
       stop5Summary: (visited: number, visitedMuseums: number) =>
         `La visita reúne ${visited} ${plural(visited, 'obra', 'obras')} de ${visitedMuseums} ${plural(visitedMuseums, 'museo', 'museos')}.`,
     },
@@ -189,7 +189,7 @@ export const COPY = {
       collection: 'Explore the collection',
       missing: 'Record unavailable',
       sync: 'Updating the catalogue…',
-      partial: 'Only the curated selection is available.',
+      partial: 'Only the backup copy is available.',
       stop5Summary: (visited: number, visitedMuseums: number) =>
         `This visit gathers ${visited} ${plural(visited, 'work', 'works')} from ${visitedMuseums} ${plural(visitedMuseums, 'museum', 'museums')}.`,
     },

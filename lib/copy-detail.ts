@@ -250,7 +250,7 @@ const es: DetailCopy = {
     catalogUnavailable: '[ CATÁLOGO NO DISPONIBLE ]',
     catalogFailTitle: 'No pudimos cargar el catálogo completo',
     catalogFailBody: (n) =>
-      `Esta obra puede existir; la conexión con el catálogo falló y solo tenemos ${n} ${n === 1 ? 'obra' : 'obras'} de la muestra curada. Reintenta o vuelve a la colección.`,
+      `Esta obra puede existir; la conexión con el catálogo falló y solo tenemos ${n} ${n === 1 ? 'obra' : 'obras'} de la copia de respaldo. Reintenta o vuelve a la colección.`,
     retry: 'Reintentar',
     backToCollection: 'Volver a la colección',
     notFoundEyebrow: '[ EXPEDIENTE NO ENCONTRADO ]',
@@ -413,7 +413,7 @@ const en: DetailCopy = {
     catalogUnavailable: '[ CATALOG UNAVAILABLE ]',
     catalogFailTitle: 'We couldn’t load the full catalog',
     catalogFailBody: (n) =>
-      `This work may exist, but the catalog connection failed and we only have ${n} ${n === 1 ? 'work' : 'works'} from the curated sample. Try again or go back to the collection.`,
+      `This work may exist, but the catalog connection failed and we only have ${n} ${n === 1 ? 'work' : 'works'} from the backup copy. Try again or go back to the collection.`,
     retry: 'Try again',
     backToCollection: 'Back to the collection',
     notFoundEyebrow: '[ RECORD NOT FOUND ]',

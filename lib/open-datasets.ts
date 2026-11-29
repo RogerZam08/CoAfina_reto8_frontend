@@ -20,7 +20,7 @@ export interface OpenDatasetSource {
 }
 
 export const DATASET_STATUS_LABEL: Record<DatasetStatus, string> = {
-  integrada: 'Integrada · muestra curada',
+  integrada: 'Integrada · catálogo completo',
   'por-api': 'Integrada · vía API del proyecto',
   'en-integracion': 'En integración (backend)',
   evaluada: 'Evaluada · no integrada',
@@ -37,7 +37,7 @@ export const OPEN_DATASET_SOURCES: readonly OpenDatasetSource[] = [
       'Colección donada en 2025 al Museum Rietberg (Zúrich) con fichas en alemán, QIDs en Wikidata y fotografías en Wikimedia Commons.',
     license: 'CC0 1.0 (dominio público)',
     format: 'Wikitext / MediaWiki API + Wikidata SPARQL / JSON',
-    approx_size: '681 objetos en la colección (680 americanos tras excluir Inv. 2025.336 Kuba); 13 en la muestra curada, el resto llega por la API',
+    approx_size: '681 objetos en la colección; 680 integrados (se excluye Inv. 2025.336, Kuba, de África)',
   },
   {
     id: 'cleveland',
@@ -49,7 +49,7 @@ export const OPEN_DATASET_SOURCES: readonly OpenDatasetSource[] = [
       'API JSON oficial Open Access del Cleveland Museum of Art con procedencia documentada, medidas métricas, citas permanentes e imágenes en alta resolución.',
     license: 'CC0 1.0 Universal',
     format: 'REST API JSON + JPEG/TIFF Open Access CDN',
-    approx_size: 'Selección verificada CC0 (Art of the Americas); 6 en la muestra curada, el resto llega por la API',
+    approx_size: '44 piezas integradas (Art of the Americas, CC0)',
   },
   {
     id: 'birmingham',
@@ -61,7 +61,7 @@ export const OPEN_DATASET_SOURCES: readonly OpenDatasetSource[] = [
       'Acervo precolombino del Birmingham Museum of Art publicado en categorías de Wikimedia Commons con plantillas de museo. Llega desde la API del proyecto cuando está en línea.',
     license: 'CC BY 3.0 / CC0 (según ficha Commons)',
     format: 'MediaWiki API / extmetadata JSON + imágenes JPG',
-    approx_size: 'Según la API del proyecto',
+    approx_size: '12 fichas (API del proyecto)',
   },
   {
     id: 'mchap',
@@ -115,7 +115,7 @@ export const OPEN_DATASET_SOURCES: readonly OpenDatasetSource[] = [
 
 /** T-053 · Etiqueta de estado en el idioma pedido (ES por defecto, idéntico al anterior). */
 const DATASET_STATUS_LABEL_EN: Record<DatasetStatus, string> = {
-  integrada: 'Integrated · curated sample',
+  integrada: 'Integrated · full catalog',
   'por-api': 'Integrated · via project API',
   'en-integracion': 'Integrating (backend)',
   evaluada: 'Evaluated · not integrated',
@@ -136,7 +136,7 @@ const OPEN_DATASET_TEXT_EN: Record<OpenDatasetSource['id'], DatasetText> = {
       'Collection donated in 2025 to the Museum Rietberg (Zurich), with German-language records, Wikidata QIDs and photographs on Wikimedia Commons.',
     license: 'CC0 1.0 (public domain)',
     format: 'Wikitext / MediaWiki API + Wikidata SPARQL / JSON',
-    approx_size: '681 objects in the collection (680 American after excluding Inv. 2025.336 Kuba); 13 in the curated sample, the rest arrive through the API',
+    approx_size: '681 objects in the collection; 680 integrated (Inv. 2025.336, Kuba, from Africa, is excluded)',
   },
   cleveland: {
     name: 'The Cleveland Museum of Art — Open Access (Art of the Americas)',
@@ -145,7 +145,7 @@ const OPEN_DATASET_TEXT_EN: Record<OpenDatasetSource['id'], DatasetText> = {
       'Official Open Access JSON API of the Cleveland Museum of Art, with documented provenance, metric measurements, permanent citations and high-resolution images.',
     license: 'CC0 1.0 Universal',
     format: 'REST API JSON + JPEG/TIFF Open Access CDN',
-    approx_size: 'Verified CC0 selection (Art of the Americas); 6 in the curated sample, the rest arrive through the API',
+    approx_size: '44 pieces integrated (Art of the Americas, CC0)',
   },
   birmingham: {
     name: 'Birmingham Museum of Art — Pre-Columbian Art on Commons',
@@ -154,7 +154,7 @@ const OPEN_DATASET_TEXT_EN: Record<OpenDatasetSource['id'], DatasetText> = {
       'Pre-Columbian holdings of the Birmingham Museum of Art, published in Wikimedia Commons categories with museum templates. They arrive from the project API when it is online.',
     license: 'CC BY 3.0 / CC0 (per Commons record)',
     format: 'MediaWiki API / extmetadata JSON + JPG images',
-    approx_size: 'Depends on the project API',
+    approx_size: '12 records (project API)',
   },
   mchap: {
     name: 'Museo Chileno de Arte Precolombino — Collections on Commons',

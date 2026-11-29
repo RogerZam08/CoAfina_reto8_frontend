@@ -34,7 +34,7 @@ export const atlasCopy = {
     emptyAction: 'Ver todos los museos',
     loading: 'Cargando el catálogo…',
     syncing: 'Sincronizando el catálogo completo. Las cifras pueden crecer.',
-    failed: (n: number) => `No se pudo cargar el catálogo completo. Ves la muestra curada (${n} piezas).`,
+    failed: (n: number) => `No se pudo cargar el catálogo completo. Ves la copia de respaldo (${n} piezas).`,
     retry: 'Reintentar',
     source:
       'Cartografía: Natural Earth 1:110m, dominio público. Los puntos son referencias regionales del registro, no lugares de hallazgo.',
@@ -80,7 +80,7 @@ export const atlasCopy = {
     emptyAction: 'See all museums',
     loading: 'Loading the catalogue…',
     syncing: 'Syncing the full catalogue. Figures may grow.',
-    failed: (n: number) => `The full catalogue could not load. You are seeing the curated sample (${n} pieces).`,
+    failed: (n: number) => `The full catalogue could not load. You are seeing the backup copy (${n} pieces).`,
     retry: 'Try again',
     source:
       'Cartography: Natural Earth 1:110m, public domain. Points are regional references from the record, not find spots.',
