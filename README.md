@@ -17,7 +17,7 @@
   <a href="https://bun.sh/"><img src="https://img.shields.io/badge/Bun-14151A?logo=bun&logoColor=white" alt="Bun" /></a>
   <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/c%C3%B3digo-MIT-141413" alt="Licencia del código: MIT" /></a>
-  <a href="#video"><img src="https://img.shields.io/badge/video-CC_BY_4.0-B52F21" alt="Video bajo CC BY 4.0" /></a>
+  <a href="#licencias"><img src="https://img.shields.io/badge/contenido-CC_BY_4.0-B52F21" alt="Contenido bajo CC BY 4.0" /></a>
 </p>
 
 <p align="center">
@@ -214,8 +214,8 @@ Amatohtli parte del prototipo que BrandoLightx23 presentó en el Hackatón BAM B
 
 ## Licencias
 
-- **Código:** [MIT](LICENSE), © 2026 Equipo Amatohtli · CoAfina 2026.
-- **Video de presentación:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+- **Contenido original de Amatohtli** (textos, diseño, gráficos y video de presentación): [Creative Commons Atribución 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es). Ver [LICENSE-CONTENIDO.md](LICENSE-CONTENIDO.md).
+- **Código:** [MIT](LICENSE), © 2026 Equipo Byters · CoAfina 2026.
 - **Tipografías:** SIL Open Font License. [Newsreader](https://github.com/google/fonts/blob/main/ofl/newsreader/OFL.txt) · [Plus Jakarta Sans](https://github.com/google/fonts/blob/main/ofl/plusjakartasans/OFL.txt) · [IBM Plex Mono](https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt).
 
 La licencia MIT cubre solo el código. Las fotografías y los metadatos de las piezas conservan la licencia de su fuente:
@@ -243,4 +243,4 @@ La licencia de cada pieza viaja en su ficha y es la que manda. Las capturas de e
 
 **Amatohtli** is a pre-Columbian art archive built for CoAfina 2026 Challenge 08, part of Wikimedia's *Wiki Loves Collective Memories*. It brings together **751 artworks from four museums** (Museum Rietberg, Cleveland Museum of Art, Museo Chileno de Arte Precolombino and Birmingham Museum of Art) under one harmonized metadata schema, and follows each piece from its documented region of origin to the museum that holds it today. Missing data is shown as missing, never filled in.
 
-It answers both mandatory requirements of the challenge: a **metadata equivalence table** across the four museums, and **recommendations for heritage institutions** on licensing, image widths, required fields and persistent links, both on the *For museums* page (`/museums`). The web app uses React 19, TypeScript and Vite; the API in `backend/` runs Express 5 on Bun with PostgreSQL. Use the ES/EN switch to browse in English. Code is [MIT](LICENSE); the video is CC BY 4.0; each artwork keeps its source license.
+It answers both mandatory requirements of the challenge: a **metadata equivalence table** across the four museums, and **recommendations for heritage institutions** on licensing, image widths, required fields and persistent links, both on the *For museums* page (`/museums`). The web app uses React 19, TypeScript and Vite; the API in `backend/` runs Express 5 on Bun with PostgreSQL. Use the ES/EN switch to browse in English. Original content (text, design, graphics and the video) is CC BY 4.0; code is [MIT](LICENSE); each artwork keeps its source license.
