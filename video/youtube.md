@@ -1,6 +1,6 @@
 # Publicación en YouTube (la sube Kepler)
 
-**Archivo:** `video/out/amatohtli-final.mp4` (1920×1080, 30 fps, ~4:23, voz en español y subtítulos incrustados).
+**Archivo:** `video/out/amatohtli-final.mp4` (1920×1080, 30 fps, 4:31, voz en español y subtítulos palabra a palabra incrustados, sin música).
 
 ## Título
 Amatohtli · Un archivo de arte precolombino que sigue cada pieza hasta su museo | CoAfina 2026 · Reto 08

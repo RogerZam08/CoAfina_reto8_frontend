@@ -1,0 +1,322 @@
+[
+ {
+  "id": "mchap-93192695",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/7/71/Santiago_museo_de_arte_precolombino_chemamull_mapuche.jpg",
+  "box": {
+   "x": 0.09,
+   "y": 0.25,
+   "w": 0.83,
+   "h": 0.65
+  },
+  "note": "grupo de siete chemamüll (esculturas mapuche de madera) en sala, de pie sobre una base"
+ },
+ {
+  "id": "mchap-79242034",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Jarro_pato.jpg",
+  "box": {
+   "x": 0.19,
+   "y": 0.15,
+   "w": 0.63,
+   "h": 0.7
+  },
+  "note": "jarro con forma de pato, ceramica pintada en rojo, blanco y negro, en vitrina oscura"
+ },
+ {
+  "id": "mchap-157389315",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Quipu_Museo_Arte_Precolombino.jpg",
+  "box": {
+   "x": 0.17,
+   "y": 0.2,
+   "w": 0.65,
+   "h": 0.68
+  },
+  "note": "quipu en forma de abanico radial de cuerdas, colgado en una vitrina"
+ },
+ {
+  "id": "mchap-157388865",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Cer%C3%A1mica_estilo_El_Vergel_Museo_Arte_Precolombino_01.jpg",
+  "box": {
+   "x": 0.07,
+   "y": 0.1,
+   "w": 0.87,
+   "h": 0.76
+  },
+  "note": "vasija de ceramica con dos asas y decoracion lineal, en vitrina"
+ },
+ {
+  "id": "mchap-157388950",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Cer%C3%A1mica_estilo_Gorbea_Museo_Arte_Precolombino_01.jpg",
+  "box": {
+   "x": 0.08,
+   "y": 0.24,
+   "w": 0.8,
+   "h": 0.66
+  },
+  "note": "cuenco negro de borde abierto con puntos blancos en el labio, en vitrina"
+ },
+ {
+  "id": "mchap-157389256",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Colecci%C3%B3n_cer%C3%A1mica_Inca_Diaguita_Museo_Arte_Precolombino_01.jpg",
+  "box": {
+   "x": 0.23,
+   "y": 0.18,
+   "w": 0.47,
+   "h": 0.54
+  },
+  "note": "jarro blanco con damero rojo y cuello, centro de la foto, sobre fondo oscuro"
+ },
+ {
+  "id": "mchap-157389135",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Colecci%C3%B3n_piedras_clava_Museo_Arte_Precolombino_01.jpg",
+  "box": {
+   "x": 0.15,
+   "y": 0.15,
+   "w": 0.57,
+   "h": 0.81
+  },
+  "note": "piedra clava con forma de media luna y mango largo, centro-izquierda"
+ },
+ {
+  "id": "mchap-157389008",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Litos_geom%C3%A9tricos_Museo_Arte_Precolombino_01.jpg",
+  "box": {
+   "x": 0.11,
+   "y": 0.3,
+   "w": 0.71,
+   "h": 0.55
+  },
+  "note": "lito geometrico: disco de piedra de borde ondulado sujeto con ganchos"
+ },
+ {
+  "id": "mchap-8965153",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/7/78/Cherimoya_bottle_Cupisnique_pre-columbian_santiago.JPG",
+  "box": {
+   "x": 0.22,
+   "y": 0.15,
+   "w": 0.43,
+   "h": 0.52
+  },
+  "note": "botella de asa estribo con cuerpo cubierto de chirimoyas, centro-izquierda"
+ },
+ {
+  "id": "mchap-64396377",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Coati_Cultura_Chorrera_01.jpg",
+  "box": {
+   "x": 0.1,
+   "y": 0.08,
+   "w": 0.74,
+   "h": 0.57
+  },
+  "note": "botella escultorica con forma de coati, ceramica rojiza, arriba de la cartela"
+ },
+ {
+  "id": "mchap-8965420",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Capul%C3%AD_contortionist_Santiago.jpg",
+  "box": {
+   "x": 0.09,
+   "y": 0.1,
+   "w": 0.81,
+   "h": 0.82
+  },
+  "note": "escultura ceramica de contorsionista sobre soporte, ocupa casi toda la foto"
+ },
+ {
+  "id": "mchap-64396145",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/9/92/Joyas_precolombinas_Spondylus.jpg",
+  "box": {
+   "x": 0.34,
+   "y": 0.22,
+   "w": 0.29,
+   "h": 0.3
+  },
+  "note": "collar de cuentas rojas de Spondylus, centro de la vitrina; no incluye las conchas sueltas ni las cartelas",
+  "zones": {
+   "material": {
+    "x": 0.06,
+    "y": 0.38,
+    "w": 0.38,
+    "h": 0.34,
+    "note": "cuentas rojas del frente izquierdo del collar"
+   },
+   "tecnica": {
+    "x": 0.42,
+    "y": 0.5,
+    "w": 0.38,
+    "h": 0.3,
+    "note": "hilera de cuentas del frente derecho, vista de canto"
+   },
+   "inscripcion": {
+    "x": 0.16,
+    "y": 0.03,
+    "w": 0.24,
+    "h": 0.24,
+    "note": "broche del collar (no hay inscripcion en el objeto; la cartela queda fuera)"
+   }
+  }
+ },
+ {
+  "id": "mchap-49625497",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/7/75/Vaso_tr%C3%ADpode%2C_con_personajes%2C_cer%C3%A1mica%2C_cultura_Maya-Ul%C3%BAa_(Honduras)%2C_Museo_Chileno_de_Arte_Precolombino%2C_Santiago%2C_Chile.jpg",
+  "box": {
+   "x": 0.17,
+   "y": 0.02,
+   "w": 0.76,
+   "h": 0.96
+  },
+  "note": "vaso tripode cilindrico con personajes pintados, ocupa casi toda la foto"
+ },
+ {
+  "id": "mchap-8965212",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/d/de/Xipe_Totec_from_Chilean_Museum_of_Pre-Columbian_Art.JPG",
+  "box": {
+   "x": 0.3,
+   "y": 0.04,
+   "w": 0.45,
+   "h": 0.86
+  },
+  "note": "estatua ceramica de Xipe Totec de pie, centro-derecha"
+ },
+ {
+  "id": "mchap-64396246",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Miroir_Anthracite_Precolombien.jpg",
+  "box": {
+   "x": 0.15,
+   "y": 0.04,
+   "w": 0.67,
+   "h": 0.37
+  },
+  "note": "espejo de antracita circular sobre soporte; no incluye el soporte ni la cartela"
+ },
+ {
+  "id": "birmingham-bma-1962-cocijo",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/2/29/Cocijo.jpg",
+  "box": {
+   "x": 0.14,
+   "y": 0.12,
+   "w": 0.71,
+   "h": 0.77
+  },
+  "note": "urna del dios Cocijo sobre fondo gris neutro"
+ },
+ {
+  "id": "birmingham-bma-huehueteotl",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Head_of_Old_God%2C_Huehueteotl.jpg",
+  "box": {
+   "x": 0.15,
+   "y": 0.28,
+   "w": 0.69,
+   "h": 0.56
+  },
+  "note": "cabeza ceramica del Dios Viejo sobre fondo gris neutro"
+ },
+ {
+  "id": "birmingham-bma-tumi-sican",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Ceremonial_Knife_(Tumi).jpg",
+  "box": {
+   "x": 0.12,
+   "y": 0.04,
+   "w": 0.69,
+   "h": 0.89
+  },
+  "note": "cuchillo tumi de metal con figura y tocado, sobre fondo negro"
+ },
+ {
+  "id": "birmingham-bma-qero-inca",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Cup_(Qero).jpg",
+  "box": {
+   "x": 0.14,
+   "y": 0.17,
+   "w": 0.67,
+   "h": 0.72
+  },
+  "note": "vaso qero pintado, sobre fondo gris neutro"
+ },
+ {
+  "id": "birmingham-bma-jalisco-fem",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/3/31/FemaleFigure-BMA.jpg",
+  "box": {
+   "x": 0.16,
+   "y": 0.18,
+   "w": 0.67,
+   "h": 0.64
+  },
+  "note": "figura femenina de ceramica roja, de pie, sobre fondo claro"
+ },
+ {
+  "id": "birmingham-bma-quetzalcoatl",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Quetzalcoatl-BMA.jpg",
+  "box": {
+   "x": 0.21,
+   "y": 0.24,
+   "w": 0.6,
+   "h": 0.62
+  },
+  "note": "escultura de piedra oscura de Quetzalcoatl, sobre fondo gris"
+ },
+ {
+  "id": "birmingham-bma-metate-nicoya",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Metate-BMA.jpg",
+  "box": {
+   "x": 0.1,
+   "y": 0.21,
+   "w": 0.81,
+   "h": 0.69
+  },
+  "note": "metate de piedra con cabeza de animal, sobre fondo gris"
+ },
+ {
+  "id": "birmingham-bma-bowl-nazca",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/d/da/BowlNazca-BMA.jpg",
+  "box": {
+   "x": 0.18,
+   "y": 0.23,
+   "w": 0.63,
+   "h": 0.65
+  },
+  "note": "cuenco nazca con serpiente bicefala pintada, sobre fondo gris"
+ },
+ {
+  "id": "birmingham-bma-jaina-lord",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/d/df/StandingFigureLord-BMA.jpg",
+  "box": {
+   "x": 0.3,
+   "y": 0.1,
+   "w": 0.41,
+   "h": 0.77
+  },
+  "note": "figura maya de pie estilo Jaina, sobre fondo gris"
+ },
+ {
+  "id": "birmingham-bma-mask-teotihuacan",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/7/7b/MaskTeotihuacan-BMA.jpg",
+  "box": {
+   "x": 0.19,
+   "y": 0.15,
+   "w": 0.6,
+   "h": 0.7
+  },
+  "note": "mascara de piedra verde teotihuacana, sobre fondo negro"
+ },
+ {
+  "id": "birmingham-bma-maya-wayob",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/e/e1/CylinderVessel-BMA.jpg",
+  "box": {
+   "x": 0.23,
+   "y": 0.21,
+   "w": 0.55,
+   "h": 0.69
+  },
+  "note": "vaso cilindrico maya con ser jaguar pintado, sobre fondo gris"
+ },
+ {
+  "id": "birmingham-bma-piartal-urn",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/c/c2/VesselPiartal-BMA.jpg",
+  "box": {
+   "x": 0.25,
+   "y": 0.15,
+   "w": 0.46,
+   "h": 0.76
+  },
+  "note": "urna alta con decoracion geometrica, sobre fondo gris"
+ }
+]

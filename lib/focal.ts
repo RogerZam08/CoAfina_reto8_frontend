@@ -8,6 +8,8 @@
  * matte bars — even on ultra-tall vertical textiles like `rietberg-2025-936` (~1:8).
  */
 
+import photoObjectBoxes from '../data/photo-object-boxes.json';
+
 export const focalLayers = ['superficie', 'material', 'tecnica', 'inscripcion'] as const;
 export type FocalLayerId = typeof focalLayers[number];
 
@@ -107,6 +109,93 @@ const TALL_VERTICAL_PRESETS: readonly LayerFocalPreset[] = [
 
 export function getFocalPresetsForAspect(naturalW: number, naturalH: number): readonly LayerFocalPreset[] {
   return naturalW > 0 && naturalH > 0 && naturalW / naturalH < 0.45 ? TALL_VERTICAL_PRESETS : STANDARD_PRESETS;
+}
+
+/**
+ * Recuadro del objeto en fotos de escena (T-083): vitrinas del Museo Chileno y fotos de
+ * Birmingham. Está dibujado a mano mirando la imagen, en fracciones de ella, y atado a la URL
+ * EXACTA de la foto (`data/photo-object-boxes.json`). Con otra URL (copia de respaldo, foto
+ * nueva) no hay recuadro y se ve la foto completa: nada se infiere.
+ */
+export interface ObjectPhotoBox {
+  id: string;
+  image: string;
+  box: NormalizedBox;
+  note: string;
+  /** Zonas de lectura dibujadas a mano, como fracciones del recuadro; si faltan, se usan proporciones genéricas. */
+  zones?: Partial<Record<FocalLayerId, NormalizedBox & { note: string }>>;
+}
+
+const OBJECT_BOXES = new Map<string, ObjectPhotoBox>(
+  (photoObjectBoxes as ObjectPhotoBox[]).map((entry) => [entry.id, entry])
+);
+
+export function objectBoxFor(id: string, imageUrl: string | null | undefined): ObjectPhotoBox | undefined {
+  const entry = OBJECT_BOXES.get(id);
+  return entry && imageUrl && entry.image === imageUrl ? entry : undefined;
+}
+
+/** Zonas de lectura dentro del recuadro del objeto, como fracciones de ese recuadro. */
+const OBJECT_SUBZONES: Readonly<Record<FocalLayerId, NormalizedBox>> = {
+  superficie: { x: 0, y: 0, w: 1, h: 1 },
+  material: STANDARD_PRESETS[1].boxFrac,
+  tecnica: STANDARD_PRESETS[2].boxFrac,
+  inscripcion: STANDARD_PRESETS[3].boxFrac,
+};
+
+export interface LayerView {
+  scale: number;
+  /** `transform-origin` en porcentajes del escenario */
+  originPct: string;
+  /** Zona de lectura como fracción de la imagen (sin zoom) */
+  boxFrac: NormalizedBox;
+  /** La misma zona ya transformada por el zoom, en % del escenario: es donde se ve en pantalla. */
+  boxStagePct: { left: string; top: string; width: string; height: string };
+}
+
+const MAX_OBJECT_ZOOM = 3;
+const FIT_FRACTION = 0.65;
+
+/**
+ * Vista de una capa en una foto con recuadro de objeto: la zona de lectura queda dentro del
+ * recuadro (superficie = el objeto entero) y el zoom la encuadra en el escenario.
+ */
+export function objectLayerView(
+  id: string,
+  imageUrl: string | null | undefined,
+  layer: FocalLayerId,
+  rect: DisplayedImageRect,
+  stageW: number,
+  stageH: number
+): LayerView | undefined {
+  const entry = objectBoxFor(id, imageUrl);
+  if (!entry || stageW <= 0 || stageH <= 0 || rect.width <= 0 || rect.height <= 0) return undefined;
+  const sub = entry.zones?.[layer] ?? OBJECT_SUBZONES[layer];
+  const boxFrac: NormalizedBox = {
+    x: entry.box.x + sub.x * entry.box.w,
+    y: entry.box.y + sub.y * entry.box.h,
+    w: sub.w * entry.box.w,
+    h: sub.h * entry.box.h,
+  };
+  const boxStageW = (boxFrac.w * rect.width) / stageW;
+  const boxStageH = (boxFrac.h * rect.height) / stageH;
+  const scale = clamp(Math.min(FIT_FRACTION / boxStageW, FIT_FRACTION / boxStageH), 1, MAX_OBJECT_ZOOM);
+  // Con scale(s) alrededor de o, el punto c cae en o + s·(c − o); se elige o para llevar c al centro.
+  const cx = (rect.x + (boxFrac.x + boxFrac.w / 2) * rect.width) / stageW;
+  const cy = (rect.y + (boxFrac.y + boxFrac.h / 2) * rect.height) / stageH;
+  const originFrac = (c: number) => (scale === 1 ? 0.5 : clamp((0.5 - scale * c) / (1 - scale), 0, 1));
+  const [ox, oy] = [originFrac(cx), originFrac(cy)];
+  // La caja vive fuera de la imagen que escala: se le aplica la misma transformación, p' = o + s·(p − o).
+  const left = (rect.x + boxFrac.x * rect.width) / stageW;
+  const top = (rect.y + boxFrac.y * rect.height) / stageH;
+  const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+  const boxStagePct = {
+    left: pct(ox + scale * (left - ox)),
+    top: pct(oy + scale * (top - oy)),
+    width: pct(scale * boxStageW),
+    height: pct(scale * boxStageH),
+  };
+  return { scale, originPct: `${(ox * 100).toFixed(2)}% ${(oy * 100).toFixed(2)}%`, boxFrac, boxStagePct };
 }
 
 /**

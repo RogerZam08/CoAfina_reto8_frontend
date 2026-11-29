@@ -284,7 +284,7 @@ const es: DetailCopy = {
     era: 'Época',
     license: 'Licencia',
     photoCredit: (credits) => `Foto: ${credits.replace(/^Fotografía:\s*/i, '')}`,
-    marqueeCulture: (culture) => `CULTURA ${culture}`,
+    marqueeCulture: (culture) => (/^CULTURA\b/i.test(culture) ? culture : `CULTURA ${culture}`),
   },
   citation: (title, culture, date, museum, inv, url) =>
     `${title} (${culture}, ${date}). ${museum}${inv ? `, inv. ${inv}` : ''}. ${url}`,
@@ -447,7 +447,7 @@ const en: DetailCopy = {
     era: 'Period',
     license: 'License',
     photoCredit: (credits) => `Photo: ${credits.replace(/^Fotografía:\s*/i, '')}`,
-    marqueeCulture: (culture) => `CULTURE ${culture}`,
+    marqueeCulture: (culture) => (/^(CULTURE|UNATTRIBUTED)\b/i.test(culture) ? culture : `CULTURE ${culture}`),
   },
   citation: (title, culture, date, museum, inv, url) =>
     `${title} (${culture}, ${date}). ${museum}${inv ? `, inv. ${inv}` : ''}. ${url}`,

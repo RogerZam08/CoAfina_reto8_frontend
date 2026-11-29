@@ -24,6 +24,9 @@ import { museumProfile } from '../../lib/museums';
 import {
   computeDisplayedImageRect,
   studioLayerPreset,
+  objectLayerView,
+  objectBoxFor,
+  isStudioPhoto,
   focalLayers,
   mapImageBoxToStagePct,
   mapImageOriginToStagePct,
@@ -215,25 +218,34 @@ export function ObjectDetailPage() {
     [stageSize.width, stageSize.height, naturalSize.width, naturalSize.height]
   );
 
-  // Solo las fotos de estudio (lista blanca en lib/focal.ts) acercan y marcan zona de lectura;
-  // con la copia de respaldo (imgSrcOverride) o cualquier otra foto se ve la imagen completa.
+  // Dos vías, ambas rotuladas «zona de lectura» (lib/focal.ts):
+  //  1. foto de estudio (lista blanca): presets genéricos de la capa;
+  //  2. foto de escena con recuadro de objeto dibujado a mano (data/photo-object-boxes.json):
+  //     las zonas caen dentro de ese recuadro.
+  // Con la copia de respaldo (imgSrcOverride) o cualquier otra foto se ve la imagen completa.
+  const zoneImage = artwork ? (imgSrcOverride ?? artwork.image_full) : undefined;
   const studioPreset = artwork
-    ? studioLayerPreset(
-        artwork.museum.id,
-        imgSrcOverride ?? artwork.image_full,
-        activeLayer,
-        naturalSize.width,
-        naturalSize.height
-      )
+    ? studioLayerPreset(artwork.museum.id, zoneImage, activeLayer, naturalSize.width, naturalSize.height)
     : undefined;
-  const focalBoxStyle =
-    studioPreset && mapImageBoxToStagePct(studioPreset.boxFrac, displayedRect, stageSize.width, stageSize.height);
+  const objectView =
+    artwork && !studioPreset && naturalSize.width > 0
+      ? objectLayerView(artwork.id, zoneImage, activeLayer, displayedRect, stageSize.width, stageSize.height)
+      : undefined;
+  const hasZone = Boolean(studioPreset || objectView);
+  const zonesAvailable = artwork
+    ? isStudioPhoto(artwork.museum.id, zoneImage) || Boolean(objectBoxFor(artwork.id, zoneImage))
+    : false;
+  const focalBoxStyle = studioPreset
+    ? mapImageBoxToStagePct(studioPreset.boxFrac, displayedRect, stageSize.width, stageSize.height)
+    : objectView?.boxStagePct;
   const focalImageStyle = studioPreset
     ? {
         transform: `scale(${studioPreset.scale})`,
         transformOrigin: mapImageOriginToStagePct(studioPreset.originFrac, displayedRect, stageSize.width, stageSize.height),
       }
-    : undefined;
+    : objectView
+      ? { transform: `scale(${objectView.scale})`, transformOrigin: objectView.originPct }
+      : undefined;
 
   if (loading || (!artwork && syncing)) {
     return (
@@ -606,7 +618,7 @@ export function ObjectDetailPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono-label text-[10px] text-[#b8b5ad]">
-                    {studioPreset ? k.stage.layersEyebrow : k.stage.layersFullPhoto}
+                    {hasZone ? k.stage.layersEyebrow : k.stage.layersFullPhoto}
                   </span>
                   <TabsList className="flex flex-wrap gap-1.5" aria-label={k.stage.layersAria}>
                     {focalLayers.map((layer) => (
@@ -905,7 +917,7 @@ export function ObjectDetailPage() {
               </h2>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-[var(--color-muted)]">
-              {studioPreset ? k.taller.introZones : k.taller.intro}
+              {zonesAvailable ? k.taller.introZones : k.taller.intro}
             </p>
           </div>
 
