@@ -33,8 +33,10 @@ export const JOURNEY_ARRIVAL_THRESHOLD = 0.75;
 const ARRIVAL_STROKE_MS = 420;
 
 
-const WAVE_TEXT =
-  'AMATOHTLI · RIETBERG · CLEVELAND · AMATOHTLI · RIETBERG · CLEVELAND · AMATOHTLI · RIETBERG · CLEVELAND · AMATOHTLI · RIETBERG · CLEVELAND · AMATOHTLI · RIETBERG · CLEVELAND · AMATOHTLI · RIETBERG · CLEVELAND · ';
+// Los cuatro museos del catálogo. El bucle de la cinta avanza exactamente un segmento (medido en el
+// navegador), así que la vuelta no da saltos aunque cambie el texto.
+const WAVE_SEGMENT = 'AMATOHTLI · RIETBERG · CLEVELAND · MUSEO CHILENO · BIRMINGHAM · ';
+const WAVE_TEXT = WAVE_SEGMENT.repeat(5);
 
 function buildSineWavePath(undulatePx: number): string {
   // 4 smooth sine arches across 1600px viewBox, base amplitude 14px +/- 4px undulation
@@ -125,18 +127,34 @@ export function ExpeditionThread({
     }
 
     let rafId = 0;
-    const MARQUEE_MS = 18000;
+    // Velocidad de siempre (28 % del trazo cada 18 s); el bucle dura lo que tarda en pasar un segmento.
+    const SPEED_PCT_PER_MS = 28 / 18000;
     const UNDULATE_MS = 6000;
+    let loopPct = 0;
+    const measureLoop = () => {
+      const textEl = textPathElRef.current;
+      const pathEl = waveTextPathRef.current;
+      try {
+        const seg = textEl?.getSubStringLength(0, WAVE_SEGMENT.length) ?? 0;
+        const total = pathEl?.getTotalLength() ?? 0;
+        if (seg > 0 && total > 0) loopPct = (seg / total) * 100;
+      } catch {
+        /* sin medidas: se usa la estimación de abajo */
+      }
+      if (!(loopPct > 0)) loopPct = 28 * (WAVE_SEGMENT.length / 35);
+    };
 
     const tick = (now: number) => {
       const clock = animClockRef.current;
       const dt = clock.lastTs > 0 ? Math.min(64, now - clock.lastTs) : 16;
       clock.lastTs = now;
 
-      clock.marqueeMs = (clock.marqueeMs + dt) % MARQUEE_MS;
+      if (!loopPct) measureLoop();
+      const loopMs = loopPct / SPEED_PCT_PER_MS;
+      clock.marqueeMs = (clock.marqueeMs + dt) % loopMs;
       clock.undulateMs = (clock.undulateMs + dt) % UNDULATE_MS;
 
-      const offsetPct = -((clock.marqueeMs / MARQUEE_MS) * 28);
+      const offsetPct = -(clock.marqueeMs * SPEED_PCT_PER_MS);
       const undulate = Math.sin((clock.undulateMs / UNDULATE_MS) * Math.PI * 2) * 4;
       const d = buildSineWavePath(undulate);
 
