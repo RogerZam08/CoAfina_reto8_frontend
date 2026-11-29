@@ -15,7 +15,6 @@ import { CollectionValidator } from '../components/museums/CollectionValidator';
 import { OpenDataSourcesSection } from '../components/museums/OpenDataSourcesSection';
 import { runViewTransition } from '../../lib/view-transition';
 import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
-import { launchJurorMode } from '../components/JurorModeBar';
 import { cn } from '../../lib/utils';
 
 import type { ArtworkObject } from '../../lib/schema';
@@ -253,15 +252,14 @@ export function MuseumsPage() {
             </Link>)}
           </nav>
           <div className="pt-1">
-            <button
-              type="button"
-              data-testid="museums-juror-mode-btn"
-              onClick={() => launchJurorMode()}
+            <Link
+              data-testid="museums-guided-btn"
+              to="/home?visita=guiada"
               className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
             >
-              <span>{t.jurorBtn}</span>
+              <span>{t.guidedBtn}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Link>
           </div>
         </div>
       </div>

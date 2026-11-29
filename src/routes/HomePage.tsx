@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Compass, Layers, Map, Search, Sparkles } from 'lucide-react';
 import { FEATURED_HERO_STATIC, useCollection } from '../context/CollectionContext';
@@ -7,7 +7,6 @@ import { ArtworkCard } from '../components/ArtworkCard';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { ExpeditionRoutes } from '../components/ExpeditionRoutes';
-import { GuidedExpedition } from '../components/GuidedExpedition';
 import { Passport } from '../components/Passport';
 import { RoomModeSwitcher } from '../components/RoomModeSwitcher';
 import { ExpeditionThread } from '../components/ExpeditionThread';
@@ -19,6 +18,8 @@ import { copyHome } from '../../lib/copy-home';
 import { localizedTitle, translateCulture, translateEraSuffix } from '../../lib/i18n-data';
 import './home-hero.css';
 import type { ArtworkObject } from '../../lib/schema';
+
+const GuidedExpedition = lazy(() => import('../components/GuidedExpedition').then(module => ({ default: module.GuidedExpedition })));
 
 const HERO_CROSSFADE_IDS = [
   'cleveland-1962-32',
@@ -38,7 +39,28 @@ export function HomePage() {
   const { tr, lang } = useLanguage();
   const copy = copyHome(lang);
 
-  const [mode, setMode] = useState<'free' | 'guided'>('free');
+  const [params, setParams] = useSearchParams();
+  const guided = params.get('visita') === 'guiada';
+  const opener = useRef('hero-guided');
+  const wasGuided = useRef(guided);
+  useLayoutEffect(() => {
+    if (wasGuided.current && !guided) {
+      document.querySelector<HTMLButtonElement>(`[data-testid="${opener.current}"]`)?.focus();
+    }
+    wasGuided.current = guided;
+  }, [guided]);
+
+  function openGuided(id: string) {
+    opener.current = id;
+    const next = new URLSearchParams(params);
+    next.set('visita', 'guiada');
+    setParams(next, { replace: true });
+  }
+  function exitGuided() {
+    const next = new URLSearchParams(params);
+    next.delete('visita');
+    setParams(next, { replace: true });
+  }
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroQuery, setHeroQuery] = useState('');
   const [quickViewItem, setQuickViewItem] = useState<ArtworkObject | null>(null);
@@ -79,11 +101,11 @@ export function HomePage() {
     runViewTransition(() => navigate(target), 'forward');
   };
 
-  if (mode === 'guided') {
+  if (guided) {
     return (
       <GuidedExpedition
         objects={objects}
-        onExitGuided={() => setMode('free')}
+        onExitGuided={exitGuided}
       />
     );
   }
@@ -97,7 +119,7 @@ export function HomePage() {
         heroIndex={heroIndex}
         onSelectHero={setHeroIndex}
         onNavigate={(target) => runViewTransition(() => navigate(target), 'forward')}
-        onGuided={() => setMode('guided')}
+        onGuided={() => openGuided('hero-guided')}
       />
 
       {/* =====================================================================
@@ -168,7 +190,7 @@ export function HomePage() {
             <button
               type="button"
               data-testid="toggle-guided-mode"
-              onClick={() => setMode('guided')}
+              onClick={() => openGuided('toggle-guided-mode')}
               className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-[#f4f3ee]/40 px-5 text-sm font-semibold text-[#f4f3ee] hover:border-[#f4f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f07465] cursor-pointer"
             >
               {tr.homeHero.guided}

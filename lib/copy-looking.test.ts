@@ -31,7 +31,6 @@ test('copy-looking: es y en tienen las mismas claves y ningún EN vacío', () =>
 test('copy-looking: ES conserva el literal anterior', () => {
   assert.equal(copyLooking.es.zoom.lens, 'Lupa 2.5×');
   assert.equal(copyLooking.es.zoom.dialogAria('X'), 'Sala de inspección de X');
-  assert.equal(copyLooking.es.juror.stops.length, copyLooking.en.juror.stops.length);
   assert.equal(focalLayerLabel('tecnica', 'es'), '03 · Técnica');
   assert.equal(focalLayerLabel('tecnica', 'en'), '03 · Technique');
 });

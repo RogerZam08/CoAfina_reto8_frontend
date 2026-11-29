@@ -4,7 +4,6 @@ import { Pause, Play } from 'lucide-react';
 import { Toggle, ToggleIcon } from '@ui-sdk/react/toggle';
 import { Figurine, figurineCycleS, type FigurineKind } from '../procession/Figurine';
 import { RoomModeSwitcher } from '../RoomModeSwitcher';
-import { launchJurorMode } from '../JurorModeBar';
 import { runViewTransition } from '../../../lib/view-transition';
 import type { CrowdFigureState, CrowdMotif } from '../../../lib/guardian-game';
 import { cycleMsForSpeed, walkSpeedPxPerSec } from '../../../lib/walk-cycle';
@@ -284,14 +283,6 @@ export function SiteFooter() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
-                type="button"
-                data-testid="footer-juror-mode-btn"
-                onClick={() => launchJurorMode()}
-                className="btn-journey-accent inline-flex h-9 items-center gap-1.5 rounded-[7px] px-3.5 font-mono text-[11px] font-semibold cursor-pointer"
-              >
-                <span>{en ? '▶ Jury walkthrough · 4 steps' : '▶ Recorrido para el jurado · 4 pasos'}</span>
-              </button>
               <RoomModeSwitcher compact />
             </div>
           </div>

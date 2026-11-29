@@ -5,7 +5,6 @@ import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { LanguageProvider, useLanguage } from '../../context/LanguageContext';
 import '../procession/procession.css';
-import { JurorModeBar } from '../JurorModeBar';
 import { useCollection } from '../../context/CollectionContext';
 import { preloadRoute } from '../../routes/route-modules';
 import { routeTitle } from '../../../lib/route-titles';
@@ -311,8 +310,6 @@ function AppShellFrame() {
         <SiteFooter />
 
         <div role="status" className="sr-only">{routeAnnouncement}</div>
-
-        <JurorModeBar />
 
         {commandOpen && (
           <Suspense fallback={null}>

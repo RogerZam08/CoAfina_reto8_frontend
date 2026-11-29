@@ -63,5 +63,7 @@ test('copy-expedition: plurales y cifras', () => {
   assert.equal(COPY.en.sheet.viewCollection(5), 'View 5 works in Collection');
   assert.equal(COPY.es.sheet.viewCollection(1), 'Ver las 1 obra en Colección');
   assert.equal(COPY.es.sheet.header('RUTA 01 · MESOAMÉRICA', 8), '[ RUTA 01 · MESOAMÉRICA · 8 OBRAS VERIFICADAS ]');
+  assert.equal(COPY.es.guided.stop5Summary(1, 1), 'La visita reúne 1 obra de 1 museo.');
+  assert.equal(COPY.en.guided.stop5Summary(1, 1), 'This visit gathers 1 work from 1 museum.');
   assert.equal(COPY.es.guided.stop5Summary(3, 2), 'La visita reúne 3 obras de 2 museos.');
 });

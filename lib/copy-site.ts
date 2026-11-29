@@ -34,7 +34,7 @@ export const SITE_COPY = {
       heroDek: 'Abrir una colección también es devolver acceso: imágenes en dominio público, fechas consistentes y enlaces permanentes dejan que comunidades, docentes e investigadores encuentren estas piezas sin barreras. Mira abajo las métricas de este catálogo o prueba cómo se integraría el tuyo.',
       lead: 'No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos CC0 en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.',
       collectionsByMuseum: 'Colecciones por museo',
-      jurorBtn: '▶ Recorrido para el jurado · 4 pasos',
+      guidedBtn: 'Visita guiada · 5 paradas',
       auditEyebrow: '[ AUDITORÍA DEL CATÁLOGO ACTUAL ]',
       auditTitle: (n: number) => `Radiografía de los ${n} registros`,
       scorecard: {
@@ -250,7 +250,7 @@ export const SITE_COPY = {
       purpose1: 'Que las poblaciones de América Latina descubran y accedan a su propio patrimonio, aunque las piezas estén en museos de otros continentes.',
       purpose2: ['Sensibilizar a las instituciones del Norte Global sobre la ', 'repatriación digital', ' de artefactos de contextos coloniales: publicar los datos y las fotos en abierto es una forma concreta de devolver acceso.'],
       purpose3: 'Sensibilizar a las instituciones de América Latina sobre el valor de los datos abiertos y el conocimiento abierto para cuidar y difundir el patrimonio.',
-      credits: 'Reto propuesto por Beat Estermann, también miembro del jurado. Revisión de fuentes y datos abiertos: Jorge Ortega.',
+      credits: 'Reto propuesto por Beat Estermann. Revisión de fuentes y datos abiertos: Jorge Ortega.',
       linksTitle: 'Fuentes y documentos del reto',
       links: [
         'Documento del reto «CoAfina 2026: Reto de Amatohtli»',
@@ -316,7 +316,7 @@ export const SITE_COPY = {
       heroDek: 'Opening a collection also restores access: public-domain images, consistent dates and persistent links let communities, educators and researchers find these pieces without barriers. See this catalog’s metrics below, or test how yours would integrate.',
       lead: 'You do not need to wait ten years for treaties to open a display case. When a museum publishes CC0 photos at readable widths, dates with the correct sign and links that never expire, communities regain real access to their heritage from day one.',
       collectionsByMuseum: 'Collections by museum',
-      jurorBtn: '▶ Jury walkthrough · 4 steps',
+      guidedBtn: 'Guided tour · 5 stops',
       auditEyebrow: '[ AUDIT OF THE CURRENT CATALOG ]',
       auditTitle: (n: number) => `Breakdown of the ${n} records`,
       scorecard: {
@@ -532,7 +532,7 @@ export const SITE_COPY = {
       purpose1: 'Let people in Latin America discover and access their own heritage, even when the pieces are in museums on other continents.',
       purpose2: ['Raise awareness among Global North institutions about the ', 'digital repatriation', ' of artifacts from colonial contexts: publishing data and photos openly is a concrete way to give access back.'],
       purpose3: 'Raise awareness among Latin American institutions about the value of open data and open knowledge for caring for and sharing heritage.',
-      credits: 'Challenge proposed by Beat Estermann, who is also a jury member. Review of sources and open data: Jorge Ortega.',
+      credits: 'Challenge proposed by Beat Estermann. Review of sources and open data: Jorge Ortega.',
       linksTitle: 'Challenge sources and documents',
       links: [
         'Challenge document "CoAfina 2026: Reto de Amatohtli"',

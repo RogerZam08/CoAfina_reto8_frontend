@@ -1,6 +1,5 @@
 import type { AppLang } from './i18n';
 import type { CatalogStats } from './catalog-stats';
-import { jurorMapNote } from './catalog-stats';
 
 /**
  * T-053 · Textos de la sala de inspección (zoom del Detalle), el selector de modo de sala,
@@ -11,11 +10,6 @@ import { jurorMapNote } from './catalog-stats';
 export type FocalLayerKey = 'superficie' | 'material' | 'tecnica' | 'inscripcion';
 export type RoomModeKey = 'dia' | 'noche' | 'jade' | 'terracota' | 'neutro' | 'archivo';
 
-export interface JurorStopCopy {
-  title: string;
-  note: string | ((stats: CatalogStats) => string);
-  to: string;
-}
 
 const enCount = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -87,32 +81,6 @@ const es = {
       neutro: 'Neutro',
       archivo: 'Archivo',
     },
-  },
-  juror: {
-    regionAria: 'Recorrido guiado para el jurado',
-    badge: 'MODO JURADO',
-    exitAria: 'Salir del recorrido para el jurado',
-    exit: 'Salir',
-    next: 'Siguiente',
-    finish: 'Finalizar',
-    stops: [
-      { title: 'Mapa de las Américas', note: jurorMapNote, to: '/map' },
-      {
-        title: 'Comparador de museos',
-        note: 'Compara campo a campo una obra del Museum Rietberg frente a una del Cleveland Museum of Art.',
-        to: '/museums#comparador-de-museos',
-      },
-      {
-        title: '9 recomendaciones técnicas',
-        note: 'Cada recomendación muestra una prueba real medida sobre la muestra verificada.',
-        to: '/museums#recomendaciones-museos',
-      },
-      {
-        title: 'Ficha transparente reversible',
-        note: 'Da la vuelta a la ficha de una obra para inspeccionar tachaduras honestas ([ SIN REGISTRO ] / [ CORREGIDO ]).',
-        to: '/object/cleveland-1962-32#ficha-transparente',
-      },
-    ] as readonly JurorStopCopy[],
   },
   tour: {
     regionAria: 'Guía contextual de primera visita',
@@ -200,32 +168,6 @@ const en: typeof es = {
       neutro: 'Neutral',
       archivo: 'Archive',
     },
-  },
-  juror: {
-    regionAria: 'Guided tour for the jury',
-    badge: 'JURY MODE',
-    exitAria: 'Exit the jury tour',
-    exit: 'Exit',
-    next: 'Next',
-    finish: 'Finish',
-    stops: [
-      { title: 'Map of the Americas', note: jurorMapNoteEn, to: '/map' },
-      {
-        title: 'Museum comparator',
-        note: 'Compare a Museum Rietberg piece with one from the Cleveland Museum of Art, field by field.',
-        to: '/museums#comparador-de-museos',
-      },
-      {
-        title: '9 technical recommendations',
-        note: 'Each recommendation shows a real test measured on the verified sample.',
-        to: '/museums#recomendaciones-museos',
-      },
-      {
-        title: 'Reversible transparent record',
-        note: 'Flip an object’s record to inspect honest strike-throughs ([ NOT RECORDED ] / [ CORRECTED ]).',
-        to: '/object/cleveland-1962-32#ficha-transparente',
-      },
-    ],
   },
   tour: {
     regionAria: 'First-visit guide',

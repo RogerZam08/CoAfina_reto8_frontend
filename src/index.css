@@ -759,11 +759,6 @@
   transform: scale(1.15);
 }
 
-/* Fix 8: Sticky header (64px) + guided bar (52px) + 34px breathing room = 150px */
-.guided-stop-anchor {
-  scroll-margin-top: 150px;
-}
-
 /* Fix 9: Directional RouteSheet entrance on --ease-parallax */
 @keyframes route-sheet-in {
   from {

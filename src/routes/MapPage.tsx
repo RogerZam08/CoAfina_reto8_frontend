@@ -1,165 +1,32 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigationType, useSearchParams } from 'react-router';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { useCollection } from '../context/CollectionContext';
 import { useLanguage } from '../context/LanguageContext';
 import { translateCity, translateEraSuffix } from '../../lib/i18n-data';
 import { MUSEUMS, isMuseumId, museumPlaceLabel } from '../../lib/museums';
 import { usePassport } from '../components/Passport';
-import { AMERICAS_LAND_PATHS } from './map-data';
+import { useCompactAtlas } from '../components/useCompactAtlas';
+import { AtlasDrawing } from '../components/AtlasDrawing';
+import { atlasCopy, fmt } from '../../lib/copy-atlas';
 import {
   ATLAS_REGIONS,
-  ATLAS_VIEWBOX,
-  ATLAS_VIEWBOX_COMPACT,
-  atlasArc,
   atlasCounts,
   atlasIndex,
   atlasMuseums,
   parseAtlasRegion,
-  projectLatLon,
   referencePoints,
   regionTotal,
   type AtlasRegionId,
 } from '../../lib/atlas';
-import type { AppLang } from '../../lib/i18n';
 import './atlas.css';
 
 const PAGE = 24;
 const LAST_ROW_KEY = 'amatohtli_atlas_last_row';
-const EASE_OSMO = [0.625, 0.05, 0, 1] as const;
-
-const COPY = {
-  es: {
-    kicker: 'Amatohtli / Mapa de la colección',
-    title: 'Atlas de procedencias',
-    dek: 'De qué región vienen las piezas del archivo y qué museo las conserva hoy.',
-    pieces: (n: number) => `${fmt(n, 'es')} ${n === 1 ? 'pieza' : 'piezas'}`,
-    museums: (n: number) => `${n} ${n === 1 ? 'museo' : 'museos'}`,
-    fig: 'Fig. I · América Latina',
-    legendPoint: 'Punto de referencia',
-    legendSeat: 'Sede del museo',
-    offScale: 'Sedes fuera de escala',
-    chartFoot: 'Las líneas unen la región con el museo que hoy conserva sus piezas. No trazan viajes.',
-    chartLabel: (region: string, n: number, seats: string) =>
-      `Carta de América Latina. ${region}: ${fmt(n, 'es')} ${n === 1 ? 'pieza' : 'piezas'}, hoy en ${seats || 'ningún museo'}.`,
-    changeRegion: 'Cambiar región',
-    regionKicker: 'Región de origen',
-    whereKicker: 'Dónde está hoy',
-    ofTotal: (n: number, total: number) => `${fmt(n, 'es')} de ${fmt(total, 'es')}`,
-    points: (p: number) => `${p} ${p === 1 ? 'punto de referencia' : 'puntos de referencia'} en la carta`,
-    noCoords: (n: number) => `${n} sin punto de referencia: están en el índice.`,
-    unrecordedNote:
-      'El registro del museo no da región ni coordenadas para estas piezas. No las situamos en la carta, pero están aquí, completas.',
-    indexKicker: 'Índice de piezas',
-    museumFilter: 'Museo',
-    allMuseums: 'Todos los museos',
-    museumCardKicker: 'Museo elegido',
-    museumCardCount: (n: number, total: number) => `${fmt(n, 'es')} en este índice · ${fmt(total, 'es')} en todo el museo`,
-    museumCardLicense: (license: string) => `Licencia: ${license}`,
-    museumCardCollection: 'Ver todas sus piezas en Colección',
-    museumCardClear: 'Quitar el museo',
-    noPlace: 'Lugar sin registrar',
-    noDate: 'Fecha sin registrar',
-    more: (n: number) => `Mostrar ${Math.min(n, PAGE)} más · quedan ${fmt(n, 'es')}`,
-    empty: (region: string, museum: string) => `Ninguna pieza de ${region} en ${museum}.`,
-    emptyAction: 'Ver todos los museos',
-    loading: 'Cargando el catálogo…',
-    syncing: 'Sincronizando el catálogo completo. Las cifras pueden crecer.',
-    failed: (n: number) => `No se pudo cargar el catálogo completo. Ves la muestra curada (${n} piezas).`,
-    retry: 'Reintentar',
-    source:
-      'Cartografía: Natural Earth 1:110m, dominio público. Los puntos son referencias regionales del registro, no lugares de hallazgo.',
-    regions: {
-      mesoamerica: 'Mesoamérica',
-      caribe: 'Caribe',
-      andes: 'Andes',
-      amazonia: 'Amazonía',
-      'sin-registro': 'Origen sin registrar',
-    },
-  },
-  en: {
-    kicker: 'Amatohtli / Collection map',
-    title: 'Atlas of origins',
-    dek: 'Which region the archive’s pieces come from, and which museum holds them today.',
-    pieces: (n: number) => `${fmt(n, 'en')} ${n === 1 ? 'piece' : 'pieces'}`,
-    museums: (n: number) => `${n} ${n === 1 ? 'museum' : 'museums'}`,
-    fig: 'Fig. I · Latin America',
-    legendPoint: 'Reference point',
-    legendSeat: 'Museum seat',
-    offScale: 'Seats not to scale',
-    chartFoot: 'Lines join a region to the museum that holds its pieces today. They do not trace journeys.',
-    chartLabel: (region: string, n: number, seats: string) =>
-      `Map of Latin America. ${region}: ${fmt(n, 'en')} ${n === 1 ? 'piece' : 'pieces'}, held today in ${seats || 'no museum'}.`,
-    changeRegion: 'Change region',
-    regionKicker: 'Region of origin',
-    whereKicker: 'Where it is today',
-    ofTotal: (n: number, total: number) => `${fmt(n, 'en')} of ${fmt(total, 'en')}`,
-    points: (p: number) => `${p} reference ${p === 1 ? 'point' : 'points'} on the map`,
-    noCoords: (n: number) => `${n} without a reference point: they are in the index.`,
-    unrecordedNote:
-      'The museum record gives no region or coordinates for these pieces. We do not place them on the map, but they are all here.',
-    indexKicker: 'Index of pieces',
-    museumFilter: 'Museum',
-    allMuseums: 'All museums',
-    museumCardKicker: 'Chosen museum',
-    museumCardCount: (n: number, total: number) => `${fmt(n, 'en')} in this index · ${fmt(total, 'en')} in the whole museum`,
-    museumCardLicense: (license: string) => `License: ${license}`,
-    museumCardCollection: 'See all its pieces in Collection',
-    museumCardClear: 'Clear the museum',
-    noPlace: 'Place not recorded',
-    noDate: 'Date not recorded',
-    more: (n: number) => `Show ${Math.min(n, PAGE)} more · ${fmt(n, 'en')} left`,
-    empty: (region: string, museum: string) => `No pieces from ${region} at ${museum}.`,
-    emptyAction: 'See all museums',
-    loading: 'Loading the catalogue…',
-    syncing: 'Syncing the full catalogue. Figures may grow.',
-    failed: (n: number) => `The full catalogue could not load. You are seeing the curated sample (${n} pieces).`,
-    retry: 'Try again',
-    source:
-      'Cartography: Natural Earth 1:110m, public domain. Points are regional references from the record, not find spots.',
-    regions: {
-      mesoamerica: 'Mesoamerica',
-      caribe: 'Caribbean',
-      andes: 'Andes',
-      amazonia: 'Amazonia',
-      'sin-registro': 'Origin not recorded',
-    },
-  },
-} as const;
-
-function fmt(n: number, lang: AppLang): string {
-  return n.toLocaleString(lang === 'en' ? 'en-US' : 'es-MX');
-}
-
-/** Rótulos de las regiones en la carta: [dx, dy, anclaje]. */
-const LABEL_OFFSET: Record<AtlasRegionId, [number, number, 'start' | 'end' | 'middle']> = {
-  mesoamerica: [-16, -14, 'end'],
-  caribe: [14, -12, 'start'],
-  andes: [-16, 6, 'end'],
-  amazonia: [16, 6, 'start'],
-  'sin-registro': [0, 38, 'middle'],
-};
-
-const GRATICULE_LON = [-110, -100, -90, -80, -70, -60, -50, -40];
-const GRATICULE_LAT = [20, 10, 0, -10, -20, -30, -40, -50];
-const TROPICS: [number, string][] = [
-  [23.44, 'Trópico de Cáncer'],
-  [0, 'Ecuador'],
-  [-23.44, 'Trópico de Capricornio'],
-];
-
-const NARROW = '(max-width: 700px)';
-function subscribeNarrow(cb: () => void) {
-  const mq = window.matchMedia(NARROW);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-const isNarrow = () => window.matchMedia(NARROW).matches;
-
 export function MapPage() {
   const { objects, loading, syncing, syncFailed, retrySync } = useCollection();
   const { lang } = useLanguage();
-  const t = COPY[lang];
+  const t = atlasCopy[lang];
   const reduce = useReducedMotion();
   const navigationType = useNavigationType();
   const { recordRegion } = usePassport();
@@ -172,7 +39,7 @@ export function MapPage() {
     n: Number(params.get('n')) || PAGE,
   }));
   const region = view.region;
-  const compact = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const compact = useCompactAtlas();
   const museums = useMemo(() => atlasMuseums(objects, compact ? 'compact' : 'wide'), [objects, compact]);
   const museum = museums.some((m) => m.id === view.museo) ? view.museo : null;
   const limit = Math.max(PAGE, Math.min(5000, view.n));
@@ -180,10 +47,8 @@ export function MapPage() {
   const counts = useMemo(() => atlasCounts(objects), [objects]);
   const refs = useMemo(() => referencePoints(objects, region, museum), [objects, region, museum]);
   const index = useMemo(() => atlasIndex(objects, region, museum), [objects, region, museum]);
-  const regionConf = ATLAS_REGIONS.find((r) => r.id === region)!;
   const regionName = t.regions[region];
   const total = regionTotal(counts, region, museum);
-  const receiving = museums.filter((m) => (counts[region][m.id] ?? 0) > 0 && (!museum || museum === m.id));
   const currentMuseum = museums.find((m) => m.id === museum);
   const museumName = currentMuseum?.name ?? '';
   const initialLoad = loading && objects.length === 0;
@@ -250,11 +115,6 @@ export function MapPage() {
     }
   };
 
-  const seatsText = receiving.map((m) => translateCity(m.city, lang)).join(', ');
-  const vb = compact ? ATLAS_VIEWBOX_COMPACT : ATLAS_VIEWBOX;
-  const offSeats = museums.filter((m) => m.offScale);
-  const boxBottom = (offSeats.at(-1)?.seat[1] ?? 112) + 22;
-
   const regionChoices = (
     <div className="atlas-choices">
       {ATLAS_REGIONS.map((r) => (
@@ -314,187 +174,7 @@ export function MapPage() {
             </fieldset>
           </details>
         )}
-        <figure className="atlas-drawing">
-          <figcaption className="atlas-caption">
-            <span>{t.fig}</span>
-            <span className="atlas-legend" aria-hidden="true">
-              <span className="atlas-legend-dot" /> {t.legendPoint}
-              <span className="atlas-legend-seat" /> {t.legendSeat}
-            </span>
-          </figcaption>
-          <svg
-            className="atlas-svg"
-            viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`}
-            role="img"
-            aria-label={t.chartLabel(regionName, total, seatsText)}
-            data-region={region}
-          >
-            <defs>
-              <pattern id="atlas-hatch" width="5" height="5" patternUnits="userSpaceOnUse">
-                <rect width="5" height="5" className="atlas-land-fill" />
-                <path d="m0 5 5-5" className="atlas-land-hatch" />
-              </pattern>
-              <clipPath id="atlas-frame">
-                <rect x={vb.x} y={vb.y} width={640} height={vb.height} />
-              </clipPath>
-            </defs>
-
-            <g className="atlas-graticule" clipPath="url(#atlas-frame)">
-              {GRATICULE_LON.map((lon) => {
-                const [x] = projectLatLon(0, lon);
-                return <line key={lon} x1={x} x2={x} y1={vb.y} y2={vb.y + vb.height} />;
-              })}
-              {GRATICULE_LAT.map((lat) => {
-                const [, y] = projectLatLon(lat, 0);
-                return <line key={lat} x1={vb.x} x2={700} y1={y} y2={y} />;
-              })}
-              {TROPICS.map(([lat]) => {
-                const [, y] = projectLatLon(lat, 0);
-                return <line key={lat} className="atlas-tropic-line" x1={vb.x} x2={680} y1={y} y2={y} />;
-              })}
-            </g>
-
-            <g className="atlas-land" fill="url(#atlas-hatch)">
-              {AMERICAS_LAND_PATHS.map((d, i) => (
-                <path key={i} d={d} />
-              ))}
-            </g>
-
-            <g className="atlas-tropic">
-              {TROPICS.filter(([lat]) => !compact || lat === 0).map(([lat, label]) => {
-                const [, y] = projectLatLon(lat, 0);
-                return (
-                  <text key={label} x={688} y={y - 6} textAnchor="end">
-                    {lang === 'en' ? TROPIC_EN[label] : label}
-                  </text>
-                );
-              })}
-            </g>
-
-            {compact ? (
-              <g className="atlas-divider">
-                <rect x={478} y={66} width={272} height={boxBottom - 66} className="atlas-box" />
-                <text x={494} y={90}>
-                  {t.offScale.toUpperCase()}
-                </text>
-              </g>
-            ) : (
-              <g className="atlas-divider">
-                <line x1={700} x2={700} y1={vb.y + 16} y2={vb.y + vb.height - 16} />
-                <text x={716} y={vb.y + 30}>
-                  {t.offScale.toUpperCase()}
-                </text>
-              </g>
-            )}
-
-            {!initialLoad && (
-              <g className="atlas-arcs" key={`${region}-${museum ?? 'all'}`}>
-                {receiving.map((m, i) => {
-                  const n = counts[region][m.id] ?? 0;
-                  const to: [number, number] = m.offScale ? [m.seat[0] - 10, m.seat[1]] : m.seat;
-                  return (
-                    <motion.path
-                      key={m.id}
-                      d={atlasArc(regionConf.anchor, to)}
-                      className={region === 'sin-registro' ? 'atlas-arc is-uncertain' : 'atlas-arc'}
-                      strokeWidth={1 + Math.min(2.4, Math.sqrt(n) * 0.13)}
-                      // pathLength usa stroke-dasharray: el arco incierto (punteado) entra por opacidad.
-                      initial={reduce ? false : region === 'sin-registro' ? { opacity: 0 } : { pathLength: 0 }}
-                      animate={region === 'sin-registro' ? { opacity: 1 } : { pathLength: 1 }}
-                      transition={{ duration: 0.9, ease: EASE_OSMO, delay: 0.08 * i }}
-                    />
-                  );
-                })}
-              </g>
-            )}
-
-            <g className="atlas-points" key={`p-${region}-${museum ?? 'all'}`}>
-              {refs.points.map(([x, y], i) => (
-                <circle
-                  key={`${x},${y}`}
-                  cx={x}
-                  cy={y}
-                  r={2.6}
-                  style={{ animationDelay: reduce ? undefined : `${Math.min(i, 30) * 14}ms` }}
-                />
-              ))}
-            </g>
-
-            {ATLAS_REGIONS.map((r) => {
-              const active = r.id === region;
-              const [x, y] = r.anchor;
-              const [dx, dy, anchor] = LABEL_OFFSET[r.id];
-              const n = regionTotal(counts, r.id);
-              const label = t.regions[r.id];
-              return (
-                <g
-                  key={r.id}
-                  className={`atlas-region${active ? ' is-active' : ''}${r.id === 'sin-registro' ? ' is-unrecorded' : ''}`}
-                  onClick={() => chooseRegion(r.id)}
-                >
-                  <circle cx={x} cy={y} r={22} className="atlas-hit" />
-                  {active && <circle cx={x} cy={y} r={14} className="atlas-ring" />}
-                  <circle cx={x} cy={y} r={active ? 7 : 4.5} className="atlas-anchor" />
-                  {r.id === 'sin-registro' ? (
-                    <text x={x + dx} y={y + dy} textAnchor={anchor} className="atlas-label">
-                      {label.split(' ').slice(0, 1).join(' ')}
-                      <tspan x={x + dx} dy="1.1em">
-                        {label.split(' ').slice(1).join(' ')}
-                      </tspan>
-                    </text>
-                  ) : (
-                    <text x={x + dx} y={y + dy} textAnchor={anchor} className="atlas-label">
-                      {label}
-                    </text>
-                  )}
-                  {!initialLoad && (
-                    <text
-                      x={x + dx}
-                      y={y + dy + (r.id === 'sin-registro' ? (compact ? 62 : 38) : compact ? 26 : 18)}
-                      textAnchor={anchor}
-                      className="atlas-num"
-                    >
-                      {fmt(n, lang)}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-
-            {museums.map((m) => {
-              const n = counts[region][m.id] ?? 0;
-              const on = receiving.includes(m);
-              const [x, y] = m.seat;
-              const textX = m.offScale ? x + 16 : x - 14;
-              const anchor = m.offScale ? 'start' : 'end';
-              return (
-                <g key={m.id} className={`atlas-seat${on ? ' is-on' : ''}`}>
-                  <rect x={x - (compact ? 8 : 5.5)} y={y - (compact ? 8 : 5.5)} width={compact ? 16 : 11} height={compact ? 16 : 11} />
-                  {compact ? (
-                    <text x={textX} y={y + 8} textAnchor={anchor} className="atlas-label">
-                      {translateCity(m.city.split(',')[0], lang)}
-                      {!initialLoad && (
-                        <tspan className="atlas-num" dx="10">
-                          {fmt(n, lang)}
-                        </tspan>
-                      )}
-                    </text>
-                  ) : (
-                    <>
-                      <text x={textX} y={y + 5} textAnchor={anchor} className="atlas-label">
-                        {translateCity(m.city, lang)}
-                      </text>
-                      <text x={textX} y={y + 23} textAnchor={anchor} className="atlas-num">
-                        {initialLoad ? '' : t.ofTotal(n, m.total).toUpperCase()}
-                      </text>
-                    </>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-          <p className="atlas-caption atlas-foot">{t.chartFoot}</p>
-        </figure>
+        <AtlasDrawing {...{ region, museum, counts, refs, museums, compact, initialLoad, chooseRegion }} />
 
         <aside className="atlas-aside">
           {compact ? (
@@ -639,7 +319,7 @@ export function MapPage() {
 
         {index.length > limit && (
           <button type="button" className="atlas-more" onClick={() => update({ n: limit + PAGE })}>
-            {t.more(index.length - limit)}
+            {t.more(index.length - limit, PAGE)}
           </button>
         )}
       </section>
@@ -648,9 +328,3 @@ export function MapPage() {
     </div>
   );
 }
-
-const TROPIC_EN: Record<string, string> = {
-  'Trópico de Cáncer': 'Tropic of Cancer',
-  Ecuador: 'Equator',
-  'Trópico de Capricornio': 'Tropic of Capricorn',
-};
