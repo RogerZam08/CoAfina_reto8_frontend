@@ -81,7 +81,7 @@ bun run audit-cultures
 | `GET /api/themes` | PoC multi-temática (`AnexoAma26`, `?lang=es\|en`): colección activa `arte-precolombino` y temas PoC (`textiles-etnograficos`, `ceramica-tradicional-latam`). |
 | `GET /api/export/:format` | Descarga Open Access en `json`, `csv` o `geojson` con los mismos filtros de `/api/artworks`. |
 | `GET /api/artworks/:id/contributions` | Lista aportes comunitarios / nombres originarios / correcciones de ficha (soporta `?tipo=` e `?idioma=` con semillas `zap`, `qu`, `nah`, `arn`). |
-| `POST /api/artworks/:id/contributions` | Registra un nuevo aporte comunitario validado (`201`). |
+| `POST /api/artworks/:id/contributions` | **Cerrado en la demo pública: responde `403`.** Solo con `CONTRIBUTIONS_WRITE=on` registra un aporte validado (`201`). |
 | `POST /api/ai/guide` | Guía curatorial determinista 100% local (`mode: "verified-local"`, `intent`, `citations`, `followUpQuestions`). |
 | `GET /api/proxy?url=...` | Proxy seguro de imágenes con allowlist HTTPS anti-SSRF y caché LRU. |
 | `GET /api/openapi.json` y `GET /api/docs` | Especificación OpenAPI 3.1 y documentación HTML interactiva. |

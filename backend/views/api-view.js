@@ -211,6 +211,10 @@ function artworkCard({ id, museum, title_es, culture, region, date_label, image_
 }
 
 let fullCatalogCache;
+// Si la página SQL falla (PostgreSQL caído o inalcanzable), no se reintenta en cada petición:
+// sin esta pausa cada página esperaba el connectionTimeout (4 s) antes de caer a la copia de respaldo.
+const SQL_PAGE_RETRY_MS = 30_000;
+let sqlPageRetryAt = 0;
 
 exports.artworks = async (req, res) => {
   const lang = String(req.query.lang || 'es').toLowerCase() === 'en' ? 'en' : 'es';
@@ -227,7 +231,7 @@ exports.artworks = async (req, res) => {
   }
 
   // Filtered or translated queries retain the complete legacy search semantics.
-  if (paginated && lang === 'es' && db.isDbConfigured() &&
+  if (paginated && lang === 'es' && Date.now() >= sqlPageRetryAt && db.isDbConfigured() &&
       Object.keys(req.query).every(key => ['page', 'limit', 'paginated', 'view', 'lang'].includes(key))) {
     try {
       const eligible = `WHERE o.is_precolumbian AND o.numero_inventario IS DISTINCT FROM '2025.336'
@@ -248,8 +252,8 @@ exports.artworks = async (req, res) => {
           total, page: safePage, limit, totalPages, source: 'postgres' });
       }
     } catch (err) {
-
-      console.warn('[catalog] Página SQL no disponible:', err.message);
+      sqlPageRetryAt = Date.now() + SQL_PAGE_RETRY_MS;
+      console.warn('[catalog] Página SQL no disponible; copia de respaldo durante 30 s:', err.message);
     }
   }
   const { mode, artworks, collections, translations } = await loadCatalogData();
@@ -289,6 +293,7 @@ exports.artworkById = async (req, res) => {
   if (!found) {
     return res.status(404).json({ error: 'Not Found', message: `Obra no encontrada: ${id}` });
   }
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=3600, stale-while-revalidate=86400');
   return res.json(localizeArtwork(found, lang, translations?.objectTranslations));
 };
 
@@ -624,6 +629,7 @@ exports.checkUrls = async (req, res) => {
 };
 
 exports._internals = {
+  resetSqlPageBreaker: () => { sqlPageRetryAt = 0; fullCatalogCache = undefined; },
   ALLOWED_IMAGE_HOSTS,
   CAST_YEAR_NATIVO,
   IMAGE_CACHE,
