@@ -29,18 +29,101 @@ export interface NormalizedBox {
   h: number;
 }
 
-interface VerifiedPhoto {
-  image: string;
-  source: string;
-  zones: Partial<Record<FocalLayerId, NormalizedBox>>;
+export interface LayerFocalPreset {
+  id: FocalLayerId;
+  scale: number;
+  /** Zoom origin as a fraction (0..1) of the displayed image */
+  originFrac: [number, number];
+  /** Reading-zone box as a fraction (0..1) of the displayed image */
+  boxFrac: NormalizedBox;
 }
 
-// Add only documented annotations for the exact photograph and layer.
-const verifiedPhotos = new Map<string, VerifiedPhoto>();
+/**
+ * Lista blanca de fotos de estudio (T-083): una sola pieza sobre fondo neutro, tomada de cerca.
+ * Solo en ellas las capas acercan la foto y marcan una «zona de lectura». La regla es por museo
+ * Y por origen exacto de la imagen; no mira la forma de la foto ni su contenido. Todo lo demás
+ * (Museo Chileno, Birmingham, cualquier otra foto de Commons, vitrinas, visitantes) queda fuera.
+ *
+ * Origen permitido por museo:
+ * - Rietberg: la copia oficial en la carpeta `amatohtli/` de Cloudinary, o la serie de archivos
+ *   `Museum-Rietberg-Zürich-Inv.Nr.-…` que el propio museo subió a Commons.
+ * - Cleveland: `openaccess-cdn.clevelandart.org` (acceso abierto del museo), o la serie
+ *   `Clevelandart_<inventario>.jpg` de Commons.
+ */
+const COMMONS_PATH = '/wikipedia/commons/';
 
-export function verifiedZone(id: string, image: string, layer: FocalLayerId) {
-  const photo = verifiedPhotos.get(id);
-  return photo?.image === image ? photo.zones[layer] : undefined;
+function commonsFileName(url: URL): string | undefined {
+  if (url.hostname !== 'upload.wikimedia.org' || !url.pathname.startsWith(COMMONS_PATH)) return undefined;
+  try {
+    // Original: /wikipedia/commons/a/ab/<archivo>. Miniatura: /wikipedia/commons/thumb/a/ab/<archivo>/960px-<archivo>.
+    // En las miniaturas el nombre del archivo es el segmento anterior al último (el último lleva el ancho delante).
+    const parts = url.pathname.split('/');
+    const isThumb = parts.includes('thumb');
+    const name = isThumb ? parts[parts.indexOf('thumb') + 3] : parts.pop();
+    return decodeURIComponent(name ?? '');
+  } catch {
+    return undefined;
+  }
+}
+
+const STUDIO_IMAGE_SOURCES: Readonly<Record<string, (url: URL) => boolean>> = {
+  rietberg: (url) =>
+    (url.hostname === 'res.cloudinary.com' && url.pathname.includes('/amatohtli/')) ||
+    Boolean(commonsFileName(url)?.startsWith('Museum-Rietberg-Zürich-Inv.Nr.-')),
+  cleveland: (url) =>
+    url.hostname === 'openaccess-cdn.clevelandart.org' ||
+    /^Clevelandart_[\d.]+\.jpg$/.test(commonsFileName(url) ?? ''),
+};
+
+export function isStudioPhoto(museumId: string, imageUrl: string | null | undefined): boolean {
+  const matches = Object.hasOwn(STUDIO_IMAGE_SOURCES, museumId) ? STUDIO_IMAGE_SOURCES[museumId] : undefined;
+  if (!matches || !imageUrl) return false;
+  try {
+    return matches(new URL(imageUrl));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Presets por capa, en FRACCIONES de la imagen (0..1), nunca del escenario. Las piezas muy
+ * verticales (proporción < 0.45, p. ej. la faja textil `rietberg-2025-936`) usan bandas
+ * horizontales de ancho completo para que la tira quede entera sobre el fondo.
+ * Son zonas de lectura orientativas, no anotaciones verificadas.
+ */
+const STANDARD_PRESETS: readonly LayerFocalPreset[] = [
+  { id: 'superficie', scale: 1, originFrac: [0.5, 0.5], boxFrac: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 } },
+  { id: 'material', scale: 1.55, originFrac: [0.5, 0.46], boxFrac: { x: 0.2, y: 0.24, w: 0.56, h: 0.44 } },
+  { id: 'tecnica', scale: 1.85, originFrac: [0.6, 0.62], boxFrac: { x: 0.34, y: 0.44, w: 0.48, h: 0.38 } },
+  { id: 'inscripcion', scale: 2.0, originFrac: [0.42, 0.28], boxFrac: { x: 0.16, y: 0.12, w: 0.5, h: 0.34 } },
+];
+
+const TALL_VERTICAL_PRESETS: readonly LayerFocalPreset[] = [
+  { id: 'superficie', scale: 1, originFrac: [0.5, 0.5], boxFrac: { x: 0.04, y: 0.03, w: 0.92, h: 0.94 } },
+  { id: 'material', scale: 1.55, originFrac: [0.5, 0.46], boxFrac: { x: 0.06, y: 0.34, w: 0.88, h: 0.24 } },
+  { id: 'tecnica', scale: 1.85, originFrac: [0.5, 0.68], boxFrac: { x: 0.06, y: 0.58, w: 0.88, h: 0.24 } },
+  { id: 'inscripcion', scale: 2.0, originFrac: [0.5, 0.24], boxFrac: { x: 0.06, y: 0.12, w: 0.88, h: 0.24 } },
+];
+
+export function getFocalPresetsForAspect(naturalW: number, naturalH: number): readonly LayerFocalPreset[] {
+  return naturalW > 0 && naturalH > 0 && naturalW / naturalH < 0.45 ? TALL_VERTICAL_PRESETS : STANDARD_PRESETS;
+}
+
+/**
+ * Preset de una capa para una foto concreta, o `undefined` si no es foto de estudio (la foto
+ * se muestra completa) o si la capa es «superficie» (la vista general no se acerca ni se marca).
+ */
+export function studioLayerPreset(
+  museumId: string,
+  imageUrl: string | null | undefined,
+  layer: FocalLayerId,
+  naturalW: number,
+  naturalH: number
+): LayerFocalPreset | undefined {
+  if (layer === 'superficie' || naturalW <= 0 || naturalH <= 0 || !isStudioPhoto(museumId, imageUrl)) {
+    return undefined;
+  }
+  return getFocalPresetsForAspect(naturalW, naturalH).find((p) => p.id === layer);
 }
 
 function clamp(v: number, min: number, max: number): number {

@@ -174,6 +174,8 @@ interface DetailCopy {
     eyebrow: string;
     heading: string;
     intro: string;
+    /** Variante para fotos de estudio, donde la capa acerca la foto y marca una zona de lectura. */
+    introZones: string;
     layer: (step: string) => string;
     focused: string;
     focus: string;
@@ -268,9 +270,9 @@ const es: DetailCopy = {
   },
   stage: {
     layersFullPhoto: '[ CAPAS DE LA PIEZA · FOTO COMPLETA ]',
-    layersEyebrow: '[ CAPAS DE LA PIEZA · INSPECCIÓN ]',
+    layersEyebrow: '[ CAPAS DE LA PIEZA · ZONA DE LECTURA ]',
     layersAria: 'Capas de inspección',
-    zone: (label) => `ZONA · ${label}`,
+    zone: (label) => `ZONA DE LECTURA · ${label}`,
   },
   head: {
     originalTitle: (code, title) => `Título original (${code}): «${title}»`,
@@ -314,6 +316,8 @@ const es: DetailCopy = {
     heading: 'Cómo leer esta pieza capa por capa',
     intro:
       'Selecciona una capa para leer su ficha junto a la fotografía.',
+    introZones:
+      'Selecciona una capa para leer su ficha. La fotografía se acerca a una zona de lectura orientativa; no es una anotación verificada.',
     layer: (step) => `CAPA ${step}`,
     focused: 'Capa seleccionada ↑',
     focus: 'Ver capa ↑',
@@ -429,9 +433,9 @@ const en: DetailCopy = {
   },
   stage: {
     layersFullPhoto: '[ LAYERS OF THE PIECE · FULL PHOTO ]',
-    layersEyebrow: '[ LAYERS OF THE PIECE · INSPECTION ]',
+    layersEyebrow: '[ LAYERS OF THE PIECE · READING ZONE ]',
     layersAria: 'Inspection layers',
-    zone: (label) => `ZONE · ${label}`,
+    zone: (label) => `READING ZONE · ${label}`,
   },
   head: {
     originalTitle: (code, title) => `Original title (${code}): “${title}”`,
@@ -475,6 +479,8 @@ const en: DetailCopy = {
     heading: 'How to read this piece layer by layer',
     intro:
       'Select a layer to read its record alongside the photograph.',
+    introZones:
+      'Select a layer to read its record. The photograph moves in on a suggested reading zone; it is not a verified annotation.',
     layer: (step) => `LAYER ${step}`,
     focused: 'Selected layer ↑',
     focus: 'View layer ↑',

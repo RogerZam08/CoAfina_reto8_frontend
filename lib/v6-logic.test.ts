@@ -16,8 +16,6 @@ import {
 } from './timeline-jump';
 import {
   computeDisplayedImageRect,
-  verifiedZone,
-  focalLayers,
   mapImageBoxToStagePx,
   mapImageOriginToStagePct,
   mapStagePointerToImageFrac,
@@ -140,12 +138,4 @@ test('Q01: Amazonía reproduce la tapa de urna 2025.447 y nunca cae a Andes; sin
   // Sin región: ancla destacada
   const none = resolveActiveJourneyTarget({ selectedRegion: null, selectedPinId: null, objects });
   assert.ok(none);
-});
-
-test('unannotated photographs never acquire a box for any layer', () => {
-  for (const id of ['mchap-64396145', 'rietberg-2025-614', 'unknown']) {
-    for (const layer of focalLayers) {
-      assert.equal(verifiedZone(id, 'unannotated photograph', layer), undefined);
-    }
-  }
 });

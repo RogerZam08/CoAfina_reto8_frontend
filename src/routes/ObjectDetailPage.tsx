@@ -23,9 +23,10 @@ import { runViewTransition } from '../../lib/view-transition';
 import { museumProfile } from '../../lib/museums';
 import {
   computeDisplayedImageRect,
-  verifiedZone,
+  studioLayerPreset,
   focalLayers,
   mapImageBoxToStagePct,
+  mapImageOriginToStagePct,
   type FocalLayerId,
 } from '../../lib/focal';
 import { ArtworkCard } from '../components/ArtworkCard';
@@ -93,6 +94,7 @@ export function ObjectDetailPage() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageSize, setStageSize] = useState({ width: 680, height: 470 });
   const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
+  const mainImageRef = useRef<HTMLImageElement>(null);
   const [imgSrcOverride, setImgSrcOverride] = useState<string | null>(null);
 
   const artwork = useMemo(
@@ -166,7 +168,14 @@ export function ObjectDetailPage() {
     setActiveLayer('superficie');
     setFichaFlipped(false);
     setJourneyProgress(0.05);
-    setNaturalSize({ width: 0, height: 0 });
+    // Una foto ya en caché dispara `load` antes de este efecto: se lee su tamaño aquí para no
+    // perder las zonas de lectura al volver a una pieza (T-083).
+    const img = mainImageRef.current;
+    setNaturalSize(
+      img?.complete && img.naturalWidth > 0
+        ? { width: img.naturalWidth, height: img.naturalHeight }
+        : { width: 0, height: 0 }
+    );
     setImgSrcOverride(null);
   }, [id]);
 
@@ -206,10 +215,25 @@ export function ObjectDetailPage() {
     [stageSize.width, stageSize.height, naturalSize.width, naturalSize.height]
   );
 
-  const zone = artwork && !imgSrcOverride && naturalSize.width > 0
-    ? verifiedZone(artwork.id, artwork.image_full, activeLayer)
+  // Solo las fotos de estudio (lista blanca en lib/focal.ts) acercan y marcan zona de lectura;
+  // con la copia de respaldo (imgSrcOverride) o cualquier otra foto se ve la imagen completa.
+  const studioPreset = artwork
+    ? studioLayerPreset(
+        artwork.museum.id,
+        imgSrcOverride ?? artwork.image_full,
+        activeLayer,
+        naturalSize.width,
+        naturalSize.height
+      )
     : undefined;
-  const focalBoxStyle = zone && mapImageBoxToStagePct(zone, displayedRect, stageSize.width, stageSize.height);
+  const focalBoxStyle =
+    studioPreset && mapImageBoxToStagePct(studioPreset.boxFrac, displayedRect, stageSize.width, stageSize.height);
+  const focalImageStyle = studioPreset
+    ? {
+        transform: `scale(${studioPreset.scale})`,
+        transformOrigin: mapImageOriginToStagePct(studioPreset.originFrac, displayedRect, stageSize.width, stageSize.height),
+      }
+    : undefined;
 
   if (loading || (!artwork && syncing)) {
     return (
@@ -501,6 +525,7 @@ export function ObjectDetailPage() {
                   )}
                 >
                   <img
+                    ref={mainImageRef}
                     data-testid="detail-main-image"
                     src={activeImgSrc}
                     srcSet={!imgSrcOverride ? detailSpec.srcSet : undefined}
@@ -520,7 +545,8 @@ export function ObjectDetailPage() {
                         setImgSrcOverride(detailSpec.fallbackSrc);
                       }
                     }}
-                    className="h-full w-full object-contain transition-transform duration-700 ease-[var(--ease-osmo)] drop-shadow-[0_10px_28px_rgba(0,0,0,0.42)]"
+                    className="h-full w-full object-contain transition-transform duration-700 ease-[var(--ease-osmo)] motion-reduce:transition-none drop-shadow-[0_10px_28px_rgba(0,0,0,0.42)]"
+                    style={focalImageStyle}
                   />
                 </div>
 
@@ -580,7 +606,7 @@ export function ObjectDetailPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono-label text-[10px] text-[#b8b5ad]">
-                    {zone ? k.stage.layersEyebrow : k.stage.layersFullPhoto}
+                    {studioPreset ? k.stage.layersEyebrow : k.stage.layersFullPhoto}
                   </span>
                   <TabsList className="flex flex-wrap gap-1.5" aria-label={k.stage.layersAria}>
                     {focalLayers.map((layer) => (
@@ -879,7 +905,7 @@ export function ObjectDetailPage() {
               </h2>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-[var(--color-muted)]">
-              {k.taller.intro}
+              {studioPreset ? k.taller.introZones : k.taller.intro}
             </p>
           </div>
 
