@@ -44,6 +44,7 @@ const MCHAP_CURATED_META = {
   "File:Vaso trípode, con personajes, cerámica, cultura Maya-Ulúa (Honduras), Museo Chileno de Arte Precolombino, Santiago, Chile.jpg": {
     "titulo": "Vaso trípode con personajes",
     "cultura": "Maya-Ulúa",
+    "fecha": "600–900 d. C.",
     "inventario": "0414",
     "lugar": "Oeste de Honduras"
   },
@@ -52,7 +53,8 @@ const MCHAP_CURATED_META = {
   },
   "File:Miroir Anthracite Precolombien.jpg": {
     "titulo": "Espejo de antracita",
-    "cultura": "Chavín"
+    "cultura": "Chavín",
+    "fecha": "1000–400 a. C."
   },
   "File:Coati Cultura Chorrera 01.jpg": {
     "titulo": "Botella escultórica de coatí",

@@ -1,0 +1,193 @@
+{
+  "descripcion": "Correcciones de T-076 (29-nov-2026): cada dato viene de una fuente primaria citada; nada inventado. Se aplican con `node scripts/aplicar-correcciones.js` (snapshot) y `node scripts/aplicar-correcciones.js --db` (PostgreSQL). Cada entrada solo cambia un campo si hoy vale `antes` (o ya vale `despues`), así no pisa ediciones posteriores.",
+  "correcciones": [
+    {
+      "id": "mchap-49625497",
+      "motivo": "La ficha de Commons da el periodo; mostrábamos «Fecha desconocida».",
+      "fuente": "Wikimedia Commons, ficha de «Vaso trípode, con personajes, cerámica, cultura Maya-Ulúa (Honduras)…» (descripción: «entre los años 600 y 900 d. C.»)",
+      "fuente_url": "https://commons.wikimedia.org/wiki/File:Vaso_tr%C3%ADpode,_con_personajes,_cer%C3%A1mica,_cultura_Maya-Ul%C3%BAa_(Honduras),_Museo_Chileno_de_Arte_Precolombino,_Santiago,_Chile.jpg",
+      "antes": {
+        "date_label": "Fecha desconocida",
+        "date_start": null,
+        "date_end": null
+      },
+      "despues": {
+        "date_label": "600–900 d. C.",
+        "date_start": 600,
+        "date_end": 900
+      }
+    },
+    {
+      "id": "mchap-64396246",
+      "motivo": "La ficha de Commons da el periodo de la cultura Chavín; mostrábamos «Fecha desconocida».",
+      "fuente": "Wikimedia Commons, ficha de «Miroir Anthracite Precolombien.jpg» (descripción: «Culture Chavin (1000AJC-400AJC)», es decir 1000–400 a. C.)",
+      "fuente_url": "https://commons.wikimedia.org/wiki/File:Miroir_Anthracite_Precolombien.jpg",
+      "antes": {
+        "date_label": "Fecha desconocida",
+        "date_start": null,
+        "date_end": null
+      },
+      "despues": {
+        "date_label": "1000–400 a. C.",
+        "date_start": -1000,
+        "date_end": -400
+      }
+    },
+    {
+      "id": "rietberg-2025-921",
+      "motivo": "Wikidata (Q140161901) trae la fecha y el enlace de catálogo; mostrábamos «Fecha desconocida», sin QID y con enlace a Commons.",
+      "fuente": "Wikidata Q140161901 vía la ficha de Commons «Museum-Rietberg-Zürich-Inv.Nr.-2025.921-Rassel-Anhänger.jpg» (fecha entre 750 y 1532; referencia rietberg.ch/sammlungen/2025-921)",
+      "fuente_url": "https://www.wikidata.org/wiki/Q140161901",
+      "antes": {
+        "date_label": "Fecha desconocida",
+        "date_start": null,
+        "date_end": null,
+        "wikidata_qid": null,
+        "source_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.921-Rassel-Anh%C3%A4nger.jpg"
+      },
+      "despues": {
+        "date_label": "750–1532 d. C.",
+        "date_start": 750,
+        "date_end": 1532,
+        "wikidata_qid": "Q140161901",
+        "source_url": "https://rietberg.ch/sammlungen/2025-921"
+      }
+    },
+    {
+      "id": "rietberg-2025-924",
+      "motivo": "La ficha de Commons enlaza el QID y el catálogo del museo; faltaban en nuestros datos.",
+      "fuente": "Wikidata Q140161904 vía la ficha de Commons «Museum-Rietberg-Zürich-Inv.Nr.-2025.924-Rassel-Anhänger.jpg» (referencia rietberg.ch/sammlungen/2025-924)",
+      "fuente_url": "https://www.wikidata.org/wiki/Q140161904",
+      "antes": {
+        "wikidata_qid": null,
+        "source_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.924-Rassel-Anh%C3%A4nger.jpg"
+      },
+      "despues": {
+        "wikidata_qid": "Q140161904",
+        "source_url": "https://rietberg.ch/sammlungen/2025-924"
+      }
+    },
+    {
+      "id": "rietberg-2025-267",
+      "motivo": "La ficha de Commons enlaza el QID y el catálogo del museo; faltaban en nuestros datos.",
+      "fuente": "Wikidata Q140161264 vía la ficha de Commons «Museum-Rietberg-Zürich-Inv.Nr.-2025.267-Axt.jpg» (referencia rietberg.ch/sammlungen/2025-267)",
+      "fuente_url": "https://www.wikidata.org/wiki/Q140161264",
+      "antes": {
+        "wikidata_qid": null,
+        "source_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.267-Axt.jpg"
+      },
+      "despues": {
+        "wikidata_qid": "Q140161264",
+        "source_url": "https://rietberg.ch/sammlungen/2025-267"
+      }
+    },
+    {
+      "id": "rietberg-2025-267",
+      "motivo": "Wikidata (P2596) da la cultura; mostrábamos «Cultura sin atribución».",
+      "fuente": "Wikidata Q140161264, cultura (P2596): «Valdivia culture»",
+      "fuente_url": "https://www.wikidata.org/wiki/Q140161264",
+      "antes": {
+        "culture": "Cultura sin atribución"
+      },
+      "despues": {
+        "culture": "Cultura Valdivia"
+      }
+    },
+    {
+      "id": "rietberg-2025-921",
+      "motivo": "Wikidata (P2596) da la cultura; mostrábamos «Cultura sin atribución».",
+      "fuente": "Wikidata Q140161901, cultura (P2596): «Sican culture»",
+      "fuente_url": "https://www.wikidata.org/wiki/Q140161901",
+      "antes": {
+        "culture": "Cultura sin atribución"
+      },
+      "despues": {
+        "culture": "Cultura Sicán"
+      }
+    },
+    {
+      "id": "rietberg-2025-924",
+      "motivo": "Wikidata (P2596) da la cultura; mostrábamos «Cultura sin atribución».",
+      "fuente": "Wikidata Q140161904, cultura (P2596): «Sican culture»",
+      "fuente_url": "https://www.wikidata.org/wiki/Q140161904",
+      "antes": {
+        "culture": "Cultura sin atribución"
+      },
+      "despues": {
+        "culture": "Cultura Sicán"
+      }
+    },
+    {
+      "id": "rietberg-2025-728",
+      "motivo": "«Azteca» contradice la propia fecha (700 a. C.–100 d. C.); Wikidata (P2596) da Michoacán, que es el valor que el catálogo ya usa para otras 64 piezas del estado.",
+      "fuente": "Wikidata, cultura (P2596) de esta pieza: «Michoacán Province»",
+      "fuente_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%25C3%25BCrich-Inv.Nr.-2025.728-Kopf-Anh%25C3%25A4nger.jpg",
+      "antes": {
+        "culture": "Azteca"
+      },
+      "despues": {
+        "culture": "Michoacán"
+      }
+    },
+    {
+      "id": "rietberg-2025-926",
+      "motivo": "El rango calculado (1301–1400) corta el final de la etiqueta «mediados de siglo XIV–1521»; Wikidata trae 1350–1521.",
+      "fuente": "Etiqueta del dataset («mediados de siglo XIV–1521») y Wikidata (P1319=1350, P1326=1521)",
+      "fuente_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%25C3%25BCrich-Inv.Nr.-2025.926-Mundschmuck.jpg",
+      "antes": {
+        "date_start": 1301,
+        "date_end": 1400
+      },
+      "despues": {
+        "date_start": 1350,
+        "date_end": 1521
+      }
+    },
+    {
+      "id": "rietberg-2025-927",
+      "motivo": "El rango calculado (1301–1400) corta el final de la etiqueta «mediados de siglo XIV–1521»; Wikidata trae 1350–1521.",
+      "fuente": "Etiqueta del dataset («mediados de siglo XIV–1521») y Wikidata (P1319=1350, P1326=1521)",
+      "fuente_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%25C3%25BCrich-Inv.Nr.-2025.927-Mundschmuck.jpg",
+      "antes": {
+        "date_start": 1301,
+        "date_end": 1400
+      },
+      "despues": {
+        "date_start": 1350,
+        "date_end": 1521
+      }
+    },
+    {
+      "id": "rietberg-2025-1225",
+      "motivo": "El rango calculado (−800…−100) no corresponde a ninguna de las dos lecturas de la etiqueta y contradice la cultura Moche; Wikidata trae 100–800 d. C.",
+      "fuente": "Wikidata (P1319=100, P1326=800); la etiqueta original del dataset era «Periodo Intermedio Temprano, alrededor de 700 – 200 a. C. 100–800»",
+      "fuente_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%25C3%25BCrich-Inv.Nr.-2025.1225-Wirkereifragment.jpg",
+      "antes": {
+        "date_label": "Periodo Intermedio Temprano, alrededor de 700 – 200 a. C. 100–800",
+        "date_start": -800,
+        "date_end": -100
+      },
+      "despues": {
+        "date_label": "100–800 d. C.",
+        "date_start": 100,
+        "date_end": 800
+      }
+    },
+    {
+      "id": "rietberg-2025-1402",
+      "motivo": "El rango calculado (−800…−100) no corresponde a ninguna de las dos lecturas de la etiqueta y contradice la cultura Moche; Wikidata trae 100–800 d. C.",
+      "fuente": "Wikidata (P1319=100, P1326=800); la etiqueta original del dataset era «Periodo Intermedio Temprano, alrededor de 700 – 200 a. C. 100–800»",
+      "fuente_url": "https://commons.wikimedia.org/wiki/File:Museum-Rietberg-Z%25C3%25BCrich-Inv.Nr.-2025.1402-Wirkereifragment.jpg",
+      "antes": {
+        "date_label": "Periodo Intermedio Temprano, alrededor de 700 – 200 a. C. 100–800",
+        "date_start": -800,
+        "date_end": -100
+      },
+      "despues": {
+        "date_label": "100–800 d. C.",
+        "date_start": 100,
+        "date_end": 800
+      }
+    }
+  ]
+}
