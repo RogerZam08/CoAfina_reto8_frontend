@@ -3,8 +3,8 @@ import type { CSSProperties } from 'react';
 /**
  * Figurillas del desfile (T-070). Ya no se dibujan con código: cada figura es la foto de una pieza
  * real del archivo (Museum Rietberg, Zúrich, CC0 1.0), recortada sobre el fondo blanco del estudio
- * (`scripts/t070/cutout.py`). La pieza no se corta en miembros: se mece de un pie al otro como un
- * juguete de barro y avanza a golpes, ganando terreno en el vuelo para que el apoyo no patine.
+ * (`scripts/t070/cutout.py`). La pieza no se corta en miembros: camina como un juguete de barro (T-072),
+ * girando sobre el borde de un pie que queda clavado y ganando terreno solo en el vuelo.
  * Las alturas relativas son de composición, no de escala real (la Valdivia mide 5 cm).
  */
 export type FigurineKind = 'valdivia' | 'chupicuaro' | 'chancay' | 'olmeca' | 'nayarit' | 'jalisco' | 'tlatilco';
@@ -76,6 +76,8 @@ export interface FigurineProps {
   facing?: 'right' | 'left';
   /** La portada pide sus figuras de inmediato; el resto del sitio las carga al acercarse. */
   loading?: 'eager' | 'lazy';
+  /** Segundo carril, más lejos (T-072): menos contraste. */
+  far?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -88,6 +90,7 @@ export function Figurine({
   travelPxS = 0,
   facing = 'right',
   loading = 'lazy',
+  far = false,
   className = '',
   style,
 }: FigurineProps) {
@@ -101,22 +104,32 @@ export function Figurine({
     '--st': `${((travelPxS * cycleS) / 2).toFixed(1)}px`,
     ...style,
   } as CSSProperties;
+  const img = (cls?: string) => (
+    <img
+      className={cls}
+      src={figurineSrc(kind, 160)}
+      srcSet={`${figurineSrc(kind, 160)} ${Math.round(160 * ratio)}w, ${figurineSrc(kind, 480)} ${Math.round(480 * ratio)}w`}
+      sizes={`${Math.ceil(box.width)}px`}
+      width={Math.round(box.width)}
+      height={Math.round(box.height)}
+      alt=""
+      loading={loading}
+      decoding="async"
+      draggable={false}
+    />
+  );
+  // T-072: la misma foto en dos capas (baja y alta) para que la parte alta llegue un instante tarde.
   return (
-    <span className={`pz-fig${facing === 'left' ? ' is-left' : ''} ${className}`} style={vars} data-figurine={kind}>
+    <span className={`pz-fig${facing === 'left' ? ' is-left' : ''}${far ? ' is-far' : ''} ${className}`} style={vars} data-figurine={kind}>
       <span className="j pz-surge">
         <span className="j pz-shadow" />
         <span className="j pz-rock">
-          <img
-            src={figurineSrc(kind, 160)}
-            srcSet={`${figurineSrc(kind, 160)} ${Math.round(160 * ratio)}w, ${figurineSrc(kind, 480)} ${Math.round(480 * ratio)}w`}
-            sizes={`${Math.ceil(box.width)}px`}
-            width={Math.round(box.width)}
-            height={Math.round(box.height)}
-            alt=""
-            loading={loading}
-            decoding="async"
-            draggable={false}
-          />
+          <span className="j pz-rock2">
+            <span className="j pz-squash">
+              {img('pz-lo')}
+              <span className="j pz-hi">{img()}</span>
+            </span>
+          </span>
         </span>
       </span>
     </span>

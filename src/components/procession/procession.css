@@ -11,21 +11,20 @@
   animation-iteration-count: infinite;
   animation-delay: var(--d0, 0s);
 }
-.pz-surge {
+/* T-072 · Caminar como juguete. Cada paso: aterriza plano (aplastamiento leve), carga el peso
+   girando sobre el borde de un pie (ese pie queda clavado: velocidad neta 0 en el suelo) y avanza
+   medio paso en el vuelo, con aceleración y asentamiento. Paso 1 sobre el pie delantero (pivote 78 %),
+   paso 2 sobre el trasero (22 %). La parte alta de la foto es una segunda capa que llega tarde.
+   Fotogramas muestreados de `scripts/t072/gait.mjs` (32 por ciclo, interpolación lineal). */
+.pz-surge, .pz-rock, .pz-rock2, .pz-squash, .pz-hi { position: absolute; inset: 0; animation-timing-function: linear; }
+.pz-surge { animation-name: pz-surge; }
+.pz-rock { transform-origin: 78% 100%; animation-name: pz-rock; }
+.pz-rock2 { transform-origin: 22% 100%; animation-name: pz-rock2; }
+.pz-squash { transform-origin: 50% 100%; animation-name: pz-squash; }
+.pz-hi { transform-origin: 50% 56%; animation-name: pz-hi; }
+.pz-squash img {
   position: absolute;
   inset: 0;
-  animation-name: pz-surge;
-  animation-duration: calc(var(--cyc, 1.3s) / 2) !important;
-  animation-timing-function: linear;
-}
-.pz-rock {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 100%;
-  animation-name: pz-rock;
-  animation-timing-function: cubic-bezier(0.65, 0.05, 0.36, 1);
-}
-.pz-rock img {
   display: block;
   width: 100%;
   height: 100%;
@@ -33,35 +32,35 @@
   object-position: 50% 100%;
   user-select: none;
   -webkit-user-drag: none;
+  /* Luz única: las 7 fotos salen de sesiones distintas; misma temperatura y contraste para todas. */
+  filter: saturate(0.92) contrast(1.04) sepia(0.05);
 }
-.pz-fig.is-left .pz-rock img { transform: scaleX(-1); }
-/* Sombra de contacto: se encoge cuando la pieza se levanta sobre un pie. */
+/* Dos capas de la misma foto: la baja hasta la cintura, la alta con solape para que no se vea el corte. */
+.pz-squash > .pz-lo { clip-path: inset(50% 0 0 0); }
+.pz-hi > img { clip-path: inset(0 0 44% 0); }
+.pz-fig.is-left .pz-surge { scale: -1 1; }
+/* Segundo carril (más lejos): menos contraste, como con aire de por medio. */
+.pz-fig.is-far .pz-squash img { filter: saturate(0.8) contrast(0.96) sepia(0.08) brightness(1.03); }
+/* Sombra de contacto: se encoge y se va hacia el pie que carga el peso. */
 .pz-shadow {
   position: absolute;
   left: 14%;
   right: 14%;
   bottom: -2px;
   height: max(3px, 4%);
-  max-height: 7px;
+  max-height: 8px;
   border-radius: 50%;
-  background: rgb(20 20 19 / 0.16);
+  background: rgb(20 20 19 / 0.18);
   filter: blur(1.5px);
   animation-name: pz-shadow;
-  animation-timing-function: cubic-bezier(0.65, 0.05, 0.36, 1);
+  animation-timing-function: linear;
 }
-/* Un ciclo = dos balanceos: inclina sobre un pie y levanta el otro, vuelve, y al revés. */
-@keyframes pz-rock {
-  0%, 50%, 100% { transform: rotate(0deg) translateY(0); }
-  25% { transform: rotate(-4.5deg) translateY(-3.5%); }
-  75% { transform: rotate(4.5deg) translateY(-3.5%); }
-}
-@keyframes pz-shadow {
-  0%, 50%, 100% { transform: scaleX(1); opacity: 1; }
-  25%, 75% { transform: scaleX(0.84); opacity: 0.65; }
-}
-/* Avance a golpes: sobre la marcha constante del carril, la pieza se frena al apoyar (0 % y 50 % del
-   ciclo, velocidad neta ≈ 0) y recupera en el vuelo. Amplitud st/2π: x' = −v justo en el apoyo. */
-@keyframes pz-surge { 0% { transform: translateX(calc(var(--st, 0px) * -0.000)); } 12.5% { transform: translateX(calc(var(--st, 0px) * -0.110)); } 25% { transform: translateX(calc(var(--st, 0px) * -0.155)); } 37.5% { transform: translateX(calc(var(--st, 0px) * -0.110)); } 50% { transform: translateX(calc(var(--st, 0px) * -0.000)); } 62.5% { transform: translateX(calc(var(--st, 0px) * 0.110)); } 75% { transform: translateX(calc(var(--st, 0px) * 0.155)); } 87.5% { transform: translateX(calc(var(--st, 0px) * 0.110)); } 100% { transform: translateX(calc(var(--st, 0px) * 0.000)); } }
+@keyframes pz-surge{0%{transform:translateX(calc(var(--st,0px)*0.0000))}3.125%{transform:translateX(calc(var(--st,0px)*-0.0625))}6.25%{transform:translateX(calc(var(--st,0px)*-0.1250))}9.375%{transform:translateX(calc(var(--st,0px)*-0.1875))}12.5%{transform:translateX(calc(var(--st,0px)*-0.2500))}15.625%{transform:translateX(calc(var(--st,0px)*-0.3125))}18.75%{transform:translateX(calc(var(--st,0px)*-0.3750))}21.875%{transform:translateX(calc(var(--st,0px)*-0.4375))}25%{transform:translateX(calc(var(--st,0px)*-0.5000))}28.125%{transform:translateX(calc(var(--st,0px)*-0.5624))}31.25%{transform:translateX(calc(var(--st,0px)*-0.6065))}34.375%{transform:translateX(calc(var(--st,0px)*-0.5734))}37.5%{transform:translateX(calc(var(--st,0px)*-0.3988))}40.625%{transform:translateX(calc(var(--st,0px)*-0.1019))}43.75%{transform:translateX(calc(var(--st,0px)*0.0393))}46.875%{transform:translateX(calc(var(--st,0px)*0.0518))}50%{transform:translateX(calc(var(--st,0px)*0.0000))}53.125%{transform:translateX(calc(var(--st,0px)*-0.0625))}56.25%{transform:translateX(calc(var(--st,0px)*-0.1250))}59.375%{transform:translateX(calc(var(--st,0px)*-0.1875))}62.5%{transform:translateX(calc(var(--st,0px)*-0.2500))}65.625%{transform:translateX(calc(var(--st,0px)*-0.3125))}68.75%{transform:translateX(calc(var(--st,0px)*-0.3750))}71.875%{transform:translateX(calc(var(--st,0px)*-0.4375))}75%{transform:translateX(calc(var(--st,0px)*-0.5000))}78.125%{transform:translateX(calc(var(--st,0px)*-0.5624))}81.25%{transform:translateX(calc(var(--st,0px)*-0.6065))}84.375%{transform:translateX(calc(var(--st,0px)*-0.5734))}87.5%{transform:translateX(calc(var(--st,0px)*-0.3988))}90.625%{transform:translateX(calc(var(--st,0px)*-0.1019))}93.75%{transform:translateX(calc(var(--st,0px)*0.0393))}96.875%{transform:translateX(calc(var(--st,0px)*0.0518))}100%{transform:translateX(calc(var(--st,0px)*0.0000))}}
+@keyframes pz-rock{0%{transform:translateY(0.00%) rotate(0.00deg)}3.125%{transform:translateY(0.00%) rotate(0.00deg)}6.25%{transform:translateY(0.00%) rotate(0.11deg)}9.375%{transform:translateY(0.00%) rotate(0.62deg)}12.5%{transform:translateY(0.00%) rotate(1.45deg)}15.625%{transform:translateY(0.00%) rotate(2.46deg)}18.75%{transform:translateY(0.00%) rotate(3.48deg)}21.875%{transform:translateY(0.00%) rotate(4.33deg)}25%{transform:translateY(0.00%) rotate(4.86deg)}28.125%{transform:translateY(-0.12%) rotate(4.99deg)}31.25%{transform:translateY(-0.70%) rotate(4.67deg)}34.375%{transform:translateY(-1.15%) rotate(3.93deg)}37.5%{transform:translateY(-1.38%) rotate(2.93deg)}40.625%{transform:translateY(-1.35%) rotate(1.85deg)}43.75%{transform:translateY(-1.07%) rotate(0.89deg)}46.875%{transform:translateY(-0.59%) rotate(0.23deg)}50%{transform:translateY(0.00%) rotate(0.00deg)}53.125%{transform:translateY(0.00%) rotate(0.00deg)}56.25%{transform:translateY(0.00%) rotate(0.00deg)}59.375%{transform:translateY(0.00%) rotate(0.00deg)}62.5%{transform:translateY(0.00%) rotate(0.00deg)}65.625%{transform:translateY(0.00%) rotate(0.00deg)}68.75%{transform:translateY(0.00%) rotate(0.00deg)}71.875%{transform:translateY(0.00%) rotate(0.00deg)}75%{transform:translateY(0.00%) rotate(0.00deg)}78.125%{transform:translateY(-0.12%) rotate(0.00deg)}81.25%{transform:translateY(-0.70%) rotate(0.00deg)}84.375%{transform:translateY(-1.15%) rotate(0.00deg)}87.5%{transform:translateY(-1.38%) rotate(0.00deg)}90.625%{transform:translateY(-1.35%) rotate(0.00deg)}93.75%{transform:translateY(-1.07%) rotate(0.00deg)}96.875%{transform:translateY(-0.59%) rotate(0.00deg)}100%{transform:translateY(0.00%) rotate(0.00deg)}}
+@keyframes pz-rock2{0%{transform:rotate(0.00deg)}3.125%{transform:rotate(0.00deg)}6.25%{transform:rotate(0.00deg)}9.375%{transform:rotate(0.00deg)}12.5%{transform:rotate(0.00deg)}15.625%{transform:rotate(0.00deg)}18.75%{transform:rotate(0.00deg)}21.875%{transform:rotate(0.00deg)}25%{transform:rotate(0.00deg)}28.125%{transform:rotate(0.00deg)}31.25%{transform:rotate(0.00deg)}34.375%{transform:rotate(0.00deg)}37.5%{transform:rotate(0.00deg)}40.625%{transform:rotate(0.00deg)}43.75%{transform:rotate(0.00deg)}46.875%{transform:rotate(0.00deg)}50%{transform:rotate(0.00deg)}53.125%{transform:rotate(0.00deg)}56.25%{transform:rotate(-0.11deg)}59.375%{transform:rotate(-0.62deg)}62.5%{transform:rotate(-1.45deg)}65.625%{transform:rotate(-2.46deg)}68.75%{transform:rotate(-3.48deg)}71.875%{transform:rotate(-4.33deg)}75%{transform:rotate(-4.86deg)}78.125%{transform:rotate(-4.99deg)}81.25%{transform:rotate(-4.67deg)}84.375%{transform:rotate(-3.93deg)}87.5%{transform:rotate(-2.93deg)}90.625%{transform:rotate(-1.85deg)}93.75%{transform:rotate(-0.89deg)}96.875%{transform:rotate(-0.23deg)}100%{transform:rotate(0.00deg)}}
+@keyframes pz-squash{0%{transform:scale(1.0000,1.0000)}3.125%{transform:scale(1.0155,0.9556)}6.25%{transform:scale(1.0052,0.9851)}9.375%{transform:scale(1.0000,1.0000)}12.5%{transform:scale(1.0000,1.0000)}15.625%{transform:scale(1.0000,1.0000)}18.75%{transform:scale(1.0000,1.0000)}21.875%{transform:scale(1.0000,1.0000)}25%{transform:scale(1.0000,1.0000)}28.125%{transform:scale(1.0000,1.0000)}31.25%{transform:scale(1.0000,1.0000)}34.375%{transform:scale(1.0000,1.0000)}37.5%{transform:scale(1.0000,1.0000)}40.625%{transform:scale(1.0000,1.0000)}43.75%{transform:scale(1.0000,1.0000)}46.875%{transform:scale(1.0000,1.0000)}50%{transform:scale(1.0000,1.0000)}53.125%{transform:scale(1.0155,0.9556)}56.25%{transform:scale(1.0052,0.9851)}59.375%{transform:scale(1.0000,1.0000)}62.5%{transform:scale(1.0000,1.0000)}65.625%{transform:scale(1.0000,1.0000)}68.75%{transform:scale(1.0000,1.0000)}71.875%{transform:scale(1.0000,1.0000)}75%{transform:scale(1.0000,1.0000)}78.125%{transform:scale(1.0000,1.0000)}81.25%{transform:scale(1.0000,1.0000)}84.375%{transform:scale(1.0000,1.0000)}87.5%{transform:scale(1.0000,1.0000)}90.625%{transform:scale(1.0000,1.0000)}93.75%{transform:scale(1.0000,1.0000)}96.875%{transform:scale(1.0000,1.0000)}100%{transform:scale(1.0000,1.0000)}}
+@keyframes pz-hi{0%{transform:rotate(2.07deg)}3.125%{transform:rotate(2.38deg)}6.25%{transform:rotate(1.80deg)}9.375%{transform:rotate(0.74deg)}12.5%{transform:rotate(-0.29deg)}15.625%{transform:rotate(-0.93deg)}18.75%{transform:rotate(-1.06deg)}21.875%{transform:rotate(-0.76deg)}25%{transform:rotate(-0.24deg)}28.125%{transform:rotate(0.30deg)}31.25%{transform:rotate(0.59deg)}34.375%{transform:rotate(0.32deg)}37.5%{transform:rotate(-0.56deg)}40.625%{transform:rotate(-1.44deg)}43.75%{transform:rotate(-0.86deg)}46.875%{transform:rotate(0.29deg)}50%{transform:rotate(1.13deg)}53.125%{transform:rotate(1.32deg)}56.25%{transform:rotate(1.06deg)}59.375%{transform:rotate(0.66deg)}62.5%{transform:rotate(0.27deg)}65.625%{transform:rotate(-0.03deg)}68.75%{transform:rotate(-0.22deg)}71.875%{transform:rotate(-0.33deg)}75%{transform:rotate(-0.38deg)}78.125%{transform:rotate(-0.41deg)}81.25%{transform:rotate(-0.52deg)}84.375%{transform:rotate(-0.92deg)}87.5%{transform:rotate(-1.64deg)}90.625%{transform:rotate(-2.10deg)}93.75%{transform:rotate(-0.96deg)}96.875%{transform:rotate(0.76deg)}100%{transform:rotate(2.07deg)}}
+@keyframes pz-shadow{0%{transform:translateX(0.0%) scaleX(1.000);opacity:1.000}3.125%{transform:translateX(0.0%) scaleX(1.000);opacity:1.000}6.25%{transform:translateX(0.2%) scaleX(0.997);opacity:0.999}9.375%{transform:translateX(1.0%) scaleX(0.983);opacity:0.992}12.5%{transform:translateX(2.3%) scaleX(0.959);opacity:0.982}15.625%{transform:translateX(3.9%) scaleX(0.931);opacity:0.969}18.75%{transform:translateX(5.6%) scaleX(0.903);opacity:0.956}21.875%{transform:translateX(6.9%) scaleX(0.879);opacity:0.945}25%{transform:translateX(7.8%) scaleX(0.864);opacity:0.939}28.125%{transform:translateX(8.0%) scaleX(0.843);opacity:0.929}31.25%{transform:translateX(7.5%) scaleX(0.769);opacity:0.896}34.375%{transform:translateX(6.3%) scaleX(0.726);opacity:0.877}37.5%{transform:translateX(4.7%) scaleX(0.721);opacity:0.874}40.625%{transform:translateX(3.0%) scaleX(0.755);opacity:0.890}43.75%{transform:translateX(1.4%) scaleX(0.822);opacity:0.920}46.875%{transform:translateX(0.4%) scaleX(0.909);opacity:0.959}50%{transform:translateX(0.0%) scaleX(1.000);opacity:1.000}53.125%{transform:translateX(0.0%) scaleX(1.000);opacity:1.000}56.25%{transform:translateX(-0.2%) scaleX(0.997);opacity:0.999}59.375%{transform:translateX(-1.0%) scaleX(0.983);opacity:0.992}62.5%{transform:translateX(-2.3%) scaleX(0.959);opacity:0.982}65.625%{transform:translateX(-3.9%) scaleX(0.931);opacity:0.969}68.75%{transform:translateX(-5.6%) scaleX(0.903);opacity:0.956}71.875%{transform:translateX(-6.9%) scaleX(0.879);opacity:0.945}75%{transform:translateX(-7.8%) scaleX(0.864);opacity:0.939}78.125%{transform:translateX(-8.0%) scaleX(0.843);opacity:0.929}81.25%{transform:translateX(-7.5%) scaleX(0.769);opacity:0.896}84.375%{transform:translateX(-6.3%) scaleX(0.726);opacity:0.877}87.5%{transform:translateX(-4.7%) scaleX(0.721);opacity:0.874}90.625%{transform:translateX(-3.0%) scaleX(0.755);opacity:0.890}93.75%{transform:translateX(-1.4%) scaleX(0.822);opacity:0.920}96.875%{transform:translateX(-0.4%) scaleX(0.909);opacity:0.959}100%{transform:translateX(0.0%) scaleX(1.000);opacity:1.000}}
 
 /* Desfile: cada figura cruza el carril a velocidad constante; las demás van repartidas en el tiempo. */
 .pz-lane { position: absolute; inset-inline: 0; bottom: 0; height: 0; }
@@ -121,3 +120,9 @@
 .pz-header-pause:focus-visible { outline: 2px solid #b52f21; outline-offset: 2px; }
 @media (min-width: 640px) { .pz-header-pause { inset-inline-start: 16px; } }
 @media (prefers-reduced-motion: reduce) { .pz-header-pause { display: none; } }
+
+/* T-072: el carril de atrás queda detrás; la pausa natural detiene avance y paso a la vez (sin patinar). */
+.pz-walker.is-far { z-index: 0; }
+.pz-walker:not(.is-far) { z-index: 1; }
+.pz-walker[data-rest='true'],
+.pz-walker[data-rest='true'] .j { animation-play-state: paused; }
