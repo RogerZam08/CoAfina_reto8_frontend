@@ -222,8 +222,10 @@ export function ObjectDetailPage() {
   //  1. foto de estudio (lista blanca): presets genéricos de la capa;
   //  2. foto de escena con recuadro de objeto dibujado a mano (data/photo-object-boxes.json):
   //     las zonas caen dentro de ese recuadro.
-  // Con la copia de respaldo (imgSrcOverride) o cualquier otra foto se ve la imagen completa.
-  const zoneImage = artwork ? (imgSrcOverride ?? artwork.image_full) : undefined;
+  // Las zonas dependen de la foto oficial de la pieza (`image_full`), no de la copia que se esté
+  // mostrando: si la original no carga y entra la copia de respaldo (el mismo retrato del museo en
+  // Wikimedia Commons), las capas siguen funcionando. Las zonas son fracciones de la imagen mostrada.
+  const zoneImage = artwork ? artwork.image_full : undefined;
   const studioPreset = artwork
     ? studioLayerPreset(artwork.museum.id, zoneImage, activeLayer, naturalSize.width, naturalSize.height)
     : undefined;

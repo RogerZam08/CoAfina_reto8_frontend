@@ -72,9 +72,12 @@ const STUDIO_IMAGE_SOURCES: Readonly<Record<string, (url: URL) => boolean>> = {
   rietberg: (url) =>
     (url.hostname === 'res.cloudinary.com' && url.pathname.includes('/amatohtli/')) ||
     Boolean(commonsFileName(url)?.startsWith('Museum-Rietberg-Zürich-Inv.Nr.-')),
+  // Cleveland Open Access: su CDN, o sus copias en Commons («Clevelandart_1962.32.jpg» o
+  // «…_-_Spatula_-_1995.244_-_Cleveland_Museum_of_Art.jpg», la serie que sube el propio museo).
   cleveland: (url) =>
     url.hostname === 'openaccess-cdn.clevelandart.org' ||
-    /^Clevelandart_[\d.]+\.jpg$/.test(commonsFileName(url) ?? ''),
+    /^Clevelandart_[\d.]+\.jpg$/.test(commonsFileName(url) ?? '') ||
+    /_-_\d{4}\.[\d.]+_-_Cleveland_Museum_of_Art\.(?:jpe?g|tiff?)$/i.test(commonsFileName(url) ?? ''),
 };
 
 export function isStudioPhoto(museumId: string, imageUrl: string | null | undefined): boolean {

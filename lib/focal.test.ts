@@ -205,3 +205,9 @@ test('sin recuadro para esa URL (copia de respaldo) o sin escenario medido: foto
   assert.equal(objectLayerView('rietberg-2025-299', RIETBERG, 'tecnica', rect, STAGE.w, STAGE.h), undefined);
   assert.equal(objectLayerView('mchap-64396145', SPONDYLUS, 'tecnica', rect, 0, 0), undefined);
 });
+
+test('lista blanca: la copia en Commons de la serie del Cleveland Museum of Art (Espátula taína 1995.244) cuenta como foto de estudio', () => {
+  const commons = 'https://upload.wikimedia.org/wikipedia/commons/0/09/Caribbean%2C_Greater_Antilles%2C_Taino%2C_10th-15th_century_-_Spatula_-_1995.244_-_Cleveland_Museum_of_Art.jpg';
+  assert.equal(isStudioPhoto('cleveland', commons), true);
+  assert.equal(isStudioPhoto('cleveland', 'https://upload.wikimedia.org/wikipedia/commons/0/09/Vitrina_en_una_sala.jpg'), false);
+});
