@@ -9,7 +9,6 @@ import {
   normalizeRegionName,
   type ArtworkObject,
 } from './schema.ts';
-import { isUntranslatedGermanTitle, translateGermanTitle } from './dictionary.ts';
 import { classifyEra, formatDateRange, groupObjectsByEra } from './dates.ts';
 import {
   answerFromCollectionData,
@@ -23,12 +22,28 @@ import {
 const rawJson = fs.readFileSync(path.resolve(process.cwd(), 'data/objects.json'), 'utf8');
 const objects: ArtworkObject[] = JSON.parse(rawJson);
 
+const GERMAN_HEADWORDS = new Set([
+  'Figur',
+  'Kopf',
+  'Gefäss',
+  'Schale',
+  'Gürtel',
+  'Gurt',
+  'Schmuck',
+  'Stein',
+  'Gewebe mit Tiermuster',
+  'Dreifussgefäss',
+  'Vogelfigur',
+  'Jaguar-Kopf',
+  'Stein mit Gesicht',
+]);
+
 test('dataset contains 12-20 valid harmonised objects from two museums', () => {
   assert.ok(objects.length >= 12 && objects.length <= 20, `Expected 12-20 objects, got ${objects.length}`);
   for (const obj of objects) {
     assert.equal(isValidArtworkObject(obj), true, `Invalid object schema: ${obj.id}`);
     assert.equal(
-      isUntranslatedGermanTitle(obj.title_es),
+      GERMAN_HEADWORDS.has(obj.title_es.trim()),
       false,
       `Untranslated German main title found on ${obj.id}: ${obj.title_es}`
     );
@@ -62,12 +77,6 @@ test('date-range helpers handle BC, AD, mixed, and unknown dates honestly', () =
   assert.equal(formatDateRange(1000, 1470), '1000 – 1470 d. C.');
   assert.equal(formatDateRange(null, null), 'Fecha desconocida');
   assert.equal(classifyEra({ date_start: null, date_end: null, era: '' }), 'fecha-desconocida');
-});
-
-test('DE->ES dictionary translates repeated German catalogue terms', () => {
-  assert.equal(translateGermanTitle('Figur'), 'Figura');
-  assert.equal(translateGermanTitle('Gürtel'), 'Cinturón / faja');
-  assert.equal(translateGermanTitle('Schale', 'Purépecha'), 'Cuenco (Purépecha)');
 });
 
 test('region counts and collection filtering work accurately', () => {

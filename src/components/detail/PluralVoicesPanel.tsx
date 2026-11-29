@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BookOpen, Globe2, MessageSquarePlus, Send, Users } from 'lucide-react';
 import {
+  ContributionApiError,
   fetchContributions,
   postContribution,
+  safeExternalUrl,
   type ContributionItem,
   type ContributionType,
 } from '../../../lib/api';
@@ -17,8 +19,22 @@ const CONTRIBUTION_LABELS: Record<ContributionType, string> = {
   memoria_oral: 'Memoria oral / comunitaria',
 };
 
+const LANGUAGE_OPTIONS = [
+  { code: 'nah', label: 'Náhuatl (nah)' },
+  { code: 'qu', label: 'Quechua (qu)' },
+  { code: 'yua', label: 'Maya yucateco (yua)' },
+  { code: 'zap', label: 'Zapoteco (zap)' },
+  { code: 'mix', label: 'Mixteco (mix)' },
+  { code: 'pua', label: 'Purépecha (pua)' },
+  { code: 'arn', label: 'Mapudungun (arn)' },
+  { code: 'gn', label: 'Guaraní (gn)' },
+  { code: 'es', label: 'Español (es)' },
+  { code: 'en', label: 'English (en)' },
+] as const;
+
 interface PluralVoicesPanelProps {
   artwork: ArtworkObject;
+  onIndigenousNamesChange?: (items: ContributionItem[]) => void;
 }
 
 /**
@@ -26,16 +42,20 @@ interface PluralVoicesPanelProps {
  * Contrasta el registro institucional del museo custodio con el contexto de origen
  * y habilita aportes comunitarios verificables (GET/POST /api/artworks/:id/contributions).
  */
-export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
+export function PluralVoicesPanel({ artwork, onIndigenousNamesChange }: PluralVoicesPanelProps) {
   const { tr } = useLanguage();
   const uid = useId();
   const autorInputRef = useRef<HTMLInputElement | null>(null);
   const contenidoInputRef = useRef<HTMLTextAreaElement | null>(null);
   const urlInputRef = useRef<HTMLInputElement | null>(null);
+  const onIndigenousNamesChangeRef = useRef(onIndigenousNamesChange);
+  onIndigenousNamesChangeRef.current = onIndigenousNamesChange;
 
-  const [items, setItems] = useState<ContributionItem[]>([]);
+  const [allItems, setAllItems] = useState<ContributionItem[]>([]);
   const [source, setSource] = useState<'live' | 'local'>('local');
   const [loading, setLoading] = useState(true);
+  const [filterTipo, setFilterTipo] = useState<string | null>(null);
+  const [filterIdioma, setFilterIdioma] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [autorNombre, setAutorNombre] = useState('');
@@ -46,6 +66,7 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
   const [referenciaUrl, setReferenciaUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Synced post-interaction errors (only set on blur or failed submit, cleared on input)
   const [autorError, setAutorError] = useState<string | null>(null);
@@ -54,19 +75,37 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
   const [liveErrorAnnouncement, setLiveErrorAnnouncement] = useState('');
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setFeedbackMsg(null);
-    void fetchContributions(artwork.id).then((res) => {
-      if (cancelled) return;
-      setItems(res.items);
+    setSubmitError(null);
+    void fetchContributions(artwork.id, { signal: controller.signal }).then((res) => {
+      if (controller.signal.aborted) return;
+      setAllItems(res.items);
       setSource(res.source);
       setLoading(false);
     });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [artwork.id]);
+
+  useEffect(() => {
+    onIndigenousNamesChangeRef.current?.(
+      allItems.filter((item) => item.tipo === 'nombre_originario')
+    );
+  }, [allItems]);
+
+  const items = useMemo(() => {
+    if (!filterTipo && !filterIdioma) return allItems;
+    return allItems.filter((item) => {
+      if (filterTipo && item.tipo !== filterTipo) return false;
+      if (filterIdioma && (item.idioma ?? '').toLowerCase() !== filterIdioma.toLowerCase()) {
+        return false;
+      }
+      return true;
+    });
+  }, [allItems, filterTipo, filterIdioma]);
 
   const validateAutor = (val: string) =>
     val.trim().length < 2
@@ -112,6 +151,7 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
     setLiveErrorAnnouncement('');
     setSubmitting(true);
     setFeedbackMsg(null);
+    setSubmitError(null);
     try {
       const res = await postContribution(artwork.id, {
         autor_nombre: autorNombre.trim(),
@@ -121,7 +161,7 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
         contenido: contenido.trim(),
         referencia_url: referenciaUrl.trim() || undefined,
       });
-      setItems((prev) => [res.item, ...prev]);
+      setAllItems((prev) => [res.item, ...prev]);
       setSource(res.source);
       setAutorNombre('');
       setComunidadRol('');
@@ -136,6 +176,13 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
           ? 'Aporte guardado en el registro comunitario del backend.'
           : 'Aporte guardado localmente en tu navegador (modo respaldo offline).'
       );
+    } catch (err) {
+      const msg =
+        err instanceof ContributionApiError
+          ? err.message
+          : 'No se pudo registrar el aporte. Intenta nuevamente.';
+      setSubmitError(msg);
+      setLiveErrorAnnouncement(msg);
     } finally {
       setSubmitting(false);
     }
@@ -319,21 +366,21 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
                 htmlFor={idiomaId}
                 className="block font-mono text-[10px] uppercase text-[var(--color-muted)]"
               >
-                Idioma (código)
+                Idioma / lengua originaria
               </label>
-              <input
+              <select
                 id={idiomaId}
                 name="idioma"
-                type="text"
-                maxLength={16}
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
                 value={idioma}
                 onChange={(e) => setIdioma(e.target.value)}
-                placeholder="es / qu / nah / yua"
-                className="h-10 w-full rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3 text-base sm:text-xs text-[var(--color-ink)]"
-              />
+                className="h-10 w-full rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-2.5 text-base sm:text-xs text-[var(--color-ink)]"
+              >
+                {LANGUAGE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -429,6 +476,15 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
               <span>{submitting ? tr.pluralVoices.submitting : tr.pluralVoices.submit}</span>
             </button>
           </div>
+          {submitError && (
+            <p
+              role="alert"
+              data-testid="contribution-submit-error"
+              className="rounded-[7px] border border-[var(--color-accent)]/45 bg-[var(--color-accent-soft)]/55 px-3 py-2 text-xs font-medium text-[var(--color-accent)]"
+            >
+              {submitError}
+            </p>
+          )}
         </form>
       )}
 
@@ -438,11 +494,63 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
         </p>
       )}
 
-      {/* Community Notes List */}
+      {/* Community Notes List + Indigenous Language Filter Chips */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between font-mono text-[10px] text-[var(--color-muted)]">
-          <span>APORTES Y LECTURAS COMUNITARIAS ({items.length})</span>
-          <span>{source === 'live' ? 'Sincronizado con API' : 'Almacenamiento local'}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+            <button
+              type="button"
+              aria-pressed={filterTipo === null && filterIdioma === null}
+              onClick={() => {
+                setFilterTipo(null);
+                setFilterIdioma(null);
+              }}
+              className={cn(
+                'rounded-[5px] border px-2 py-0.5 cursor-pointer',
+                filterTipo === null && filterIdioma === null
+                  ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
+                  : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)]'
+              )}
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              data-testid="filter-contrib-indigenous-btn"
+              aria-pressed={filterTipo === 'nombre_originario'}
+              onClick={() =>
+                setFilterTipo((t) => (t === 'nombre_originario' ? null : 'nombre_originario'))
+              }
+              className={cn(
+                'rounded-[5px] border px-2 py-0.5 cursor-pointer',
+                filterTipo === 'nombre_originario'
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                  : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-ink-secondary)]'
+              )}
+            >
+              Nombre originario
+            </button>
+            {LANGUAGE_OPTIONS.slice(0, 8).map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                aria-pressed={filterIdioma === opt.code}
+                onClick={() => setFilterIdioma((prev) => (prev === opt.code ? null : opt.code))}
+                className={cn(
+                  'rounded-[5px] border px-2 py-0.5 cursor-pointer',
+                  filterIdioma === opt.code
+                    ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)] hover:border-[var(--color-ink)]'
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <span className="font-mono text-[10px] text-[var(--color-muted)]">
+            ({items.length}) · {source === 'live' ? 'Sincronizado con API' : 'Almacenamiento local'}
+          </span>
         </div>
 
         {loading ? (
@@ -476,12 +584,15 @@ export function PluralVoicesPanel({ artwork }: PluralVoicesPanelProps) {
                     )}
                   </div>
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--color-ink-secondary)]">
+                <p
+                  lang={note.idioma || undefined}
+                  className="text-xs leading-relaxed text-[var(--color-ink-secondary)]"
+                >
                   {note.contenido}
                 </p>
-                {note.referencia_url && (
+                {safeExternalUrl(note.referencia_url) && (
                   <a
-                    href={note.referencia_url}
+                    href={safeExternalUrl(note.referencia_url)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(

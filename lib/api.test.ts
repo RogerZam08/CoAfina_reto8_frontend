@@ -13,13 +13,18 @@ import {
 import { computeObjectPins } from '../src/routes/map-data.ts';
 import { filterAndPaginateCollection } from './collection.ts';
 import {
+  ContributionApiError,
   buildInstitutionalRecommendationsMarkdown,
   buildLocalAiGuideResponse,
   buildLocalExportContent,
   buildLocalReadinessReport,
+  escapeCsvCell,
   fetchArtworks,
+  getApiBase,
   normalizeReadinessPayload,
   postAiGuide,
+  postContribution,
+  safeExternalUrl,
 } from './api.ts';
 
 const rawJson = fs.readFileSync(path.resolve(process.cwd(), 'data/objects.json'), 'utf8');
@@ -142,11 +147,11 @@ test('collection filters support ingestion channel and completeness sort', () =>
   assert.equal(sortedByComp.items[0].id, 'bma-test-1');
 });
 
-test('buildLocalReadinessReport and exports cover 3 museums, CSV, JSON, GeoJSON, and Markdown', () => {
+test('buildLocalReadinessReport and exports cover 4 museums, CSV, JSON, GeoJSON, and Markdown', () => {
   const report = buildLocalReadinessReport(objects);
   assert.equal(report.overall.total_artworks, objects.length);
   assert.equal(report.overall.channels_covered, 3);
-  assert.equal(report.collections.length, 3);
+  assert.equal(report.collections.length, 4);
   const channelSet = new Set(report.collections.map((c) => c.ingestion_channel));
   assert.deepEqual(
     [...channelSet].sort(),
@@ -258,4 +263,90 @@ test('postAiGuide preserves intent from live API and forces mode verified-local 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('getApiBase returns empty string in browser context when VITE_API_URL is unset', () => {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const prevMetaViteUrl = metaEnv?.VITE_API_URL;
+  const prevProcViteUrl = process.env.VITE_API_URL;
+  (globalThis as { window?: unknown }).window = {};
+  if (metaEnv) delete metaEnv.VITE_API_URL;
+  delete process.env.VITE_API_URL;
+  try {
+    assert.equal(getApiBase(), '');
+  } finally {
+    if (metaEnv && prevMetaViteUrl !== undefined) metaEnv.VITE_API_URL = prevMetaViteUrl;
+    if (prevProcViteUrl !== undefined) process.env.VITE_API_URL = prevProcViteUrl;
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  }
+});
+
+test('postContribution surfaces HTTP 400 and 429 via ContributionApiError instead of saving locally', async () => {
+  const originalFetch = globalThis.fetch;
+  const payload = {
+    autor_nombre: 'Ana',
+    tipo: 'contexto_cultural' as const,
+    contenido: 'Aporte de prueba para verificar manejo de errores HTTP.',
+  };
+
+  try {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ message: 'URL no permitida en referencia' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })) as unknown as typeof fetch;
+
+    await assert.rejects(
+      () => postContribution('cleveland-1962-32', payload, 200),
+      (err: unknown) => err instanceof ContributionApiError && err.status === 400 && /URL no permitida/.test(err.message)
+    );
+
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ message: 'Límite temporal excedido' }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json' },
+      })) as unknown as typeof fetch;
+
+    await assert.rejects(
+      () => postContribution('cleveland-1962-32', payload, 200),
+      (err: unknown) => err instanceof ContributionApiError && err.status === 429
+    );
+
+    globalThis.fetch = (async () => {
+      throw new TypeError('Offline');
+    }) as unknown as typeof fetch;
+
+    const offlineRes = await postContribution('cleveland-1962-32', payload, 200);
+    assert.equal(offlineRes.source, 'local');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('CSV export neutralizes formula injection and safeExternalUrl rejects unsafe schemes', () => {
+  assert.equal(escapeCsvCell('=CMD("calc")'), `"'=CMD(""calc"")"`);
+  assert.equal(escapeCsvCell('+1+1'), `"'${'+1+1'}"`);
+  assert.equal(escapeCsvCell('@SUM(A1)'), `"'@SUM(A1)"`);
+  assert.equal(escapeCsvCell(-2300), '-2300');
+
+  const csv = buildLocalExportContent('csv', [
+    {
+      ...objects[0],
+      title_es: '=HYPERLINK("http://evil.example","Click")',
+      date_start: -2300,
+    },
+  ]).content;
+  assert.equal(csv.includes(`"'=HYPERLINK`), true);
+  assert.equal(csv.includes(',-2300,'), true);
+
+  assert.equal(safeExternalUrl('https://rietberg.ch/sammlungen/2025-1171'), 'https://rietberg.ch/sammlungen/2025-1171');
+  assert.equal(safeExternalUrl('http://museo.example.org/pieza'), 'http://museo.example.org/pieza');
+  assert.equal(safeExternalUrl('javascript:alert(1)'), null);
+  assert.equal(safeExternalUrl('data:text/html,<script>alert(1)</script>'), null);
+  assert.equal(safeExternalUrl('vbscript:msgbox(1)'), null);
 });

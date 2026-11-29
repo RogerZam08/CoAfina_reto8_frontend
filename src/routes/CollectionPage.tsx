@@ -704,6 +704,7 @@ export function CollectionPage() {
                 { id: 'rietberg', label: 'Rietberg' },
                 { id: 'cleveland', label: 'Cleveland' },
                 { id: 'birmingham', label: 'Birmingham' },
+                { id: 'mchap', label: 'MCHAP Santiago' },
               ] as const
             ).map((col) => {
               const active = (filters.museum ?? null) === col.id;
@@ -824,6 +825,7 @@ export function CollectionPage() {
               <option value="rietberg">Museum Rietberg, Zúrich</option>
               <option value="cleveland">Cleveland Museum of Art</option>
               <option value="birmingham">Birmingham Museum of Art</option>
+              <option value="mchap">Museo Chileno de Arte Precolombino</option>
             </select>
 
             <select

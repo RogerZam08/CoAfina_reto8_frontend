@@ -7,6 +7,8 @@ import { ArtworkCard } from '../components/ArtworkCard';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { ExpeditionRoutes } from '../components/ExpeditionRoutes';
 import { GuidedExpedition } from '../components/GuidedExpedition';
+import { CuratedToursModal } from '../components/tours/CuratedToursModal';
+import { useLanguage } from '../context/LanguageContext';
 import { Passport } from '../components/Passport';
 import { RoomModeSwitcher } from '../components/RoomModeSwitcher';
 import { ExpeditionThread } from '../components/ExpeditionThread';
@@ -52,11 +54,13 @@ export function HomePage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const { objects, loading } = useCollection();
+  const { tr } = useLanguage();
 
   const [mode, setMode] = useState<'free' | 'guided'>('free');
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroQuery, setHeroQuery] = useState('');
   const [quickViewItem, setQuickViewItem] = useState<ArtworkObject | null>(null);
+  const [toursOpen, setToursOpen] = useState(false);
   const [doorReady, setDoorReady] = useState<boolean>(() => !shouldWaitForDoorSignal());
 
   useEffect(() => {
@@ -253,16 +257,16 @@ export function HomePage() {
                   transition={{ duration: 0.5, delay: 0.08, ease: OSMO_EASE }}
                   className="max-w-xl text-sm leading-relaxed text-[#f7f6f2]/82 sm:text-base"
                 >
-                  Obras precolombinas verificadas del Museum Rietberg, el Cleveland Museum of Art y el Birmingham Museum of Art, reunidas en una sola exploración con metadatos honestos y enlaces de catálogo.
+                  Obras precolombinas verificadas del Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y el Museo Chileno de Arte Precolombino, reunidas en una sola exploración con metadatos honestos.
                 </motion.p>
               </div>
 
-              {/* Single clear primary CTA + secondary link */}
+              {/* Single clear primary CTA + curated tours trigger + secondary link */}
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.16, ease: OSMO_EASE }}
-                className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end"
+                className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center lg:flex-col lg:items-end"
               >
                 <button
                   type="button"
@@ -272,6 +276,15 @@ export function HomePage() {
                   <Map className="h-4 w-4" aria-hidden="true" />
                   <span>Ver el viaje en el mapa</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="home-open-tours-btn"
+                  onClick={() => setToursOpen(true)}
+                  className="pressable inline-flex h-10 items-center gap-1.5 rounded-[7px] border border-white/25 bg-white/10 px-4 font-mono text-xs text-[#f7f6f2] hover:bg-white/20 cursor-pointer"
+                >
+                  <Compass className="h-3.5 w-3.5 text-[#f07465]" aria-hidden="true" />
+                  <span>{tr.tours.ctaOpen}</span>
                 </button>
                 <Link
                   to={`/object/${encodeURIComponent(activeHero.id)}`}
@@ -640,6 +653,7 @@ export function HomePage() {
       </section>
 
       <QuickViewDrawer artwork={quickViewItem} onClose={() => setQuickViewItem(null)} />
+      <CuratedToursModal open={toursOpen} onClose={() => setToursOpen(false)} />
     </div>
   );
 }

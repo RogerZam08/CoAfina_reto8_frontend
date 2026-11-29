@@ -1,6 +1,6 @@
 import { healWikimediaUrl } from './images';
 
-export type MuseumId = 'rietberg' | 'cleveland' | 'birmingham';
+export type MuseumId = 'rietberg' | 'cleveland' | 'birmingham' | 'mchap';
 
 export type IngestionChannel = 'catalog_api' | 'commons_only' | 'wikidata_commons';
 
@@ -161,6 +161,13 @@ export const MUSEUM_META: Record<
     country: 'Estados Unidos',
     channel: 'commons_only',
   },
+  mchap: {
+    name: 'Museo Chileno de Arte Precolombino',
+    shortName: 'MCHAP Santiago',
+    city: 'Santiago, Chile',
+    country: 'Chile',
+    channel: 'commons_only',
+  },
 };
 
 export const DEFAULT_FILTERS: CollectionFilters = {
@@ -182,7 +189,7 @@ export const DEFAULT_FILTERS: CollectionFilters = {
 
 export function inferIngestionChannel(museumId: string): IngestionChannel {
   if (museumId === 'cleveland') return 'catalog_api';
-  if (museumId === 'birmingham') return 'commons_only';
+  if (museumId === 'birmingham' || museumId === 'mchap') return 'commons_only';
   return 'wikidata_commons';
 }
 
@@ -256,7 +263,7 @@ function resolveMuseumSafe(rawMuseum: unknown): MuseumInfo {
   const m = (rawMuseum && typeof rawMuseum === 'object' ? rawMuseum : {}) as Record<string, unknown>;
   const rawId = typeof m.id === 'string' ? m.id.toLowerCase() : 'rietberg';
   const id: MuseumId =
-    rawId === 'cleveland' || rawId === 'birmingham' || rawId === 'rietberg'
+    rawId === 'cleveland' || rawId === 'birmingham' || rawId === 'rietberg' || rawId === 'mchap'
       ? rawId
       : 'rietberg';
   const meta = MUSEUM_META[id];

@@ -173,18 +173,32 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
   const [commandOpen, setCommandOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [recentIds, setRecentIds] = useState<string[]>(() => readRecents());
+  const syncSeqRef = useRef(0);
+  const syncAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      syncAbortRef.current?.abort();
+    };
+  }, []);
 
   const syncWithBackend = useCallback(
     async (baseCurated: readonly ArtworkObject[], activeLang: AppLang) => {
+      const seq = ++syncSeqRef.current;
+      syncAbortRef.current?.abort();
+      const controller = new AbortController();
+      syncAbortRef.current = controller;
+
       setIsSyncing(true);
       setDataSource((prev) => (prev === 'live' ? 'live' : 'syncing'));
       setApiError(null);
 
       try {
         const [artResult, healthRes] = await Promise.all([
-          fetchArtworks({ lang: activeLang }, 6000),
-          fetchHealth(5000),
+          fetchArtworks({ lang: activeLang }, 6000, controller.signal),
+          fetchHealth(5000, controller.signal),
         ]);
+        if (seq !== syncSeqRef.current || controller.signal.aborted) return;
 
         if (healthRes) {
           setHealth(healthRes);
@@ -194,7 +208,8 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
           const merged = mergeCuratedAndLiveObjects(baseCurated, artResult.items, activeLang);
           setObjects(merged);
           setDataSource('live');
-          const readiness = await fetchReadiness(merged, 6000);
+          const readiness = await fetchReadiness(merged, 6000, controller.signal);
+          if (seq !== syncSeqRef.current || controller.signal.aborted) return;
           setReadinessData(readiness);
         } else {
           setDataSource('curated-offline');
@@ -203,11 +218,14 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
           setReadinessData(readiness);
         }
       } catch {
+        if (seq !== syncSeqRef.current || controller.signal.aborted) return;
         setDataSource('curated-offline');
         setApiError('Modo respaldo local activo (backend no disponible)');
         setReadinessData(buildLocalReadinessReport(baseCurated));
       } finally {
-        setIsSyncing(false);
+        if (seq === syncSeqRef.current) {
+          setIsSyncing(false);
+        }
       }
     },
     []

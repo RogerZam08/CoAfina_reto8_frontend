@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ArrowRight, LayoutGrid, MapPin, Search, Table2, X } from 'lucide-react';
 import { ArtworkImage } from '../ui/ArtworkImage';
+import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 import { getChannelLabel, translateRegionLabel } from '../../../lib/i18n';
 import { ALL_REGIONS, type ArtworkObject, type ArtworkRegion } from '../../../lib/schema';
 import { cn } from '../../../lib/utils';
@@ -28,8 +29,6 @@ export function MuseumCatalogDrawer({ museum, onClose }: MuseumCatalogDrawerProp
   const searchId = `${uid}-search`;
   const tableCaptionId = `${uid}-table-caption`;
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
   const [query, setQuery] = useState('');
   const [regionFilter, setRegionFilter] = useState<ArtworkRegion | null>(null);
@@ -43,53 +42,7 @@ export function MuseumCatalogDrawer({ museum, onClose }: MuseumCatalogDrawerProp
     setVisibleCount(PAGE_BATCH);
   }, [museum?.id]);
 
-  // Modal lifecycle via native showModal(), Escape handling, and Safari pointerdown/up closedby fallback
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (museum) {
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close();
-    }
-
-    const handleClose = () => {
-      onCloseRef.current();
-    };
-    dialog.addEventListener('close', handleClose);
-
-    let cleanupSafari: (() => void) | undefined;
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      const outside = (e: PointerEvent) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      let pressedOutside = false;
-      const onPointerDown = (e: PointerEvent) => {
-        pressedOutside = outside(e);
-      };
-      const onPointerUp = (e: PointerEvent) => {
-        if (pressedOutside && outside(e)) {
-          dialog.close();
-        }
-        pressedOutside = false;
-      };
-      dialog.addEventListener('pointerdown', onPointerDown);
-      dialog.addEventListener('pointerup', onPointerUp);
-      cleanupSafari = () => {
-        dialog.removeEventListener('pointerdown', onPointerDown);
-        dialog.removeEventListener('pointerup', onPointerUp);
-      };
-    }
-
-    return () => {
-      dialog.removeEventListener('close', handleClose);
-      cleanupSafari?.();
-    };
-  }, [museum]);
+  useDialogLightDismiss(dialogRef, Boolean(museum), onClose);
 
   const filteredArtworks = useMemo(() => {
     if (!museum) return [];

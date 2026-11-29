@@ -118,7 +118,7 @@ export function AppShell() {
 
   const museumSummary = useMemo(() => {
     const names = Array.from(new Set(objects.map((o) => o.museum.name)));
-    if (names.length === 0) return 'Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art';
+    if (names.length === 0) return 'Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino';
     return names.join(' · ');
   }, [objects]);
 

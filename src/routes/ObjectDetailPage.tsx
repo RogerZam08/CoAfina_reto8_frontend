@@ -36,6 +36,10 @@ import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollP
 import { ExpeditionThread } from '../components/ExpeditionThread';
 import { LookingRoomZoom } from '../components/LookingRoomZoom';
 import { PluralVoicesPanel } from '../components/detail/PluralVoicesPanel';
+import { CiteSharePanel } from '../components/detail/CiteSharePanel';
+import { AudioNarrationButton } from '../components/detail/AudioNarrationButton';
+import { safeExternalUrl, type ContributionItem } from '../../lib/api';
+import { useLanguage } from '../context/LanguageContext';
 import { cn } from '../../lib/utils';
 
 const PARALLAX_EASE = [0.7, 0.05, 0.13, 1] as const;
@@ -45,11 +49,13 @@ export function ObjectDetailPage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const { objects, savedIds, toggleSave, loading, isSyncing } = useCollection();
+  const { tr } = useLanguage();
   const { recordObject } = usePassport();
 
   const [activeLayer, setActiveLayer] = useState<FocalLayerId>('superficie');
   const [zoomOpen, setZoomOpen] = useState(false);
   const [copiedCitation, setCopiedCitation] = useState(false);
+  const [indigenousNames, setIndigenousNames] = useState<ContributionItem[]>([]);
 
   // Fix 6: Measure stage & natural image dimensions to compute exact object-contain displayed rect
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -82,6 +88,7 @@ export function ObjectDetailPage() {
     setZoomOpen(false);
     setNaturalSize({ width: 0, height: 0 });
     setImgSrcOverride(null);
+    setIndigenousNames([]);
     if (artwork) {
       recordObject(
         artwork.id,
@@ -187,8 +194,9 @@ export function ObjectDetailPage() {
   const dimensionsAvailable = hasRealDimensions(artwork.dimensions);
 
   const museumCity = getMuseumCity(artwork.museum);
+  const safeSourceUrl = safeExternalUrl(artwork.source_url);
   const wikidataUrl = artwork.wikidata_qid
-    ? `https://www.wikidata.org/wiki/${artwork.wikidata_qid}`
+    ? safeExternalUrl(`https://www.wikidata.org/wiki/${artwork.wikidata_qid}`)
     : null;
 
   const journeyTransferText =
@@ -546,6 +554,31 @@ export function ObjectDetailPage() {
                 {artwork.title_es}
               </h1>
 
+              {indigenousNames.length > 0 && (
+                <div
+                  data-testid="indigenous-name-banner"
+                  className="rounded-[9px] border border-[#f07465]/45 bg-[#f07465]/12 px-3.5 py-2.5 space-y-1"
+                >
+                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#f07465]">
+                    {tr.detail.indigenousTitle}
+                  </p>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    {indigenousNames.map((entry) => (
+                      <p
+                        key={entry.id}
+                        lang={entry.idioma || 'und'}
+                        className="font-display text-lg font-medium text-[#f7f6f2]"
+                      >
+                        «{entry.contenido}»{' '}
+                        <span className="font-mono text-[10px] uppercase text-[#d4d1c9]">
+                          ({entry.idioma || 'und'})
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {artwork.title_original && artwork.title_original !== artwork.title_es && (
                 <p className="font-mono text-xs text-[#b8b5ad]">
                   Título original ({artwork.title_original_lang.toUpperCase()}):{' '}
@@ -575,15 +608,17 @@ export function ObjectDetailPage() {
               </dl>
 
               <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href={artwork.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#f7f6f2] px-5 text-sm font-medium text-[#141413] hover:bg-[#e3dfd4]"
-                >
-                  <span>Ver catálogo oficial</span>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </a>
+                {safeSourceUrl && (
+                  <a
+                    href={safeSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#f7f6f2] px-5 text-sm font-medium text-[#141413] hover:bg-[#e3dfd4]"
+                  >
+                    <span>Ver catálogo oficial</span>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
                 {wikidataUrl && (
                   <a
                     href={wikidataUrl}
@@ -595,7 +630,10 @@ export function ObjectDetailPage() {
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 )}
+                <AudioNarrationButton artwork={artwork} indigenousNames={indigenousNames} />
               </div>
+
+              <CiteSharePanel artwork={artwork} />
 
               <Passport
                 variant="detail"
@@ -832,7 +870,7 @@ export function ObjectDetailPage() {
         </section>
 
         {/* Voces Plurales / Repatriación Digital (Variante 3) */}
-        <PluralVoicesPanel artwork={artwork} />
+        <PluralVoicesPanel artwork={artwork} onIndigenousNamesChange={setIndigenousNames} />
 
         {/* Related objects */}
         {related.length > 0 && (

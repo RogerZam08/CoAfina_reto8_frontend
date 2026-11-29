@@ -64,6 +64,7 @@ const PLAYABLE_MUSEUMS: readonly { id: MuseumId; label: string; city: string }[]
   { id: 'rietberg', label: 'Museum Rietberg', city: 'Zúrich, Suiza' },
   { id: 'cleveland', label: 'Cleveland Museum of Art', city: 'Cleveland, EE. UU.' },
   { id: 'birmingham', label: 'Birmingham Museum of Art', city: 'Birmingham, EE. UU.' },
+  { id: 'mchap', label: 'Museo Chileno de Arte Precolombino', city: 'Santiago, Chile' },
 ];
 
 const CURATED_ROUND_IDS = [
@@ -478,7 +479,7 @@ export function GamesPage() {
           <div data-testid="guardian-rules" className="p-5 sm:p-7 grid gap-6 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-7 space-y-5">
               <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)] sm:text-base">
-                {guardian.targetCount} piezas representativas caminan sobre la costa de las Américas desde su región de origen hacia <strong className="text-[var(--color-ink)]">Museum Rietberg</strong>, <strong className="text-[var(--color-ink)]">Cleveland Museum of Art</strong> y <strong className="text-[var(--color-ink)]">Birmingham Museum of Art</strong>. Rescata cada dato incompleto antes de que llegue al museo sin su ficha.
+                {guardian.targetCount} piezas representativas caminan sobre la costa de las Américas desde su región de origen hacia <strong className="text-[var(--color-ink)]">Museum Rietberg</strong>, <strong className="text-[var(--color-ink)]">Cleveland Museum of Art</strong>, <strong className="text-[var(--color-ink)]">Birmingham Museum of Art</strong> y <strong className="text-[var(--color-ink)]">Museo Chileno de Arte Precolombino</strong>. Rescata cada dato incompleto antes de que llegue al museo sin su ficha.
               </p>
 
               {/* 3 Numbered Visual Rule Steps */}
@@ -667,7 +668,7 @@ export function GamesPage() {
                 <svg
                   viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
                   role="img"
-                  aria-label={`Mapa de las Américas del juego Guardián con ${guardian.targetCount} figuras caminando hacia Rietberg, Cleveland y Birmingham`}
+                  aria-label={`Mapa de las Américas del juego Guardián con ${guardian.targetCount} figuras caminando hacia Rietberg, Cleveland, Birmingham y MCHAP`}
                   className="block h-full w-full"
                 >
                   <defs>
@@ -720,8 +721,8 @@ export function GamesPage() {
                     ))}
                   </g>
 
-                  {/* Three Oversized Drawn Museum Vitrines on the right (Cleveland, Birmingham & Rietberg) */}
-                  {(['cleveland', 'birmingham', 'rietberg'] as const).map((mId) => {
+                  {/* Four Drawn Museum Vitrines (Cleveland, Birmingham, Rietberg & MCHAP Santiago) */}
+                  {(['cleveland', 'birmingham', 'rietberg', 'mchap'] as const).map((mId) => {
                     const m = MUSEUM_DESTINATIONS[mId];
                     return (
                       <g
@@ -1222,7 +1223,7 @@ export function GamesPage() {
                 <legend className="font-mono text-xs text-[#b8b5ad]">
                   2. ¿EN QUÉ MUSEO SE CONSERVA HOY? (+100)
                 </legend>
-                <div className="grid gap-2.5 sm:grid-cols-3">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                   {PLAYABLE_MUSEUMS.map((museum) => {
                     const selected = guessMuseum === museum.id;
                     const revealCorrect = lastEval && museum.id === currentCard.museum.id;

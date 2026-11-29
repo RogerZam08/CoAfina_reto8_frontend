@@ -29,6 +29,7 @@ import { Button } from '../components/ui/Button';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { MuseumCatalogDrawer } from '../components/map/MuseumCatalogDrawer';
+import { CuratedToursModal } from '../components/tours/CuratedToursModal';
 import { usePassport } from '../components/Passport';
 import { useLanguage } from '../context/LanguageContext';
 import { getChannelLabel, translateRegionLabel } from '../../lib/i18n';
@@ -73,7 +74,7 @@ const PINNED_CHAPTERS = [
     id: '1.3',
     title: '1.3 Museo hoy',
     summary:
-        'Las piezas se conservan en Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art con fotografía libre y enlace verificable.',
+      'Las piezas se conservan en Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino con fotografía libre y enlace verificable.',
   },
 ] as const;
 
@@ -124,6 +125,7 @@ export function MapPage() {
   const [hoveredMuseumId, setHoveredMuseumId] = useState<MuseumId | null>(null);
   const [activeMuseumId, setActiveMuseumId] = useState<MuseumId | null>(null);
   const [guardianMode, setGuardianMode] = useState(false);
+  const [toursOpen, setToursOpen] = useState(false);
 
   // Native { passive: false } wheel listener container
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
@@ -625,6 +627,16 @@ export function MapPage() {
 
           <button
             type="button"
+            data-testid="map-open-tours-btn"
+            onClick={() => setToursOpen(true)}
+            className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 font-mono text-xs text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
+          >
+            <Compass className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
+            <span>{tr.tours.ctaOpen}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setFullMapOpen((v) => !v)}
             className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 font-mono text-xs text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
           >
@@ -822,7 +834,7 @@ export function MapPage() {
               <svg
                 viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
                 role="img"
-                aria-label={`Carta de expedición de las Américas con costa Natural Earth, ${objects.length} obras catalogadas y arcos hacia Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art`}
+                aria-label={`Carta de expedición de las Américas con costa Natural Earth, ${objects.length} obras catalogadas y arcos hacia Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino`}
                 className="block h-full w-full"
               >
                 <defs>
@@ -1148,7 +1160,7 @@ export function MapPage() {
                 </g>
 
                 {/* Museum destination SVG anchor dots (interactive pin cards live cleanly in the HTML button layer) */}
-                {(['cleveland', 'birmingham', 'rietberg'] as const).map((mId) => {
+                {(['cleveland', 'birmingham', 'rietberg', 'mchap'] as const).map((mId) => {
                   const m = MUSEUM_DESTINATIONS[mId];
                   const activeForRegion =
                     selectedRegion !== null && museumsByRegion.get(selectedRegion)?.has(mId);
@@ -1873,6 +1885,7 @@ export function MapPage() {
         museum={activeMuseumGroup}
         onClose={() => setActiveMuseumId(null)}
       />
+      <CuratedToursModal open={toursOpen} onClose={() => setToursOpen(false)} />
     </div>
   );
 }

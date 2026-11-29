@@ -1,0 +1,19 @@
+{
+  "name": "Amatohtli — Archivo Precolombino Abierto",
+  "short_name": "Amatohtli",
+  "description": "Exploración multimuseo y offline-first de patrimonio precolombino en acceso abierto sin llaves propietarias.",
+  "start_url": "/home",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#141413",
+  "background_color": "#f5f2eb",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

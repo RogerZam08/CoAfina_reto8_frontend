@@ -10,12 +10,14 @@ import {
 } from 'lucide-react';
 import {
   postAiGuide,
+  safeExternalUrl,
   type AiGuideCitation,
   type AiGuideResponse,
 } from '../../../lib/api';
 import { runViewTransition } from '../../../lib/view-transition';
 import { useCollection } from '../../context/CollectionContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 import { cn } from '../../../lib/utils';
 
 const SUGGESTED_QUESTIONS_BY_LANG = {
@@ -89,49 +91,7 @@ export function CuratorialGuide({
     };
   }, [objects, reply, contextArtworkId, contextMuseum, contextRegion, lang]);
 
-  // Native <dialog> modal lifecycle (showModal, close sync, and Safari light-dismiss fallback)
-  useEffect(() => {
-    if (variant !== 'drawer') return;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open) {
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close();
-    }
-
-    const handleClose = () => {
-      onClose?.();
-    };
-    dialog.addEventListener('close', handleClose);
-
-    // Fallback for browsers without native `closedby="any"` support (Safari)
-    let cleanupBackdrop: (() => void) | undefined;
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      const handleClick = (event: MouseEvent) => {
-        if (event.target !== dialog) return;
-        const rect = dialog.getBoundingClientRect();
-        const isDialogContent =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width;
-        if (!isDialogContent) {
-          dialog.close();
-        }
-      };
-      dialog.addEventListener('click', handleClick);
-      cleanupBackdrop = () => dialog.removeEventListener('click', handleClick);
-    }
-
-    return () => {
-      dialog.removeEventListener('close', handleClose);
-      cleanupBackdrop?.();
-    };
-  }, [variant, open, onClose]);
+  useDialogLightDismiss(dialogRef, variant === 'drawer' && Boolean(open), onClose);
 
   const askQuestion = async (rawQ: string) => {
     const trimmed = rawQ.trim();
@@ -315,9 +275,9 @@ export function CuratorialGuide({
                   >
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
-                  {cit.source_url && (
+                  {safeExternalUrl(cit.source_url) && (
                     <a
-                      href={cit.source_url}
+                      href={safeExternalUrl(cit.source_url)!}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Catálogo oficial de ${cit.title}`}

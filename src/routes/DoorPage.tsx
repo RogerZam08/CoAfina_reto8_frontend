@@ -345,18 +345,20 @@ export function DoorPage() {
 
   const museumCountsSummary = useMemo(() => {
     if (objects.length === 0) {
-      return 'Museum Rietberg · Cleveland Museum of Art · Birmingham Museum of Art · Sin registro';
+      return 'Museum Rietberg · Cleveland Museum of Art · Birmingham Museum of Art · MCHAP Santiago · Sin registro';
     }
     const r = objects.filter((o) => o.museum.id === 'rietberg').length;
     const c = objects.filter((o) => o.museum.id === 'cleveland').length;
     const b = objects.filter((o) => o.museum.id === 'birmingham').length;
+    const m = objects.filter((o) => o.museum.id === 'mchap').length;
     const parts = [`Museum Rietberg (${r})`, `Cleveland (${c})`];
     if (b > 0) parts.push(`Birmingham (${b})`);
+    if (m > 0) parts.push(`MCHAP Santiago (${m})`);
     return `${parts.join(' · ')} · Sin registro`;
   }, [objects]);
 
   const activeMuseumCount = useMemo(
-    () => new Set(objects.map((o) => o.museum.id)).size || 3,
+    () => new Set(objects.map((o) => o.museum.id)).size || 4,
     [objects]
   );
 

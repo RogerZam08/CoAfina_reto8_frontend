@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ExternalLink, Minus, Plus, RotateCcw, Search, X } from 'lucide-react';
 import { hasRealDimensions, type ArtworkObject } from '../../lib/schema';
+import { safeExternalUrl } from '../../lib/url-safety';
 import {
   buildResponsiveImageSources,
   wikimediaUrlAtWidth,
@@ -740,15 +741,17 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
               <span className="font-mono text-[10px] text-[#b8b5ad]">
                 Teclado: + / − zoom · Flechas mover · 0 ajustar · Esc cerrar
               </span>
-              <a
-                href={artwork.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#f07465] hover:underline"
-              >
-                <span>Catálogo oficial</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
+              {safeExternalUrl(artwork.source_url) && (
+                <a
+                  href={safeExternalUrl(artwork.source_url)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-[#f07465] hover:underline"
+                >
+                  <span>Catálogo oficial</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
             </div>
           </aside>
         </div>

@@ -44,3 +44,40 @@ test('filterMuseumArtworks filters cleanly by query and region without mutating 
   assert.equal(combined.length, 0);
   assert.equal(rietberg.artworks.length, originalLen);
 });
+
+test('groupArtworksByMuseum includes 4th Latin American museum mchap cleanly when present', () => {
+  const rawObjects = fs.readFileSync(path.resolve(process.cwd(), 'data/objects.json'), 'utf8');
+  const parsed: ArtworkObject[] = JSON.parse(rawObjects);
+  const bmaItem: ArtworkObject = {
+    ...parsed[0],
+    id: 'bma-db-1',
+    inventory_number: 'BMA-1',
+    museum: {
+      id: 'birmingham',
+      name: 'Birmingham Museum of Art',
+      city: 'Birmingham, EE. UU.',
+      country: 'Estados Unidos',
+    },
+    ingestion_channel: 'commons_only',
+  };
+  const mchapItem: ArtworkObject = {
+    ...parsed[0],
+    id: 'mchap-db-1',
+    inventory_number: 'MCHAP-1',
+    culture: 'Mapuche',
+    museum: {
+      id: 'mchap',
+      name: 'Museo Chileno de Arte Precolombino',
+      city: 'Santiago, Chile',
+      country: 'Chile',
+    },
+    ingestion_channel: 'commons_only',
+  };
+
+  const groups = groupArtworksByMuseum([...parsed, bmaItem, mchapItem]);
+  assert.equal(groups.length, 4);
+  const mchapGroup = groups.find((g) => g.id === 'mchap');
+  assert.ok(mchapGroup);
+  assert.equal(mchapGroup.count, 1);
+  assert.equal(mchapGroup.geo.lat, -33.4389);
+});

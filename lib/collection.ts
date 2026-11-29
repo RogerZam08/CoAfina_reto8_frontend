@@ -396,8 +396,8 @@ export function answerFromCollectionData(
   if (tokens.length === 0) {
     return {
       answer: isEn
-        ? 'Not found in these verified records. Try asking about a culture (Valdivia, Maya, Chancay, Nasca, Taíno), a museum (Rietberg, Cleveland, Birmingham), or a material (gold, textile, stone).'
-        : 'No lo sé a partir de estos datos. Prueba preguntando por una cultura (Valdivia, Maya, Chancay, Nasca, Taíno), un museo (Rietberg, Cleveland, Birmingham) o un material (oro, textil, piedra).',
+        ? 'Not found in these verified records. Try asking about a culture (Valdivia, Maya, Chancay, Nasca, Mapuche), a museum (Rietberg, Cleveland, Birmingham, MCHAP), or a material (gold, textile, stone).'
+        : 'No lo sé a partir de estos datos. Prueba preguntando por una cultura (Valdivia, Maya, Chancay, Nasca, Mapuche), un museo (Rietberg, Cleveland, Birmingham, MCHAP) o un material (oro, textil, piedra).',
       matchedObjects: [],
     };
   }
@@ -419,8 +419,8 @@ export function answerFromCollectionData(
   if (scored.length === 0) {
     return {
       answer: isEn
-        ? `Not found in these verified records. The guide only answers from the ${objects.length} loaded works (Museum Rietberg, Cleveland Museum of Art, and Birmingham Museum of Art).`
-        : `No lo sé a partir de estos datos. La guía solo responde con información verificada de las ${objects.length} obras cargadas (Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art).`,
+        ? `Not found in these verified records. The guide only answers from the ${objects.length} loaded works (Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art, and Museo Chileno de Arte Precolombino).`
+        : `No lo sé a partir de estos datos. La guía solo responde con información verificada de las ${objects.length} obras cargadas (Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino).`,
       matchedObjects: [],
     };
   }

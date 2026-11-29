@@ -19,6 +19,8 @@ import {
   buildInstitutionalRecommendationsMarkdown,
   buildLocalExportContent,
   buildLocalReadinessReport,
+  downloadBlob,
+  safeExternalUrl,
 } from '../../lib/api';
 import {
   INGESTION_CHANNEL_LABELS,
@@ -30,6 +32,8 @@ import {
 import { runViewTransition } from '../../lib/view-transition';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
+import { CollectionValidator } from '../components/museums/CollectionValidator';
+import { MultiThemeShowcase } from '../components/museums/MultiThemeShowcase';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -136,6 +140,7 @@ const EQUIVALENCE_ROWS = [
     rietberg: 'Inv.Nr. (p. ej. 2025.614)',
     cleveland: 'accession_number (p. ej. 1962.32)',
     birmingham: 'Commons object / acc_num (extmetadata)',
+    mchap: 'MCHAP-DB-<id> / código Commons',
     rule: 'Clave obligatoria visible en ficha y cita',
   },
   {
@@ -143,6 +148,7 @@ const EQUIVALENCE_ROWS = [
     rietberg: 'título alemán (Figur, Gürtel…)',
     cleveland: 'title en inglés',
     birmingham: 'título Commons en inglés armonizado',
+    mchap: 'título español directo + denominación originaria',
     rule: 'Traducción al español conservando original e idioma',
   },
   {
@@ -150,6 +156,7 @@ const EQUIVALENCE_ROWS = [
     rietberg: 'Wikidata earliest / latest (auditado)',
     cleveland: 'creation_date_earliest / latest',
     birmingham: 'Date en plantilla Commons (rango normalizado)',
+    mchap: 'período andino/mapuche normalizado en enteros',
     rule: 'Enteros negativos para a. C.; sin siglo falso en ausentes',
   },
   {
@@ -157,6 +164,7 @@ const EQUIVALENCE_ROWS = [
     rietberg: 'región / país en ficha',
     cleveland: 'culture + find_spot / geography',
     birmingham: 'categorías culturales en Commons + área macro',
+    mchap: 'Andes del Sur / Chile en descripción Commons',
     rule: '4 áreas culturales; sin coordenadas inventadas',
   },
   {
@@ -164,6 +172,7 @@ const EQUIVALENCE_ROWS = [
     rietberg: 'rietberg.ch/sammlungen/… · CC0',
     cleveland: 'clevelandart.org/art/… · CC0',
     birmingham: 'commons.wikimedia.org / artsbma.org · CC BY / CC0',
+    mchap: 'precolombino.cl / commons.wikimedia.org · CC BY',
     rule: 'Enlace permanente y vía de ingesta declarados',
   },
 ] as const;
@@ -179,7 +188,7 @@ const TALLER_EXPERIMENTS = [
   {
     id: 'exp-02',
     name: 'Figuras unificadas en el mapa y Guardián sobre costa real',
-    tests: 'Prueba marcadores precolombinos georreferenciados en Natural Earth y el mini-juego Guardián para 3 museos.',
+    tests: 'Prueba marcadores precolombinos georreferenciados en Natural Earth y el mini-juego Guardián para los 4 museos.',
     to: '/games#guardian',
     cta: 'Jugar Guardián',
   },
@@ -198,18 +207,6 @@ const TALLER_EXPERIMENTS = [
     cta: 'Consultar Guía Curatorial',
   },
 ] as const;
-
-function triggerBlobDownload(content: string, mime: string, filename: string) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function MuseumsPage() {
   const navigate = useNavigate();
@@ -237,7 +234,7 @@ export function MuseumsPage() {
 
   const availableMuseums = useMemo(
     () =>
-      (['rietberg', 'cleveland', 'birmingham'] as const).filter(
+      (['rietberg', 'cleveland', 'birmingham', 'mchap'] as const).filter(
         (m) => (objectsByMuseum.get(m)?.length ?? 0) > 0
       ),
     [objectsByMuseum]
@@ -399,7 +396,7 @@ export function MuseumsPage() {
         const res = await fetch(buildExportUrl(format));
         if (res.ok) {
           const text = await res.text();
-          triggerBlobDownload(text, fallback.mime, fallback.filename);
+          downloadBlob(text, fallback.mime, fallback.filename);
           setDownloadNotice(`Descargado ${fallback.filename} desde la API en vivo.`);
           return;
         }
@@ -407,18 +404,18 @@ export function MuseumsPage() {
         // fall back seamlessly to local export
       }
     }
-    triggerBlobDownload(fallback.content, fallback.mime, fallback.filename);
+    downloadBlob(fallback.content, fallback.mime, fallback.filename);
     setDownloadNotice(`Descargado ${fallback.filename} (${objects.length} obras verificadas).`);
   };
 
   const handleDownloadReportMd = () => {
     const md = buildInstitutionalRecommendationsMarkdown(readiness);
-    triggerBlobDownload(
+    downloadBlob(
       md,
       'text/markdown;charset=utf-8',
       'amatohtli-recomendaciones-museos.md'
     );
-    setDownloadNotice('Descargado amatohtli-recomendaciones-museos.md con métricas de los 3 museos.');
+    setDownloadNotice('Descargado amatohtli-recomendaciones-museos.md con métricas de los 4 museos.');
   };
 
   const scorecard = useMemo(() => {
@@ -654,7 +651,7 @@ export function MuseumsPage() {
           >
             <table className="responsive-data-table w-full min-w-[700px] text-left text-xs">
               <caption id="open-datasets-caption" className="sr-only">
-                Catálogo formal de datasets abiertos de Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art
+                Catálogo formal de datasets abiertos de Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino
               </caption>
               <thead>
                 <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[11px] uppercase text-[var(--color-muted)]">
@@ -694,15 +691,19 @@ export function MuseumsPage() {
                       <p className="mt-0.5 text-[var(--color-muted)]">{ds.approx_size}</p>
                     </td>
                     <td data-label="Fuente" className="px-4 py-3.5 align-top font-mono text-[11px]">
-                      <a
-                        href={ds.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline whitespace-nowrap"
-                      >
-                        <span>Abrir</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
+                      {safeExternalUrl(ds.url) ? (
+                        <a
+                          href={safeExternalUrl(ds.url)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline whitespace-nowrap"
+                        >
+                          <span>Abrir</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span className="text-[var(--color-muted)]">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -836,8 +837,8 @@ export function MuseumsPage() {
               </div>
               <p className="max-w-md text-xs leading-relaxed text-[var(--color-muted)]">
                 {lang === 'en'
-                  ? 'Pick two pieces from any institution (Rietberg, Cleveland, or Birmingham) to compare photography, ingestion pathway, and metadata gaps.'
-                  : 'Elige dos piezas de cualquier institución (Rietberg, Cleveland o Birmingham) para comparar fotografía, vía de ingesta y brechas reales.'}
+                  ? 'Pick two pieces from any institution (Rietberg, Cleveland, Birmingham, or MCHAP Santiago) to compare photography, ingestion pathway, and metadata gaps.'
+                  : 'Elige dos piezas de cualquier institución (Rietberg, Cleveland, Birmingham o MCHAP Santiago) para comparar fotografía, vía de ingesta y brechas reales.'}
               </p>
             </div>
 
@@ -1100,7 +1101,7 @@ export function MuseumsPage() {
         <section aria-labelledby="equivalence-heading" className="space-y-4">
           <div>
             <p className="font-mono-label text-[var(--color-muted)]">
-              [ ARMONIZACIÓN MULTIMUSEO · 3 COLECCIONES · 3 VÍAS ]
+              [ ARMONIZACIÓN MULTIMUSEO · 4 COLECCIONES · 3 VÍAS ]
             </p>
             <h2 id="equivalence-heading" className="mt-1 font-display text-3xl font-medium">
               Tabla de equivalencias de metadatos
@@ -1113,9 +1114,9 @@ export function MuseumsPage() {
             aria-labelledby="equivalence-heading"
             className="card-surface table-wrapper focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
           >
-            <table className="responsive-data-table w-full min-w-[760px] text-left text-xs">
+            <table className="responsive-data-table w-full min-w-[820px] text-left text-xs">
               <caption className="sr-only">
-                Equivalencias de campos entre el esquema Amatohtli, Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art
+                Equivalencias de campos entre el esquema Amatohtli, Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino
               </caption>
               <thead>
                 <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[11px] uppercase text-[var(--color-muted)]">
@@ -1123,6 +1124,7 @@ export function MuseumsPage() {
                   <th scope="col" className="px-4 py-3">Museum Rietberg (Vía 3)</th>
                   <th scope="col" className="px-4 py-3">Cleveland (Vía 1)</th>
                   <th scope="col" className="px-4 py-3">Birmingham (Vía 2)</th>
+                  <th scope="col" className="px-4 py-3">MCHAP Santiago (Vía 2)</th>
                   <th scope="col" className="px-4 py-3">Regla editorial</th>
                 </tr>
               </thead>
@@ -1141,6 +1143,9 @@ export function MuseumsPage() {
                     <td data-label="Birmingham (Vía 2)" className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
                       {row.birmingham}
                     </td>
+                    <td data-label="MCHAP Santiago (Vía 2)" className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
+                      {row.mchap}
+                    </td>
                     <td data-label="Regla editorial" className="px-4 py-3.5 text-[var(--color-muted)]">
                       <span className="inline-flex items-center gap-1.5">
                         <CheckCircle2
@@ -1156,6 +1161,10 @@ export function MuseumsPage() {
             </table>
           </div>
         </section>
+
+        <CollectionValidator />
+
+        <MultiThemeShowcase />
 
         {/* Taller */}
         <section

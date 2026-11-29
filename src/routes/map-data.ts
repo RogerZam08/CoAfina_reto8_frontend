@@ -141,6 +141,8 @@ export interface MuseumDestination {
   geo: { lat: number; lon: number };
 }
 
+const [mchapX, mchapY] = projectLatLonToViewBox(-33.4389, -70.6524);
+
 export const MUSEUM_DESTINATIONS: Record<MuseumId, MuseumDestination> = {
   cleveland: {
     id: 'cleveland',
@@ -171,6 +173,16 @@ export const MUSEUM_DESTINATIONS: Record<MuseumId, MuseumDestination> = {
     color: '#141413',
     softBg: '#eeece5',
     geo: { lat: 47.359, lon: 8.5299 },
+  },
+  mchap: {
+    id: 'mchap',
+    label: 'Museo Chileno de Arte Precolombino',
+    city: 'Santiago, Chile',
+    x: mchapX,
+    y: mchapY,
+    color: '#9c4a1a',
+    softBg: '#f6e7dc',
+    geo: { lat: -33.4389, lon: -70.6524 },
   },
 };
 
