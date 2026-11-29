@@ -20,7 +20,8 @@ export function translateEraSuffix(label: string, lang: AppLang): string {
       .replace(/\bB\.?C\.?E\.?(?![A-Za-z])/g, 'a. C.')
       .replace(/\bB\.C\.(?![A-Za-z])/g, 'a. C.')
       .replace(/\bC\.?E\.?(?![A-Za-z])/g, 'd. C.')
-      .replace(/\bA\.D\.(?![A-Za-z])/g, 'd. C.');
+      .replace(/\bA\.D\.(?![A-Za-z])/g, 'd. C.')
+      .replace(/\(radiocarbon date,\s*([\d.]+)% probability\)/gi, (_, p: string) => `(datación por radiocarbono, ${p.replace('.', ',')} % de probabilidad)`);
   }
   if (ERA_NAMES_EN[label]) return ERA_NAMES_EN[label];
   return label

@@ -43,13 +43,14 @@ export function getChannelLabel(channel: IngestionChannel, lang: AppLang): strin
 }
 
 export function translateRegionLabel(region: string, lang: AppLang): string {
-  if (lang === 'es') return region;
+  // Mismo nombre que el Atlas para las piezas sin región: «Sin región registrada».
+  if (lang === 'es') return region === 'Región por definir' ? 'Sin región registrada' : region;
   const map: Record<string, string> = {
     Mesoamérica: 'Mesoamerica',
     Andes: 'Andes',
     Caribe: 'Caribbean',
     Amazonía: 'Amazonia',
-    'Región por definir': 'Region TBD',
+    'Región por definir': 'No region recorded',
   };
   return map[region] ?? region;
 }
