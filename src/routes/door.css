@@ -16,6 +16,7 @@
 
 .door-copy {
   position: absolute;
+  z-index: 3; /* por encima del desfile y de las cifras: el botón recibe el clic entero */
   inset-inline-start: 5cqw;
   top: 9cqh;
   width: 60cqw;
@@ -75,6 +76,7 @@
 
 .door-stats {
   position: absolute;
+  pointer-events: none; /* solo texto; en 360×640 tapaba el botón */
   inset-inline-end: 5cqw;
   top: 10.5cqh;
   width: 21cqw;
@@ -97,6 +99,7 @@
 
 .door-band {
   position: absolute;
+  pointer-events: none; /* decorativa: en 1280–1536 px tapaba la mitad inferior de «Entrar al archivo» */
   inset-inline: 0;
   bottom: 0;
   height: 46cqh;
@@ -193,4 +196,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .door-a * { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
+
+/* Controles dentro de la franja decorativa siguen siendo pulsables. */
+.door-band button,
+.door-band a { pointer-events: auto; }
+
+/* Móviles bajos (≤ 720 px de alto): las cifras chocaban con «Entrar al archivo»; se ocultan y el botón queda limpio. */
+@container (max-width: 600px) and (max-height: 720px) {
+  .door-stats { display: none; }
 }
