@@ -33,7 +33,6 @@ import {
   type FocalLayerId,
 } from '../../lib/focal';
 import { ArtworkCard } from '../components/ArtworkCard';
-import { Passport, usePassport } from '../components/Passport';
 import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
 import { ExpeditionThread, JourneyArrivalFoot } from '../components/ExpeditionThread';
 import { LookingRoomZoom } from '../components/LookingRoomZoom';
@@ -76,7 +75,6 @@ export function ObjectDetailPage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const { objects, savedIds, toggleSave, loading, syncing, syncFailed, retrySync } = useCollection();
-  const { recordObject } = usePassport();
   const { lang } = useLanguage();
   const k = detailCopy(lang);
 
@@ -182,10 +180,6 @@ export function ObjectDetailPage() {
     setImgSrcOverride(null);
   }, [id]);
 
-  const region = artwork?.region;
-  useEffect(() => {
-    if (id && region) recordObject(id, region);
-  }, [id, region, recordObject]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -757,12 +751,6 @@ export function ObjectDetailPage() {
                 <AudioNarrationButton artwork={artwork} />
               </div>
 
-              <Passport
-                variant="detail"
-                currentRegion={artwork.region}
-                currentObjectId={artwork.id}
-                justStamped
-              />
             </motion.div>
           </div>
         </div>

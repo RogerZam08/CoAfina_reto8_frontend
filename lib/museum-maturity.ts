@@ -31,9 +31,15 @@ function present(value: string | null | undefined): boolean {
   return Boolean(text) && !MISSING.test(text as string);
 }
 
-function fieldPresent(o: ArtworkObject, field: MaturityField): boolean {
+/** Una ficha de Wikimedia Commons no es la ficha del museo: no cuenta como enlace al catálogo. */
+function museumRecord(url: string | null | undefined): boolean {
+  return present(url) && !/^https?:\/\/commons\.wikimedia\.org\//i.test(url as string);
+}
+
+/** Misma regla para el total de la página y para el detalle por museo (que las cifras sumen igual). */
+export function fieldPresent(o: ArtworkObject, field: MaturityField): boolean {
   switch (field) {
-    case 'catalog': return present(o.source_url);
+    case 'catalog': return museumRecord(o.source_url);
     case 'dates': return o.date_start !== null;
     case 'dimensions': return present(o.dimensions);
     case 'wikidata': return present(o.wikidata_qid);

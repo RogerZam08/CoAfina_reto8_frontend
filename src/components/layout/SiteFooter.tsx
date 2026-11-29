@@ -143,8 +143,8 @@ export function SiteFooter() {
   // T-055: pausa visible del desfile (WCAG 2.2.2). Con movimiento reducido el desfile ya está quieto.
   const [paused, setPaused] = useState(false);
   const pauseLabel = paused
-    ? en ? 'Resume the procession' : 'Reanudar la procesión'
-    : en ? 'Pause the procession' : 'Pausar la procesión';
+    ? en ? 'Resume the figures' : 'Reanudar las figuras'
+    : en ? 'Pause the figures' : 'Pausar las figuras';
 
   const go = (to: string) => (e: React.MouseEvent) => {
     e.preventDefault();

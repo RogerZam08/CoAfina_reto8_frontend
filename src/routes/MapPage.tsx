@@ -6,7 +6,6 @@ import { useCollection } from '../context/CollectionContext';
 import { useLanguage } from '../context/LanguageContext';
 import { localizedTitle, translateCity, translateEraSuffix, translatePlace } from '../../lib/i18n-data';
 import { MUSEUMS, isMuseumId, museumPlaceLabel } from '../../lib/museums';
-import { usePassport } from '../components/Passport';
 import { useCompactAtlas } from '../components/useCompactAtlas';
 import { AtlasDrawing } from '../components/AtlasDrawing';
 import { atlasCopy, fmt } from '../../lib/copy-atlas';
@@ -32,7 +31,6 @@ export function MapPage() {
   const t = atlasCopy[lang];
   const reduce = useReducedMotion();
   const navigationType = useNavigationType();
-  const { recordRegion } = usePassport();
   const [params, setParams] = useSearchParams();
 
   // Estado local inmediato; la URL se sincroniza aparte para que Atrás conserve la vista.
@@ -78,8 +76,6 @@ export function MapPage() {
   const chooseRegion = (id: AtlasScope) => {
     if (id === region) return;
     update({ region: id, n: null });
-    const source = ATLAS_REGIONS.find((r) => r.id === id)?.source;
-    if (source) recordRegion(source);
   };
 
   // T-067 · «Dónde está hoy» elige museo: filtra el índice, lo anuncia y lleva el foco al índice.

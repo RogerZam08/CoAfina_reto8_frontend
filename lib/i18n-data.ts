@@ -24,6 +24,8 @@ export function translateEraSuffix(label: string, lang: AppLang): string {
   }
   if (ERA_NAMES_EN[label]) return ERA_NAMES_EN[label];
   return label
+    .replace(/\b[Ss]iglos?\s+([IVXL]+)\s*[–-]\s*([IVXL]+)\b/g, (_, a: string, b: string) => `${ordinalEn(romanToInt(a))}–${ordinalEn(romanToInt(b))} centuries`)
+    .replace(/\b[Ss]iglo\s+([IVXL]+)\b/g, (_, roman: string) => `${ordinalEn(romanToInt(roman))} century`)
     .replace(/\ba\.\s?C\./g, 'BCE')
     .replace(/\bd\.\s?C\./g, 'CE');
 }
@@ -267,4 +269,21 @@ export function translateCulture(culture: string, lang: AppLang): string {
   if (culture === 'Cultura sin atribución') return 'Unattributed culture';
   const m = /^Cultura (.+)$/.exec(culture);
   return m ? `${m[1]} culture` : culture;
+}
+
+function romanToInt(roman: string): number {
+  const v: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
+  let total = 0;
+  for (let i = 0; i < roman.length; i++) {
+    const cur = v[roman[i]] ?? 0;
+    const next = v[roman[i + 1]] ?? 0;
+    total += cur < next ? -cur : cur;
+  }
+  return total;
+}
+
+function ordinalEn(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
 }

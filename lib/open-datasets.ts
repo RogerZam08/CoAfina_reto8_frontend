@@ -32,7 +32,7 @@ export const OPEN_DATASET_SOURCES: readonly OpenDatasetSource[] = [
     name: 'Museum Rietberg — Colección Anne-Marie y Caspar Reinhart',
     status: 'integrada',
     channel: 'Vía 3 · Wikidata + Wikimedia Commons',
-    url: 'https://commons.wikimedia.org/wiki/Category:Donation_Anne-Marie_and_Caspar_Reinhart',
+    url: 'https://commons.wikimedia.org/wiki/Category:Museum_Rietberg',
     description:
       'Colección donada en 2025 al Museum Rietberg (Zúrich) con fichas en alemán, QIDs en Wikidata y fotografías en Wikimedia Commons.',
     license: 'CC0 1.0 (dominio público)',

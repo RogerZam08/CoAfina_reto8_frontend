@@ -48,7 +48,6 @@ import {
 import { ArtworkCard } from '../components/ArtworkCard';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
-import { Passport } from '../components/Passport';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../context/LanguageContext';
 import { getCollectionCopy, inventoryTagLang } from '../../lib/copy-collection';
@@ -1113,8 +1112,6 @@ export function CollectionPage() {
           </nav>
         )}
       </div>
-
-      <Passport variant="collection" />
 
       <QuickViewDrawer
         artwork={quickViewItem}

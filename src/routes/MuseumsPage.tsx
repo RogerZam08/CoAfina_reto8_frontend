@@ -1,3 +1,4 @@
+import { fieldPresent } from '../../lib/museum-maturity';
 import { MUSEUM_IDS, MUSEUMS, type MuseumId } from '../../lib/museums';
 import { FieldComparison } from '../components/museums/FieldComparison';
 import { extractFacets } from '../../lib/collection';
@@ -115,10 +116,10 @@ export function MuseumsPage() {
 
   const scorecard = useMemo(() => {
     const total = objects.length || 1;
-    const withCatalog = objects.filter((o) => Boolean(o.source_url)).length;
-    const withDates = objects.filter((o) => o.date_start !== null).length;
-    const withDimensions = objects.filter((o) => Boolean(o.dimensions)).length;
-    const withWikidata = objects.filter((o) => Boolean(o.wikidata_qid)).length;
+    const withCatalog = objects.filter((o) => fieldPresent(o, 'catalog')).length;
+    const withDates = objects.filter((o) => fieldPresent(o, 'dates')).length;
+    const withDimensions = objects.filter((o) => fieldPresent(o, 'dimensions')).length;
+    const withWikidata = objects.filter((o) => fieldPresent(o, 'wikidata')).length;
     return [
       {
         label: t.scorecard.catalog,

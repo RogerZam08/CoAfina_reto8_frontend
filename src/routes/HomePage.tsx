@@ -7,7 +7,6 @@ import { ArtworkCard } from '../components/ArtworkCard';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { ExpeditionRoutes } from '../components/ExpeditionRoutes';
-import { Passport } from '../components/Passport';
 import { RoomModeSwitcher } from '../components/RoomModeSwitcher';
 import { ExpeditionThread } from '../components/ExpeditionThread';
 import { buildResponsiveImageSources } from '../../lib/images';
@@ -450,7 +449,6 @@ export function HomePage() {
               </button>
             </div>
 
-            <Passport variant="collection" />
           </div>
         </div>
       </section>

@@ -283,7 +283,6 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
           ['amatohtli-lang', 'localStorage', 'Saves selected UI language (es / en).'],
           ['amatohtli_room_mode_v5', 'localStorage', 'Saves visual room mode (Jade by default; Día / Noche / Terracota / Neutro / Archivo).'],
           ['amatohtli_saved_v1', 'localStorage', 'Stores IDs of artworks bookmarked locally by the visitor.'],
-          ['amatohtli_passport_v1', 'localStorage', 'Stores cultural passport stamps and explored regions.'],
           ['amatohtli_custom_galleries_v4', 'localStorage', 'Stores user-created personal galleries locally in the browser.'],
           ['amatohtli_explorer_badge_v8', 'localStorage', 'Remembers the Explorer badge earned in the Expedition.'],
           ['amatohtli_tour_dismissed_v1', 'localStorage', 'Remembers that you closed the welcome tour.'],
@@ -318,7 +317,7 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
           tag: '03 · BROWSER STORAGE',
           title: 'Exact keys stored on your device and how to clear them',
           paragraphs: [
-            'To remember your visual preferences, saved objects, custom galleries, and cultural passport progress without requiring an account, the web app writes only the local browser keys listed below.',
+            'To remember your visual preferences, saved objects, and custom galleries without requiring an account, the web app writes only the local browser keys listed below.',
           ],
           callout:
             'You remain in full control: you can clear all localStorage and sessionStorage keys at any time from your browser’s site-data settings.',
@@ -362,7 +361,6 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
         ['amatohtli-lang', 'localStorage', 'Guarda la preferencia de idioma de interfaz (es / en).'],
         ['amatohtli_room_mode_v5', 'localStorage', 'Guarda el modo visual de sala (Jade por defecto; Día / Noche / Terracota / Neutro / Archivo).'],
         ['amatohtli_saved_v1', 'localStorage', 'Conserva las obras marcadas como guardadas por el visitante.'],
-        ['amatohtli_passport_v1', 'localStorage', 'Registra sellos y regiones recorridas del pasaporte cultural.'],
         ['amatohtli_custom_galleries_v4', 'localStorage', 'Almacena galerías personalizadas creadas localmente en el navegador.'],
         ['amatohtli_explorer_badge_v8', 'localStorage', 'Recuerda la insignia de Explorador ganada en la Expedición.'],
         ['amatohtli_tour_dismissed_v1', 'localStorage', 'Recuerda que cerraste el recorrido de bienvenida.'],
@@ -397,7 +395,7 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
         tag: '03 · ALMACENAMIENTO DEL NAVEGADOR',
         title: 'Claves exactas en tu dispositivo y control total de borrado',
         paragraphs: [
-          'Para conservar tus preferencias visuales, colecciones personales y avance del pasaporte cultural sin crear cuentas, la aplicación web únicamente utiliza las claves detalladas en la tabla inferior.',
+          'Para conservar tus preferencias visuales, y colecciones personales sin crear cuentas, la aplicación web únicamente utiliza las claves detalladas en la tabla inferior.',
         ],
         callout:
           'Puedes eliminar por completo todas las claves de localStorage y sessionStorage en cualquier momento desde la configuración de privacidad o datos del sitio de tu navegador.',

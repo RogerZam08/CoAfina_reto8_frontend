@@ -176,7 +176,7 @@ La web añade una columna con The Met, evaluado como quinto museo posible. Estad
 
 | Enlace permanente al catálogo | Rango de fechas numérico | Dimensiones publicadas | Identificador de Wikidata |
 | :---: | :---: | :---: | :---: |
-| 751 de 751 | 692 de 751 | 751 de 751 | 680 de 751 |
+| 725 de 751 | 692 de 751 | 731 de 751 | 680 de 751 |
 
 ### 2. Recomendaciones a las instituciones
 
