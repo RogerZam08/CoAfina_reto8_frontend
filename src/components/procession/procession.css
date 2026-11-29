@@ -1,59 +1,67 @@
-@import './walk-keyframes.css';
-
-/* Figurillas del desfile (T-042). Contorno de obsidiana con grosor variable y relleno de arcilla. */
+/* Figurillas del desfile (T-070): fotos recortadas de piezas reales que se mecen de un pie al otro. */
 .pz-fig {
-  --pz-ink: #141413;
-  --pz-paper: #f7f6f2;
-  --pz-ver: #b52f21;
-  --pz-ver-l: #f07465;
+  position: relative;
   display: inline-block;
   flex: none;
-  overflow: visible;
   line-height: 0;
   transform-origin: 50% 100%;
 }
-.pz-fig svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.pz-fig.is-left svg { transform: scaleX(-1); }
-
-.pz-shade { fill: var(--pz-ink); transform: translate(0.7px, 0.65px); }
-.pz-ink { fill: var(--clay, var(--pz-paper)); stroke: var(--pz-ink); stroke-width: 1.05; stroke-linejoin: round; stroke-linecap: round; }
-.pz-ink.far { fill: var(--clay-far, #dcd8cd); }
-.pz-limb-o { fill: var(--pz-ink); }
-.pz-limb-i { fill: var(--clay, var(--pz-paper)); }
-.pz-limb-i.far { fill: var(--clay-far, #dcd8cd); }
-.pz-line { fill: none; stroke: var(--pz-ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-.pz-line-v { fill: none; stroke: var(--pz-ver); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.pz-inc { fill: none; stroke: var(--pz-paper); stroke-width: 1.1; stroke-linecap: round; }
-.pz-solid { fill: var(--pz-ink); }
-.pz-paper { fill: var(--pz-paper); }
-.pz-dog { fill: var(--pz-ver); stroke: var(--pz-ink); stroke-width: 1.05; stroke-linejoin: round; }
-.pz-dog-sheen { fill: none; stroke: var(--pz-ver-l); stroke-width: 1.6; stroke-linecap: round; }
-.pz-tail-o { fill: none; stroke: var(--pz-ink); stroke-width: 5.6; stroke-linecap: round; }
-.pz-tail-i { fill: none; stroke: var(--pz-ver); stroke-width: 3; stroke-linecap: round; }
-.pz-fig [data-figurine='perro'] .pz-limb-i, .pz-fig[data-figurine='perro'] .pz-limb-i { fill: var(--pz-ver); }
-.pz-fig[data-figurine='perro'] .pz-limb-i.far, .pz-fig[data-figurine='perro'] .pz-ink.far { fill: #8f2a1d; }
-.pz-fig[data-figurine='perro'] .pz-ink { fill: var(--pz-ver); }
-
-/* Articulaciones: cada grupo .j gira con la pose de poseAt(); la pierna lejana va medio ciclo detrás. */
 .pz-fig .j {
-  animation-duration: var(--cyc, 1.25s);
+  animation-duration: var(--cyc, 1.3s);
   animation-iteration-count: infinite;
-  animation-timing-function: linear;
   animation-delay: var(--d0, 0s);
 }
-.pz-fig .j.far { animation-delay: calc(var(--d0, 0s) - var(--cyc, 1.25s) / 2); }
-.pz-fig .th { animation-name: pz-w-thigh; }
-.pz-fig .kn { animation-name: pz-w-knee; }
-.pz-fig .an { animation-name: pz-w-ankle; }
-.pz-fig .sh { animation-name: pz-w-sh; }
-.pz-fig .el { animation-name: pz-w-el; }
-.pz-fig .hold { animation-name: pz-w-hold; }
-.pz-fig .hipg { animation-name: pz-w-hip; }
-.pz-fig .lean { animation-name: pz-w-lean; transform-origin: 40px 59px; }
-.pz-fig .hd { animation-name: pz-w-head; transform-origin: 44px 35px; }
-.pz-fig .dl { animation-name: pz-d-leg; }
-.pz-fig .db { animation-name: pz-d-body; transform-origin: 32px 22px; }
-.pz-fig .dt { animation-name: pz-d-tail; transform-origin: 15px 16px; }
+.pz-surge {
+  position: absolute;
+  inset: 0;
+  animation-name: pz-surge;
+  animation-duration: calc(var(--cyc, 1.3s) / 2) !important;
+  animation-timing-function: linear;
+}
+.pz-rock {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation-name: pz-rock;
+  animation-timing-function: cubic-bezier(0.65, 0.05, 0.36, 1);
+}
+.pz-rock img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.pz-fig.is-left .pz-rock img { transform: scaleX(-1); }
+/* Sombra de contacto: se encoge cuando la pieza se levanta sobre un pie. */
+.pz-shadow {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -2px;
+  height: max(3px, 4%);
+  max-height: 7px;
+  border-radius: 50%;
+  background: rgb(20 20 19 / 0.16);
+  filter: blur(1.5px);
+  animation-name: pz-shadow;
+  animation-timing-function: cubic-bezier(0.65, 0.05, 0.36, 1);
+}
+/* Un ciclo = dos balanceos: inclina sobre un pie y levanta el otro, vuelve, y al revés. */
+@keyframes pz-rock {
+  0%, 50%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-4.5deg) translateY(-3.5%); }
+  75% { transform: rotate(4.5deg) translateY(-3.5%); }
+}
+@keyframes pz-shadow {
+  0%, 50%, 100% { transform: scaleX(1); opacity: 1; }
+  25%, 75% { transform: scaleX(0.84); opacity: 0.65; }
+}
+/* Avance a golpes: sobre la marcha constante del carril, la pieza se frena al apoyar (0 % y 50 % del
+   ciclo, velocidad neta ≈ 0) y recupera en el vuelo. Amplitud st/2π: x' = −v justo en el apoyo. */
+@keyframes pz-surge { 0% { transform: translateX(calc(var(--st, 0px) * -0.000)); } 12.5% { transform: translateX(calc(var(--st, 0px) * -0.110)); } 25% { transform: translateX(calc(var(--st, 0px) * -0.155)); } 37.5% { transform: translateX(calc(var(--st, 0px) * -0.110)); } 50% { transform: translateX(calc(var(--st, 0px) * -0.000)); } 62.5% { transform: translateX(calc(var(--st, 0px) * 0.110)); } 75% { transform: translateX(calc(var(--st, 0px) * 0.155)); } 87.5% { transform: translateX(calc(var(--st, 0px) * 0.110)); } 100% { transform: translateX(calc(var(--st, 0px) * 0.000)); } }
 
 /* Desfile: cada figura cruza el carril a velocidad constante; las demás van repartidas en el tiempo. */
 .pz-lane { position: absolute; inset-inline: 0; bottom: 0; height: 0; }
@@ -75,6 +83,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pz-fig .j, .pz-walker { animation: none !important; }
+  .pz-shadow { opacity: 1; }
   .pz-walker { transform: translateX(var(--xr)); }
 }
 

@@ -56,13 +56,12 @@ const MAGIC_EASE = [0.33, 0, 0, 1] as const;
 
 /**
  * Personaje de cada época (T-055): figurilla del desfile cuando el capítulo nombra ese tipo real
- * (Valdivia, Chupícuaro, la noble maya del panel de Cleveland, el cuchimilco Chancay). Nasca y
+ * (Valdivia, Chupícuaro, la muñeca Chancay; fotos de piezas del archivo, T-070). Clásico, Nasca y
  * «sin fecha» no tienen figurilla propia: conservan su dibujo de línea, sin inventar un personaje.
  */
 const ERA_FIGURINE: Partial<Record<EraBucketId, FigurineKind>> = {
   'formativo-temprano': 'valdivia',
   'preclasico-tardio': 'chupicuaro',
-  clasico: 'maya',
   'posclasico-tardio': 'chancay',
 };
 
@@ -86,7 +85,7 @@ function EraStation({ clock, index, id, reduced }: {
       className="timeline-station"
     >
       {kind ? (
-        <Figurine kind={kind} adultHeight={kind === 'maya' ? 60 : 64} cycleS={1.25} className="is-still" />
+        <Figurine kind={kind} adultHeight={64} cycleS={1.25} className="is-still" />
       ) : (
         <EraLineGlyph eraId={id} size={56} />
       )}

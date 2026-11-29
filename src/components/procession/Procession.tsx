@@ -79,7 +79,7 @@ export function Procession({
       ? fullCast.slice(0, Math.max(3, Math.min(fullCast.length, Math.floor(width / minSpacing))))
       : fullCast;
   const v = processionSpeed(adultHeight);
-  const wMax = adultHeight * (84 / 96) * 1.1;
+  const wMax = adultHeight * 0.6;
   const x0 = -wMax;
   const x1 = width + wMax * 0.2;
   const T = width > 0 ? (x1 - x0) / v : 0;
@@ -116,7 +116,7 @@ export function Procession({
           } as CSSProperties;
           return (
             <div key={`${kind}-${i}`} className="pz-walker" style={vars}>
-              <Figurine kind={kind} adultHeight={adultHeight} cycleS={cycleS} phaseS={phaseS} />
+              <Figurine kind={kind} adultHeight={adultHeight} cycleS={cycleS} phaseS={phaseS} travelPxS={v} loading="eager" />
             </div>
           );
         })}

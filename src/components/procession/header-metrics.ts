@@ -6,5 +6,5 @@
 export const HEADER_PROCESSION = {
   height: 42,
   groundFromTop: 65 + 42,
-  adultHeight: 32,
+  adultHeight: 38,
 } as const;

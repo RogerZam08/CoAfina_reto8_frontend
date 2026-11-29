@@ -7,7 +7,6 @@ import { catalogStats } from '../../lib/catalog-stats';
 import { DOOR_COPY, readDoorLang, writeDoorLang } from '../../lib/copy-door';
 import type { AppLang } from '../../lib/i18n';
 import { Procession } from '../components/procession/Procession';
-import type { FigurineKind } from '../components/procession/Figurine';
 import { HEADER_PROCESSION } from '../components/procession/header-metrics';
 import { PROCESSION_CAST_DESKTOP, PROCESSION_MOBILE_MAX, processionCast } from '../components/procession/cast';
 import { matchTravelToScale } from '../components/procession/handoff';
@@ -143,7 +142,7 @@ export function DoorPage() {
   } as CSSProperties;
 
   const legendNames = listFormat.format(
-    PROCESSION_CAST_DESKTOP.filter((k): k is Exclude<FigurineKind, 'perro'> => k !== 'perro').map((k) => t.figurines[k])
+    PROCESSION_CAST_DESKTOP.map((k) => t.figurines[k])
   );
 
   return (

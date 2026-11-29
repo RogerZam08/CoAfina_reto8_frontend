@@ -27,7 +27,7 @@ type Mode = 'geo' | QuizMode;
 const modes = [
   ['geo', 'valdivia', 'geoIntro'],
   ['guess-culture', 'chancay', 'cultureIntro'],
-  ['where-from', 'perro', 'originIntro'],
+  ['where-from', 'nayarit', 'originIntro'],
 ] as const satisfies readonly [Mode, FigurineKind, string][];
 function deal(objects: ArtworkObject[], mode: Mode) {
   if (mode === 'geo')

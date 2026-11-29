@@ -36,7 +36,7 @@ export function captureHandoff(lane: HTMLElement): void {
     const kind = fig?.dataset.figurine as FigurineKind | undefined;
     if (!fig || !kind) continue;
     const r = el.getBoundingClientRect();
-    const joint = fig.querySelector<SVGElement>('.j:not(.far)');
+    const joint = fig.querySelector<HTMLElement>('.pz-rock');
     const progress = joint?.getAnimations?.()[0]?.effect?.getComputedTiming().progress;
     walkers.push({ kind, centerX: r.left - laneLeft + r.width / 2, stepFrac: typeof progress === 'number' ? progress : 0 });
   }

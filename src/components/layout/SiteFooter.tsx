@@ -115,15 +115,15 @@ export function computeFooterTrackHalfWidthPx(items: readonly FooterCrowdItem[] 
 }
 
 /**
- * T-042: las figurillas nuevas sustituyen a los glifos viejos. Cada motivo conserva su figura
- * (maya, valdivia, chancay) y una de cada cuatro se cambia por chupícuaro, olmeca o perro de Colima
- * para que el pie muestre todo el reparto.
+ * T-070: las figurillas son fotos de piezas del archivo. Cada motivo conserva su cultura cuando hay
+ * pieza (valdivia, chancay; el motivo «maya» no tiene figurilla con foto y pasa a Jalisco) y una de
+ * cada cuatro se cambia por chupícuaro, olmeca, nayarit o tlatilco para que el pie muestre el reparto.
  */
-const FOOTER_SWAP: readonly FigurineKind[] = ['chupicuaro', 'olmeca', 'perro'];
+const FOOTER_SWAP: readonly FigurineKind[] = ['chupicuaro', 'olmeca', 'nayarit', 'tlatilco'];
 export function footerFigurine(item: Pick<FooterCrowdItem, 'id' | 'motif'>): FigurineKind {
   const n = Number(item.id.slice(1));
   if (n % 4 === 3) return FOOTER_SWAP[Math.floor(n / 4) % FOOTER_SWAP.length];
-  return item.motif === 'maya' ? 'maya' : item.motif === 'chancay' ? 'chancay' : 'valdivia';
+  return item.motif === 'maya' ? 'jalisco' : item.motif === 'chancay' ? 'chancay' : 'valdivia';
 }
 
 /** Una vuelta del desfile = media pista a FOOTER_WALK_SPEED_PX_S. */
@@ -213,6 +213,7 @@ export function SiteFooter() {
                       adultHeight={(item.size * 96) / 84}
                       cycleS={figurineCycleS(footerFigurine(item), (item.size * 96) / 84, FOOTER_WALK_SPEED_PX_S)}
                       phaseS={item.phaseDelayMs / 1000}
+                      travelPxS={FOOTER_WALK_SPEED_PX_S}
                     />
                   </span>
                 ))}
