@@ -206,11 +206,12 @@
   .door-stats { display: none; }
 }
 
-/* ---------- T-079 · Friso: las piezas salen de la tierra y se quedan ----------
-   Entrada: la línea de suelo se traza (500 ms) y cada pieza sube desde debajo de ella, recortada a ras,
-   con expo.inOut (1100 ms, escalón 90 ms + 0–100 ms; reunión de rea-197). Quieta a los ~1,8 s.
+/* ---------- T-086 · Friso «Llegan y se quedan» (opción b del artifact de T-079, elegida por Kepler) ----------
+   Entrada: la línea de suelo se traza (500 ms). Las piezas llegan desde la derecha, la última del friso primero
+   (escalón 300 ms), con 4 pasos cortos (1050 ms, sin patinar) y se asientan con medio balanceo que se apaga
+   (650 ms). Quietas a ~3,2 s con 6 piezas. Debajo aparece su ficha (cultura e inventario).
    Reposo: respiración (escala vertical 1,2 %, ~5 s) y parallax con el puntero (--px de DoorFrieze).
-   Salida (data-leaving): se hunden otra vez (420 ms expo.in, escalón 50 ms) y la línea se recoge. */
+   Salida (data-leaving): siguen andando hacia la derecha y se desvanecen (480 ms, escalón 40 ms). */
 .door-ground { transform-origin: 0 50%; animation: fz-ground-in 0.5s var(--ease-osmo) both; }
 @keyframes fz-ground-in { from { transform: scaleX(0); } }
 .door-a[data-leaving='true'] .door-ground {
@@ -225,21 +226,47 @@
   inset-inline-start: 0;
   bottom: 0;
   transform: translateX(calc(var(--x) - var(--px) * var(--pk)));
+  /* Llegada: `translate` se suma al `transform` del parallax. Cada tramo es un paso con su propia frenada. */
+  animation: fz-arrive 1.05s cubic-bezier(0.3, 0.6, 0.3, 1) var(--arrive-d) both;
+}
+@keyframes fz-arrive {
+  0% { translate: var(--from) 0; }
+  25% { translate: calc(var(--from) * 0.631) 0; }
+  50% { translate: calc(var(--from) * 0.33) 0; }
+  75% { translate: calc(var(--from) * 0.109) 0; }
+  100% { translate: 0 0; }
 }
 .fz-clip {
   position: absolute;
-  inset: -40% -25% 0; /* recorte exacto a ras del suelo: nada asoma por debajo de la línea */
+  inset: -40% -25% 0; /* a ras del suelo: nada asoma por debajo de la línea */
   overflow: hidden;
 }
 .fz-body {
   position: absolute;
   inset: 40% 25% 0; /* vuelve a la caja de la figura */
-  animation: fz-rise 1.1s cubic-bezier(0.87, 0, 0.13, 1) var(--rise-d) both;
+  transform-origin: 50% 100%;
+  animation: fz-step 1.7s linear var(--arrive-d) both;
 }
+/* 4 pasos (balanceo ±4° con un leve salto) durante la llegada; luego el asentamiento −2,2° → 1° → −0,3° → 0. */
+@keyframes fz-step {
+  0% { transform: none; }
+  7.7% { transform: rotate(-4deg) translateY(-1.2%); }
+  15.4% { transform: none; }
+  23.2% { transform: rotate(4deg) translateY(-1.2%); }
+  30.9% { transform: none; }
+  38.6% { transform: rotate(-4deg) translateY(-1.2%); }
+  46.3% { transform: none; }
+  54.1% { transform: rotate(4deg) translateY(-1.2%); }
+  61.8% { transform: none; animation-timing-function: ease-out; }
+  71.3% { transform: rotate(-2.2deg); animation-timing-function: ease-out; }
+  80.9% { transform: rotate(1deg); animation-timing-function: ease-out; }
+  90.4% { transform: rotate(-0.3deg); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+.fz-lane:not([data-ready]) .fz-fig,
 .fz-lane:not([data-ready]) .fz-body,
 .fz-lane:not([data-ready]) .fz-lbl,
 .fz-lane:not([data-ready]) .fz-shadow { animation-play-state: paused; }
-@keyframes fz-rise { from { transform: translateY(100%); } }
 @keyframes fz-shadow-in { from { opacity: 0; } }
 @keyframes fz-fade { from { opacity: 0; } }
 .fz-breath {
@@ -267,14 +294,14 @@
   position: absolute;
   inset-inline: 14%;
   bottom: -3px;
-  animation: fz-shadow-in 0.4s linear calc(var(--rise-d) + 0.85s) both;
+  animation: fz-shadow-in 0.3s linear var(--arrive-d) both;
   height: max(3px, 4%);
   max-height: 8px;
   border-radius: 50%;
   background: rgb(20 20 19 / 0.18);
   filter: blur(1.5px);
 }
-/* Ficha de vitrina: cultura e inventario, en la tipografía de los datos. */
+/* Ficha de vitrina: cultura e inventario, en la tipografía de los datos; aparece cuando la pieza ya se asentó. */
 .fz-lbl {
   position: absolute;
   top: calc(100% + 1cqh);
@@ -284,20 +311,18 @@
   font: 500 max(10px, 0.7cqw) / 1.2 var(--font-mono);
   letter-spacing: 0.03em;
   color: var(--door-ink-2);
-  animation: fz-lbl-in 0.5s var(--ease-magic) calc(var(--rise-d) + 0.65s) both;
+  animation: fz-lbl-in 0.5s var(--ease-magic) calc(var(--arrive-d) + 1.05s) both;
 }
 @keyframes fz-lbl-in { from { opacity: 0; transform: translateY(4px); } }
 
-.door-a[data-leaving='true'] .fz-body { animation: fz-sink 0.42s cubic-bezier(0.7, 0, 0.84, 0) var(--sink-d) both; }
-@keyframes fz-sink { from { transform: none; } to { transform: translateY(100%); } }
+.door-a[data-leaving='true'] .fz-fig { animation: fz-leave 0.48s cubic-bezier(0.7, 0, 0.84, 0) var(--leave-d) both; }
+@keyframes fz-leave { from { translate: 0 0; opacity: 1; } to { translate: var(--out) 0; opacity: 0; } }
 .door-a[data-leaving='true'] .fz-breath { animation-play-state: paused; }
-.door-a[data-leaving='true'] .fz-lbl,
-.door-a[data-leaving='true'] .fz-shadow { animation: fz-lbl-out 0.2s linear var(--sink-d) both; }
+.door-a[data-leaving='true'] .fz-lbl { animation: fz-lbl-out 0.2s linear both; }
 @keyframes fz-lbl-out { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   /* Sin desplazamiento: las piezas ya están en su sitio y aparecen con un fundido corto (impeccable: menos movimiento, no ninguno). */
-  .door-ground, .fz-breath, .fz-lbl, .fz-shadow { animation: none !important; }
-  .fz-body { animation: fz-fade 0.3s linear both !important; }
-  .fz-fig { transform: translateX(var(--x)); }
+  .door-ground, .fz-breath, .fz-lbl, .fz-shadow, .fz-body { animation: none !important; }
+  .fz-fig { animation: fz-fade 0.3s linear both !important; transform: translateX(var(--x)); }
 }

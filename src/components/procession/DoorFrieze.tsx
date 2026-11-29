@@ -11,18 +11,18 @@ export interface DoorFriezeProps {
   compact?: boolean;
 }
 
-/** Desfase de cada figura en la subida (ms): la reunión de 197 usa 0–100 ms de jitter (rea-197.md). */
-const JITTER_MS = [40, 0, 85, 20, 60, 10];
+/** Escalón de llegada (ms): entran de una en una, la última del friso primero (artifact T-079, opción b). */
+const ARRIVE_STEP_MS = 300;
 /** Separación desigual del friso, en fracción del ancho: que no parezca una fila de reloj. */
 const SLOT_NUDGE = [0, -0.008, 0.01, -0.006, 0.008, -0.004];
-/** Espera máxima a las fotos antes de empezar la subida (ms). */
+/** Espera máxima a las fotos antes de empezar la llegada (ms). */
 const READY_CAP_MS = 450;
 
 /**
- * T-079 · Friso de la portada. Las piezas no cruzan la pantalla: salen de la línea de tierra, una a una,
- * recortadas a ras del suelo, y se quedan en su sitio como en una vitrina, con su ficha (cultura e
- * inventario) debajo. Quietas, respiran y se desplazan un poco con el puntero según su profundidad.
- * Al entrar al archivo se hunden otra vez en la tierra (door.css, `data-leaving`).
+ * T-086 · Friso de la portada, «Llegan y se quedan» (opción b del artifact de T-079, elegida por Kepler).
+ * Las piezas llegan desde la derecha con cuatro pasos cortos, se asientan en su sitio como en una vitrina y
+ * muestran su ficha (cultura e inventario). Quietas, respiran y se desplazan un poco con el puntero según su
+ * profundidad. Al entrar al archivo siguen andando hacia la derecha (door.css, `data-leaving`).
  */
 export function DoorFrieze({ cast, adultHeight, paused = false, compact = false }: DoorFriezeProps) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -38,7 +38,7 @@ export function DoorFrieze({ cast, adultHeight, paused = false, compact = false 
     return () => ro.disconnect();
   }, []);
 
-  // La subida espera a que las fotos estén decodificadas (o 450 ms como mucho): ninguna aparece a medio camino.
+  // La llegada espera a que las fotos estén decodificadas (o 450 ms como mucho): ninguna aparece a medio camino.
   useEffect(() => {
     if (width === 0 || ready) return;
     const imgs = Array.from(ref.current?.querySelectorAll('img') ?? []);
@@ -99,8 +99,10 @@ export function DoorFrieze({ cast, adultHeight, paused = false, compact = false 
             height: `${box.height.toFixed(1)}px`,
             '--x': `${(cx - box.width / 2).toFixed(1)}px`,
             '--pk': far ? '5px' : '10px',
-            '--rise-d': `${180 + i * 90 + JITTER_MS[i % JITTER_MS.length]}ms`,
-            '--sink-d': `${i * 50}ms`,
+            '--from': `${(width - (cx - box.width / 2) + 20).toFixed(1)}px`,
+            '--arrive-d': `${(n - 1 - i) * ARRIVE_STEP_MS}ms`,
+            '--out': `${(width * 0.5).toFixed(1)}px`,
+            '--leave-d': `${(n - 1 - i) * 40}ms`,
             '--breath': `${(4.8 + i * 0.26).toFixed(2)}s`,
             '--breath-d': `${(-i * 0.7).toFixed(1)}s`,
           } as CSSProperties;
