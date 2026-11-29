@@ -1,17 +1,19 @@
 import { classifyEra } from './dates';
-import type {
-  ArtworkObject,
-  CollectionFilters,
-  EraBucketId,
-  MuseumId,
-  RegionName,
+import {
+  ALL_REGIONS,
+  inferIngestionChannel,
+  type ArtworkObject,
+  type ArtworkRegion,
+  type CollectionFilters,
+  type EraBucketId,
+  type IngestionChannel,
+  type MuseumId,
 } from './schema';
-import { ALL_REGIONS } from './schema';
 
 export const PAGE_SIZE = 20;
 
-export function normalizeText(value: string): string {
-  return value
+export function normalizeText(value: string | null | undefined = ''): string {
+  return (value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -20,19 +22,67 @@ export function normalizeText(value: string): string {
 
 export function getMaterialCategory(material: string): string {
   const m = normalizeText(material);
-  if (m.includes('arcilla') || m.includes('ceramica') || m.includes('barro')) {
+  if (
+    m.includes('arcilla') ||
+    m.includes('ceramica') ||
+    m.includes('barro') ||
+    m.includes('terracota') ||
+    m.includes('ceramic') ||
+    m.includes('clay') ||
+    m.includes('terracotta') ||
+    m.includes('earthenware') ||
+    m.includes('pottery')
+  ) {
     return 'Cerámica y arcilla';
   }
-  if (m.includes('fibra') || m.includes('textil') || m.includes('tejido')) {
+  if (
+    m.includes('fibra') ||
+    m.includes('textil') ||
+    m.includes('tejido') ||
+    m.includes('algodon') ||
+    m.includes('fiber') ||
+    m.includes('textile') ||
+    m.includes('woven') ||
+    m.includes('cotton') ||
+    m.includes('wool')
+  ) {
     return 'Textil';
   }
-  if (m.includes('oro')) {
+  if (
+    m.includes('oro') ||
+    m.includes('plata') ||
+    m.includes('cobre') ||
+    m.includes('tumbaga') ||
+    m.includes('metal') ||
+    m.includes('gold') ||
+    m.includes('silver') ||
+    m.includes('copper') ||
+    m.includes('bronze')
+  ) {
     return 'Oro y metalurgia';
   }
-  if (m.includes('piedra') || m.includes('caliza')) {
+  if (
+    m.includes('piedra') ||
+    m.includes('caliza') ||
+    m.includes('jade') ||
+    m.includes('obsidiana') ||
+    m.includes('basalto') ||
+    m.includes('stone') ||
+    m.includes('limestone') ||
+    m.includes('obsidian') ||
+    m.includes('basalt') ||
+    m.includes('greenstone')
+  ) {
     return 'Piedra';
   }
-  if (m.includes('hueso')) {
+  if (
+    m.includes('hueso') ||
+    m.includes('concha') ||
+    m.includes('madera') ||
+    m.includes('bone') ||
+    m.includes('shell') ||
+    m.includes('wood')
+  ) {
     return 'Hueso tallado';
   }
   return 'Otros materiales';
@@ -42,16 +92,23 @@ export interface CollectionFacets {
   cultures: { value: string; count: number }[];
   materials: { value: string; count: number }[];
   museums: { id: MuseumId; name: string; count: number }[];
-  regions: { value: RegionName; count: number }[];
+  channels: { id: IngestionChannel; count: number }[];
+  regions: { value: ArtworkRegion; count: number }[];
   eras: { id: EraBucketId; count: number }[];
+  yearRange: { min: number; max: number };
+  undatedCount: number;
 }
 
 export function extractFacets(objects: readonly ArtworkObject[]): CollectionFacets {
   const cultureCounts = new Map<string, number>();
   const materialCounts = new Map<string, number>();
   const museumMap = new Map<MuseumId, { name: string; count: number }>();
-  const regionCounts = new Map<RegionName, number>();
+  const channelCounts = new Map<IngestionChannel, number>();
+  const regionCounts = new Map<ArtworkRegion, number>();
   const eraCounts = new Map<EraBucketId, number>();
+  let minYear = Number.POSITIVE_INFINITY;
+  let maxYear = Number.NEGATIVE_INFINITY;
+  let undatedCount = 0;
 
   for (const region of ALL_REGIONS) {
     regionCounts.set(region, 0);
@@ -69,9 +126,30 @@ export function extractFacets(objects: readonly ArtworkObject[]): CollectionFace
       museumMap.set(obj.museum.id, { name: obj.museum.name, count: 1 });
     }
 
+    const ch = obj.ingestion_channel ?? inferIngestionChannel(obj.museum.id);
+    channelCounts.set(ch, (channelCounts.get(ch) ?? 0) + 1);
+
     regionCounts.set(obj.region, (regionCounts.get(obj.region) ?? 0) + 1);
     const eraId = classifyEra(obj);
     eraCounts.set(eraId, (eraCounts.get(eraId) ?? 0) + 1);
+
+    if (obj.date_start === null && obj.date_end === null) {
+      undatedCount += 1;
+    } else {
+      const start = obj.date_start ?? obj.date_end;
+      const end = obj.date_end ?? obj.date_start;
+      if (start !== null && start < minYear) minYear = start;
+      if (end !== null && end > maxYear) maxYear = end;
+    }
+  }
+
+  const unassignedCount = regionCounts.get('Región por definir') ?? 0;
+  const regionsList: { value: ArtworkRegion; count: number }[] = ALL_REGIONS.map((value) => ({
+    value,
+    count: regionCounts.get(value) ?? 0,
+  }));
+  if (unassignedCount > 0) {
+    regionsList.push({ value: 'Región por definir', count: unassignedCount });
   }
 
   return {
@@ -86,11 +164,14 @@ export function extractFacets(objects: readonly ArtworkObject[]): CollectionFace
       name: info.name,
       count: info.count,
     })),
-    regions: ALL_REGIONS.map((value) => ({
-      value,
-      count: regionCounts.get(value) ?? 0,
-    })),
+    channels: [...channelCounts.entries()].map(([id, count]) => ({ id, count })),
+    regions: regionsList,
     eras: [...eraCounts.entries()].map(([id, count]) => ({ id, count })),
+    yearRange: {
+      min: Number.isFinite(minYear) ? minYear : -3000,
+      max: Number.isFinite(maxYear) ? maxYear : 1600,
+    },
+    undatedCount,
   };
 }
 
@@ -132,6 +213,25 @@ export function filterAndPaginateCollection(
     if (filters.museum && obj.museum.id !== filters.museum) {
       return false;
     }
+    if (filters.channel) {
+      const ch = obj.ingestion_channel ?? inferIngestionChannel(obj.museum.id);
+      if (ch !== filters.channel) {
+        return false;
+      }
+    }
+    if (filters.onlyUndated && obj.date_start !== null) {
+      return false;
+    }
+    if (filters.yearMin !== null) {
+      if (obj.date_start === null && obj.date_end === null) return false;
+      const objEnd = obj.date_end ?? obj.date_start ?? -Infinity;
+      if (objEnd < filters.yearMin) return false;
+    }
+    if (filters.yearMax !== null) {
+      if (obj.date_start === null && obj.date_end === null) return false;
+      const objStart = obj.date_start ?? obj.date_end ?? Infinity;
+      if (objStart > filters.yearMax) return false;
+    }
     if (filters.onlyWithPhoto && !obj.image_thumb_400) {
       return false;
     }
@@ -139,7 +239,7 @@ export function filterAndPaginateCollection(
       const haystack = normalizeText(
         [
           obj.title_es,
-          obj.title_original,
+          obj.title_original ?? '',
           obj.culture,
           obj.place_of_origin,
           obj.region,
@@ -182,6 +282,11 @@ export function filterAndPaginateCollection(
         if (a.date_start === null) return 1;
         if (b.date_start === null) return -1;
         return a.date_start - b.date_start;
+      }
+      case 'completeness': {
+        const compA = a.completeness_score ?? 0;
+        const compB = b.completeness_score ?? 0;
+        return compB - compA || a.title_es.localeCompare(b.title_es, 'es');
       }
       case 'recent':
       default: {
@@ -236,42 +341,53 @@ export interface GuideReply {
 }
 
 /**
- * Deterministic collection guide that answers strictly from objects.json.
+ * Deterministic collection guide that answers strictly from verified ArtworkObjects.
  * Refuses to invent facts and replies honestly when data is absent.
  */
 export function answerFromCollectionData(
   question: string,
-  objects: readonly ArtworkObject[]
+  objects: readonly ArtworkObject[],
+  lang: 'es' | 'en' = 'es'
 ): GuideReply {
+  const isEn = lang === 'en';
   const q = normalizeText(question);
   if (!q) {
     return {
-      answer: 'Escribe una cultura, museo, material o número de inventario para consultar los datos verificados de la muestra.',
+      answer: isEn
+        ? 'Enter a culture, museum, material, or inventory number to query the verified collection records.'
+        : 'Escribe una cultura, museo, material o número de inventario para consultar los datos verificados de la colección.',
       matchedObjects: [],
     };
   }
 
-  // Explicit check for excluded Kuba cup or unsupported topics
+  // Explicit check for excluded Kuba cup
   if (q.includes('kuba') || q.includes('2025.336') || q.includes('congo')) {
     return {
-      answer: 'La copa Kuba (Inv. 2025.336, República Democrática del Congo) fue excluida de esta muestra porque no es patrimonio precolombino americano. El detalle aparece documentado en data/NOTES.md.',
+      answer: isEn
+        ? 'The Kuba cup (Inv. 2025.336, Democratic Republic of the Congo) was explicitly excluded from the Pre-Columbian catalog because it is African heritage rather than Indigenous American.'
+        : 'La copa Kuba (Inv. 2025.336, República Democrática del Congo) fue excluida explícitamente del catálogo precolombino porque corresponde a patrimonio africano y no americano.',
       matchedObjects: [],
     };
   }
 
-  if (q.includes('amazon')) {
+  const amazonPieces = objects.filter((o) => o.region === 'Amazonía');
+  if (q.includes('amazon') && amazonPieces.length === 0) {
     return {
-      answer: 'No lo sé a partir de estos datos: la muestra verificada actual contiene 0 obras de la Amazonía porque no se encontró una pieza amazónica con inventario, enlace permanente e imagen CC0 verificables en ambos museos.',
+      answer: isEn
+        ? `I cannot verify this from the dataset: the active catalog (${objects.length} works) holds 0 Amazonian pieces with verifiable inventory, permanent URL, and open-access photograph.`
+        : `No lo sé a partir de estos datos: el conjunto verificado actual (${objects.length} obras) contiene 0 obras de la Amazonía con inventario, enlace permanente e imagen abierta verificables.`,
       matchedObjects: [],
     };
   }
 
-  // Match by inventory number, culture, museum, region, material, or title tokens
   const stopWords = new Set([
     'que', 'cual', 'cuales', 'hay', 'sobre', 'obras', 'obra', 'pieza', 'piezas',
     'del', 'de', 'la', 'el', 'los', 'las', 'en', 'un', 'una', 'con', 'por',
     'para', 'museo', 'cultura', 'fecha', 'material', 'tiene', 'tienen', 'donde',
     'cuando', 'como', 'son', 'esta', 'este', 'datos', 'muestra', 'ver', 'dime',
+    'what', 'which', 'are', 'there', 'about', 'works', 'work', 'piece', 'pieces',
+    'the', 'for', 'with', 'from', 'museum', 'culture', 'date', 'have', 'where',
+    'when', 'how', 'data', 'show', 'tell', 'why', 'not',
   ]);
   const tokens = q
     .split(/[^a-z0-9.]+/)
@@ -279,7 +395,9 @@ export function answerFromCollectionData(
 
   if (tokens.length === 0) {
     return {
-      answer: 'No lo sé a partir de estos datos. Prueba preguntando por una cultura (por ejemplo, Valdivia, Maya, Chancay, Nasca, Taíno), un museo (Rietberg o Cleveland) o un material (oro, textil, piedra).',
+      answer: isEn
+        ? 'Not found in these verified records. Try asking about a culture (Valdivia, Maya, Chancay, Nasca, Taíno), a museum (Rietberg, Cleveland, Birmingham), or a material (gold, textile, stone).'
+        : 'No lo sé a partir de estos datos. Prueba preguntando por una cultura (Valdivia, Maya, Chancay, Nasca, Taíno), un museo (Rietberg, Cleveland, Birmingham) o un material (oro, textil, piedra).',
       matchedObjects: [],
     };
   }
@@ -287,7 +405,7 @@ export function answerFromCollectionData(
   const scored = objects
     .map((obj) => {
       const fields = normalizeText(
-        `${obj.title_es} ${obj.title_original} ${obj.culture} ${obj.place_of_origin} ${obj.region} ${obj.material} ${obj.museum.name} ${obj.inventory_number} ${obj.date_label} ${obj.era}`
+        `${obj.title_es} ${obj.title_original ?? ''} ${obj.culture} ${obj.place_of_origin} ${obj.region} ${obj.material} ${obj.museum.name} ${obj.inventory_number} ${obj.date_label} ${obj.era}`
       );
       let hits = 0;
       for (const token of tokens) {
@@ -300,19 +418,29 @@ export function answerFromCollectionData(
 
   if (scored.length === 0) {
     return {
-      answer: 'No lo sé a partir de estos datos. La guía solo responde con información verificada de las 19 piezas de Museum Rietberg y Cleveland Museum of Art incluidas en esta demo.',
+      answer: isEn
+        ? `Not found in these verified records. The guide only answers from the ${objects.length} loaded works (Museum Rietberg, Cleveland Museum of Art, and Birmingham Museum of Art).`
+        : `No lo sé a partir de estos datos. La guía solo responde con información verificada de las ${objects.length} obras cargadas (Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art).`,
       matchedObjects: [],
     };
   }
 
   const top = scored.slice(0, 4).map((s) => s.obj);
-  const summaryLines = top.map(
-    (o) => `• ${o.title_es} (${o.culture}, ${o.date_label}) — ${o.material}; ${o.museum.name}, inv. ${o.inventory_number}.`
-  );
-  const extraCount = scored.length > 4 ? `\nTambién coinciden otras ${scored.length - 4} obras en la colección.` : '';
+  const summaryLines = top.map((o) => {
+    const labelTitle = isEn && o.title_original_lang === 'en' && o.title_original ? o.title_original : o.title_es;
+    return `• ${labelTitle} (${o.culture}, ${o.date_label}) — ${o.material}; ${o.museum.name}, inv. ${o.inventory_number}.`;
+  });
+  const extraCount =
+    scored.length > 4
+      ? isEn
+        ? `\n${scored.length - 4} additional matching works appear in the active catalog.`
+        : `\nTambién coinciden otras ${scored.length - 4} obras en el archivo activo.`
+      : '';
 
   return {
-    answer: `Encontré ${scored.length} ${scored.length === 1 ? 'pieza verificada' : 'piezas verificadas'} en el conjunto actual:\n${summaryLines.join('\n')}${extraCount}`,
+    answer: isEn
+      ? `Found ${scored.length} verified ${scored.length === 1 ? 'piece' : 'pieces'} in the active dataset:\n${summaryLines.join('\n')}${extraCount}`
+      : `Encontré ${scored.length} ${scored.length === 1 ? 'pieza verificada' : 'piezas verificadas'} en el conjunto actual:\n${summaryLines.join('\n')}${extraCount}`,
     matchedObjects: top,
   };
 }

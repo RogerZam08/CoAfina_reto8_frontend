@@ -51,3 +51,39 @@ test('stale MD5 hash segments for 3 Rietberg objects self-heal to live Commons p
     'https://commons.wikimedia.org/wiki/Special:FilePath/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.389-Stein-mit-Gesicht.jpg?width=500'
   );
 });
+
+test('non-Wikimedia hosted images (Cloudinary / Birmingham) stay lightweight on card variant', () => {
+  const thumb = 'https://res.cloudinary.com/demo/image/upload/c_thumb,w_400/birmingham_vessel.jpg';
+  const full = 'https://res.cloudinary.com/demo/image/upload/birmingham_vessel.jpg';
+
+  const cardSpec = buildResponsiveImageSources({
+    thumbUrl: thumb,
+    fullUrl: full,
+    variant: 'card',
+  });
+  assert.equal(cardSpec.src, thumb);
+
+  const detailSpec = buildResponsiveImageSources({
+    thumbUrl: thumb,
+    fullUrl: full,
+    variant: 'detail',
+  });
+  assert.equal(detailSpec.src, full);
+});
+
+
+test('supports thumb.wikimedia.org resize and strips utm tracking parameters', () => {
+  const dirtyThumb =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Clevelandart_1962.32.jpg/400px-Clevelandart_1962.32.jpg?utm_source=share&utm_medium=social';
+  const cleaned = healWikimediaUrl(dirtyThumb);
+  assert.equal(cleaned.includes('utm_source'), false);
+  assert.equal(cleaned.includes('utm_medium'), false);
+  assert.ok(cleaned.includes('https://thumb.wikimedia.org/wikipedia/commons/thumb/'));
+
+  const resized = wikimediaUrlAtWidth(dirtyThumb, 960);
+  assert.equal(resized.includes('utm_'), false);
+  assert.ok(resized.includes('/960px-'));
+
+  const wide = wikimediaUrlAtWidth(dirtyThumb, 1280);
+  assert.ok(wide.includes('/1280px-'));
+});

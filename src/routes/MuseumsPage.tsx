@@ -1,25 +1,37 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Database,
+  Download,
+  ExternalLink,
+  FileText,
   FlaskConical,
   Scale,
 } from 'lucide-react';
 import { useCollection } from '../context/CollectionContext';
+import {
+  OPEN_DATASETS_SPECS,
+  buildExportUrl,
+  buildInstitutionalRecommendationsMarkdown,
+  buildLocalExportContent,
+  buildLocalReadinessReport,
+} from '../../lib/api';
+import {
+  INGESTION_CHANNEL_LABELS,
+  MUSEUM_META,
+  hasRealDimensions,
+  inferIngestionChannel,
+  type MuseumId,
+} from '../../lib/schema';
 import { runViewTransition } from '../../lib/view-transition';
+import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
 import { cn } from '../../lib/utils';
-
-const PROOF_STATS = [
-  '19 obras verificadas',
-  '2 museos',
-  '0 Amazonía (vitrina honesta)',
-  '3 hashes reparados',
-  '100% CC0',
-] as const;
+import { useLanguage } from '../context/LanguageContext';
 
 interface RecommendationItem {
   id: string;
@@ -123,31 +135,36 @@ const EQUIVALENCE_ROWS = [
     amatohtli: 'inventory_number',
     rietberg: 'Inv.Nr. (p. ej. 2025.614)',
     cleveland: 'accession_number (p. ej. 1962.32)',
+    birmingham: 'Commons object / acc_num (extmetadata)',
     rule: 'Clave obligatoria visible en ficha y cita',
   },
   {
     amatohtli: 'title_es + title_original',
     rietberg: 'título alemán (Figur, Gürtel…)',
     cleveland: 'title en inglés',
+    birmingham: 'título Commons en inglés armonizado',
     rule: 'Traducción al español conservando original e idioma',
   },
   {
     amatohtli: 'date_start / date_end',
     rietberg: 'Wikidata earliest / latest (auditado)',
     cleveland: 'creation_date_earliest / latest',
+    birmingham: 'Date en plantilla Commons (rango normalizado)',
     rule: 'Enteros negativos para a. C.; sin siglo falso en ausentes',
   },
   {
     amatohtli: 'region + place_of_origin',
     rietberg: 'región / país en ficha',
     cleveland: 'culture + find_spot / geography',
+    birmingham: 'categorías culturales en Commons + área macro',
     rule: '4 áreas culturales; sin coordenadas inventadas',
   },
   {
     amatohtli: 'catalog_url + license',
     rietberg: 'rietberg.ch/sammlungen/… · CC0',
     cleveland: 'clevelandart.org/art/… · CC0',
-    rule: 'Enlace permanente obligatorio en cada pieza',
+    birmingham: 'commons.wikimedia.org / artsbma.org · CC BY / CC0',
+    rule: 'Enlace permanente y vía de ingesta declarados',
   },
 ] as const;
 
@@ -162,7 +179,7 @@ const TALLER_EXPERIMENTS = [
   {
     id: 'exp-02',
     name: 'Figuras unificadas en el mapa y Guardián sobre costa real',
-    tests: 'Prueba un único sistema de 19 marcadores precolombinos y el mini-juego Guardián con lista de brechas en vivo.',
+    tests: 'Prueba marcadores precolombinos georreferenciados en Natural Earth y el mini-juego Guardián para 3 museos.',
     to: '/games#guardian',
     cta: 'Jugar Guardián',
   },
@@ -175,122 +192,240 @@ const TALLER_EXPERIMENTS = [
   },
   {
     id: 'exp-04',
-    name: 'Hoja de ruta y cinta continua en Inicio',
-    tests: 'Prueba las tres rutas curatoriales con vista previa inmediata y cinta de datos en movimiento constante.',
-    to: '/home',
-    cta: 'Ver rutas en Inicio',
+    name: 'Guía Curatorial Local y Voces Plurales en fichas abiertas',
+    tests: 'Consulta cualquier obra con citas clicables desde el motor determinista verificado 100% local y lee aportes comunitarios.',
+    to: '/games#guia-curatorial',
+    cta: 'Consultar Guía Curatorial',
   },
 ] as const;
+
+function triggerBlobDownload(content: string, mime: string, filename: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export function MuseumsPage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
-  const { objects } = useCollection();
+  const { objects, readinessData, dataSource } = useCollection();
+  const { lang, tr } = useLanguage();
 
   const [openRecId, setOpenRecId] = useState<string | null>('rec-01');
+  const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
-  // Fix 10b: "Comparador de museos" — 1 Rietberg piece vs 1 Cleveland piece side-by-side
-  const rietbergObjects = useMemo(
-    () => objects.filter((o) => o.museum.id === 'rietberg'),
-    [objects]
-  );
-  const clevelandObjects = useMemo(
-    () => objects.filter((o) => o.museum.id === 'cleveland'),
-    [objects]
+  const readiness = useMemo(
+    () => readinessData ?? buildLocalReadinessReport(objects),
+    [readinessData, objects]
   );
 
-  const [selectedRietbergId, setSelectedRietbergId] = useState<string>('rietberg-2025-614');
-  const [selectedClevelandId, setSelectedClevelandId] = useState<string>('cleveland-1962-32');
+  const objectsByMuseum = useMemo(() => {
+    const map = new Map<MuseumId, typeof objects>();
+    for (const o of objects) {
+      const list = map.get(o.museum.id) ?? [];
+      list.push(o);
+      map.set(o.museum.id, list);
+    }
+    return map;
+  }, [objects]);
 
-  const rietbergPiece = useMemo(
-    () => rietbergObjects.find((o) => o.id === selectedRietbergId) ?? rietbergObjects[0] ?? null,
-    [rietbergObjects, selectedRietbergId]
+  const availableMuseums = useMemo(
+    () =>
+      (['rietberg', 'cleveland', 'birmingham'] as const).filter(
+        (m) => (objectsByMuseum.get(m)?.length ?? 0) > 0
+      ),
+    [objectsByMuseum]
   );
-  const clevelandPiece = useMemo(
-    () => clevelandObjects.find((o) => o.id === selectedClevelandId) ?? clevelandObjects[0] ?? null,
-    [clevelandObjects, selectedClevelandId]
+
+  // 3-museum visual comparator state
+  const [leftMuseumId, setLeftMuseumId] = useState<MuseumId>('rietberg');
+  const [rightMuseumId, setRightMuseumId] = useState<MuseumId>('cleveland');
+  const [leftPieceId, setLeftPieceId] = useState<string>('rietberg-2025-614');
+  const [rightPieceId, setRightPieceId] = useState<string>('cleveland-1962-32');
+
+  // Auto-select Birmingham on the right column if live/merged catalog brings Birmingham works and user hasn't picked one yet
+  const [birminghamAutoPromoted, setBirminghamAutoPromoted] = useState(false);
+  useEffect(() => {
+    const bList = objectsByMuseum.get('birmingham') ?? [];
+    if (!birminghamAutoPromoted && bList.length > 0) {
+      setRightMuseumId('birmingham');
+      setRightPieceId(bList[0].id);
+      setBirminghamAutoPromoted(true);
+    }
+  }, [objectsByMuseum, birminghamAutoPromoted]);
+
+  const leftList = useMemo(
+    () => objectsByMuseum.get(leftMuseumId) ?? objects,
+    [objectsByMuseum, leftMuseumId, objects]
+  );
+  const rightList = useMemo(
+    () => objectsByMuseum.get(rightMuseumId) ?? objects,
+    [objectsByMuseum, rightMuseumId, objects]
+  );
+
+  const leftPiece = useMemo(
+    () => leftList.find((o) => o.id === leftPieceId) ?? leftList[0] ?? null,
+    [leftList, leftPieceId]
+  );
+  const rightPiece = useMemo(
+    () => rightList.find((o) => o.id === rightPieceId) ?? rightList[0] ?? null,
+    [rightList, rightPieceId]
   );
 
   const comparisonFields = useMemo(() => {
-    if (!rietbergPiece || !clevelandPiece) return [];
+    if (!leftPiece || !rightPiece) return [];
 
-    const fmtProv = (o: typeof rietbergPiece) => {
+    const fmtProv = (o: typeof leftPiece) => {
       const prov = o.provenance ?? [];
       return prov.length > 0
         ? prov.map((p) => `${p.period}: ${p.event}`).join(' · ')
         : 'Sin registro publicado';
     };
 
+    const fmtChannel = (o: typeof leftPiece) => {
+      const ch = o.ingestion_channel ?? inferIngestionChannel(o.museum.id);
+      const score = o.completeness_score ?? null;
+      return `${INGESTION_CHANNEL_LABELS[ch]}${score !== null ? ` · ${score}% completitud` : ''}`;
+    };
+
+    const isUncertainDate = (o: typeof leftPiece) =>
+      o.date_start === null ||
+      (o.metadata_gaps ?? []).some((g) => /fecha|date/i.test(g)) ||
+      /correg|error de signo|wikidata/i.test(o.description_es ?? '');
+
     return [
       {
+        label: 'Vía y completitud',
+        left: fmtChannel(leftPiece),
+        right: fmtChannel(rightPiece),
+        leftGap: (leftPiece.completeness_score ?? 100) < 65,
+        rightGap: (rightPiece.completeness_score ?? 100) < 65,
+      },
+      {
         label: 'Título original',
-        rietberg: `«${rietbergPiece.title_original}» (${rietbergPiece.title_original_lang.toUpperCase()})`,
-        cleveland: `«${clevelandPiece.title_original}» (${clevelandPiece.title_original_lang.toUpperCase()})`,
-        rietbergGap: rietbergPiece.title_original.includes('?'),
-        clevelandGap: clevelandPiece.title_original.includes('?'),
+        left: leftPiece.title_original
+          ? `«${leftPiece.title_original}» (${leftPiece.title_original_lang.toUpperCase()})`
+          : 'Sin título original separado',
+        right: rightPiece.title_original
+          ? `«${rightPiece.title_original}» (${rightPiece.title_original_lang.toUpperCase()})`
+          : 'Sin título original separado',
+        leftGap: !leftPiece.title_original || leftPiece.title_original.includes('?'),
+        rightGap: !rightPiece.title_original || rightPiece.title_original.includes('?'),
       },
       {
         label: 'Datación',
-        rietberg: rietbergPiece.date_label,
-        cleveland: clevelandPiece.date_label,
-        rietbergGap:
-          rietbergPiece.id === 'rietberg-2025-614' ||
-          rietbergPiece.id === 'rietberg-2025-616' ||
-          rietbergPiece.id === 'rietberg-2025-424',
-        clevelandGap: clevelandPiece.date_start === null,
+        left: leftPiece.date_label,
+        right: rightPiece.date_label,
+        leftGap: isUncertainDate(leftPiece),
+        rightGap: isUncertainDate(rightPiece),
       },
       {
-        label: 'Región',
-        rietberg: `${rietbergPiece.region} (${rietbergPiece.culture})`,
-        cleveland: `${clevelandPiece.region} (${clevelandPiece.culture})`,
-        rietbergGap: false,
-        clevelandGap: false,
+        label: 'Región y cultura',
+        left: `${leftPiece.region} (${leftPiece.culture})`,
+        right: `${rightPiece.region} (${rightPiece.culture})`,
+        leftGap: false,
+        rightGap: false,
       },
       {
         label: 'Lugar de origen',
-        rietberg: rietbergPiece.place_of_origin,
-        cleveland: clevelandPiece.place_of_origin,
-        rietbergGap: /sin sitio|desconocido/i.test(rietbergPiece.place_of_origin),
-        clevelandGap: /sin sitio|desconocido/i.test(clevelandPiece.place_of_origin),
+        left: leftPiece.place_of_origin,
+        right: rightPiece.place_of_origin,
+        leftGap: /sin sitio|desconocido|no especificad/i.test(leftPiece.place_of_origin),
+        rightGap: /sin sitio|desconocido|no especificad/i.test(rightPiece.place_of_origin),
       },
       {
         label: 'Material',
-        rietberg: rietbergPiece.material,
-        cleveland: clevelandPiece.material,
-        rietbergGap: !rietbergPiece.material,
-        clevelandGap: !clevelandPiece.material,
+        left: leftPiece.material,
+        right: rightPiece.material,
+        leftGap: !leftPiece.material || /sin especificar|desconocido/i.test(leftPiece.material),
+        rightGap: !rightPiece.material || /sin especificar|desconocido/i.test(rightPiece.material),
       },
       {
         label: 'Dimensiones',
-        rietberg: rietbergPiece.dimensions ?? 'No publicadas en el registro abierto',
-        cleveland: clevelandPiece.dimensions ?? 'No publicadas en el registro abierto',
-        rietbergGap: !rietbergPiece.dimensions,
-        clevelandGap: !clevelandPiece.dimensions,
+        left: hasRealDimensions(leftPiece.dimensions)
+          ? (leftPiece.dimensions as string)
+          : 'No publicadas en el registro abierto',
+        right: hasRealDimensions(rightPiece.dimensions)
+          ? (rightPiece.dimensions as string)
+          : 'No publicadas en el registro abierto',
+        leftGap: !hasRealDimensions(leftPiece.dimensions),
+        rightGap: !hasRealDimensions(rightPiece.dimensions),
       },
       {
         label: 'Wikidata QID',
-        rietberg: rietbergPiece.wikidata_qid ?? 'Sin Wikidata QID vinculado',
-        cleveland: clevelandPiece.wikidata_qid ?? 'Sin Wikidata QID vinculado',
-        rietbergGap: !rietbergPiece.wikidata_qid,
-        clevelandGap: !clevelandPiece.wikidata_qid,
+        left: leftPiece.wikidata_qid ?? 'Sin Wikidata QID vinculado',
+        right: rightPiece.wikidata_qid ?? 'Sin Wikidata QID vinculado',
+        leftGap: !leftPiece.wikidata_qid,
+        rightGap: !rightPiece.wikidata_qid,
       },
       {
         label: 'Procedencia',
-        rietberg: fmtProv(rietbergPiece),
-        cleveland: fmtProv(clevelandPiece),
-        rietbergGap: (rietbergPiece.provenance ?? []).length === 0,
-        clevelandGap: (clevelandPiece.provenance ?? []).some((p) =>
-          /galleries|galería|vendido/i.test(p.event)
-        ),
+        left: fmtProv(leftPiece),
+        right: fmtProv(rightPiece),
+        leftGap: (leftPiece.provenance ?? []).length === 0,
+        rightGap:
+          (rightPiece.provenance ?? []).length === 0 ||
+          (rightPiece.provenance ?? []).some((p) =>
+            /galleries|galería|vendido/i.test(p.event)
+          ),
       },
     ];
-  }, [rietbergPiece, clevelandPiece]);
+  }, [leftPiece, rightPiece]);
+
+  const proofStats = useMemo(() => {
+    const amazoniaCount = objects.filter((o) => o.region === 'Amazonía').length;
+    const channelsCount = Array.isArray(readiness.overall.channels_covered)
+      ? readiness.overall.channels_covered.length
+      : readiness.overall.channels_covered;
+    return [
+      `${readiness.overall.total_artworks} obras verificadas`,
+      `${readiness.overall.total_museums} museos · ${channelsCount} vías de ingesta`,
+      `${amazoniaCount} Amazonía (vitrina honesta)`,
+      `${readiness.overall.avg_completeness}% completitud media`,
+      'Licencias abiertas CC0 / CC BY',
+    ];
+  }, [objects, readiness]);
+
+  const handleExportDownload = async (format: 'json' | 'csv' | 'geojson') => {
+    const fallback = buildLocalExportContent(format, objects);
+    if (dataSource === 'live') {
+      try {
+        const res = await fetch(buildExportUrl(format));
+        if (res.ok) {
+          const text = await res.text();
+          triggerBlobDownload(text, fallback.mime, fallback.filename);
+          setDownloadNotice(`Descargado ${fallback.filename} desde la API en vivo.`);
+          return;
+        }
+      } catch {
+        // fall back seamlessly to local export
+      }
+    }
+    triggerBlobDownload(fallback.content, fallback.mime, fallback.filename);
+    setDownloadNotice(`Descargado ${fallback.filename} (${objects.length} obras verificadas).`);
+  };
+
+  const handleDownloadReportMd = () => {
+    const md = buildInstitutionalRecommendationsMarkdown(readiness);
+    triggerBlobDownload(
+      md,
+      'text/markdown;charset=utf-8',
+      'amatohtli-recomendaciones-museos.md'
+    );
+    setDownloadNotice('Descargado amatohtli-recomendaciones-museos.md con métricas de los 3 museos.');
+  };
 
   const scorecard = useMemo(() => {
     const total = objects.length || 1;
     const withCatalog = objects.filter((o) => Boolean(o.source_url)).length;
     const withDates = objects.filter((o) => o.date_start !== null).length;
-    const withDimensions = objects.filter((o) => Boolean(o.dimensions)).length;
+    const withDimensions = objects.filter((o) => hasRealDimensions(o.dimensions)).length;
     const withWikidata = objects.filter((o) => Boolean(o.wikidata_qid)).length;
     return [
       {
@@ -304,7 +439,7 @@ export function MuseumsPage() {
         count: `${withDates}/${objects.length}`,
       },
       {
-        label: 'Dimensiones publicadas',
+        label: 'Dimensiones reales publicadas',
         pct: Math.round((withDimensions / total) * 100),
         count: `${withDimensions}/${objects.length}`,
       },
@@ -324,10 +459,10 @@ export function MuseumsPage() {
         className="overflow-hidden border-b border-[var(--color-border)] bg-[#141413] py-3.5 text-[#f7f6f2]"
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 font-mono text-xs tracking-[0.1em]">
-          {PROOF_STATS.map((stat, idx) => (
+          {proofStats.map((stat, idx) => (
             <span key={stat} className="inline-flex items-center gap-4 whitespace-nowrap">
               <span>{stat}</span>
-              {idx < PROOF_STATS.length - 1 && (
+              {idx < proofStats.length - 1 && (
                 <span aria-hidden="true" className="text-[#f07465]">
                   ●
                 </span>
@@ -337,33 +472,36 @@ export function MuseumsPage() {
         </div>
       </div>
 
-      {/* Editorial intro + live scorecard */}
+      {/* Editorial intro + live scorecard + 3-path Open Data Portal */}
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
         <header className="space-y-5 max-w-4xl">
           <p className="font-mono-label text-[var(--color-muted)]">
-            [ PARA LOS MUSEOS · GUÍA EDITORIAL DE METADATOS ABIERTOS ]
+            [ {tr.museums.eyebrow} ]
           </p>
           <PassingBarTitle
             as="h1"
             className="font-display heading-hero font-medium leading-[0.96] tracking-[-0.04em] text-[var(--color-ink)]"
           >
-            Publicar bien también es devolver.
+            {tr.museums.title}
           </PassingBarTitle>
           <ScrollPaintedText className="font-display text-2xl leading-[1.45] sm:text-3xl">
-            No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos CC0 en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.
+            No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos abiertas en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.
           </ScrollPaintedText>
         </header>
 
         <section aria-labelledby="scorecard-heading" className="space-y-4">
-          <div className="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3">
             <div>
               <p className="font-mono-label text-[var(--color-muted)]">
-                [ AUDITORÍA EN VIVO SOBRE DATA/OBJECTS.JSON ]
+                [ AUDITORÍA EN VIVO · {dataSource === 'live' ? 'API + BASE DE DATOS' : 'RESPALDO LOCAL VERIFICADO'} ]
               </p>
               <h2 id="scorecard-heading" className="mt-1 font-display text-3xl font-medium">
-                Radiografía real de los 19 registros
+                {tr.museums.scorecardTitle} ({objects.length})
               </h2>
             </div>
+            <span className="font-mono text-xs text-[var(--color-accent)]">
+              Completitud media global: {readiness.overall.avg_completeness}%
+            </span>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -388,6 +526,190 @@ export function MuseumsPage() {
             ))}
           </div>
         </section>
+
+        {/* NEW: 3-Way Museum Readiness + Formal Open Data Registry + Real Downloads */}
+        <section
+          aria-labelledby="open-data-portal-heading"
+          data-testid="museums-open-data-portal"
+          className="space-y-6"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3">
+            <div>
+              <p className="inline-flex items-center gap-1.5 font-mono-label text-[var(--color-accent)]">
+                <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>[ {tr.museums.openDataEyebrow} ]</span>
+              </p>
+              <h2 id="open-data-portal-heading" className="mt-1 font-display text-3xl font-medium">
+                {tr.museums.openDataTitle}
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {(['json', 'csv', 'geojson'] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  data-testid={`export-${fmt}-btn`}
+                  onClick={() => handleExportDownload(fmt)}
+                  className="pressable inline-flex h-9 items-center gap-1.5 rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] px-3 font-mono text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{fmt.toUpperCase()}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                data-testid="export-recommendations-md-btn"
+                onClick={handleDownloadReportMd}
+                className="pressable inline-flex h-9 items-center gap-1.5 rounded-[7px] bg-[var(--color-ink)] px-3.5 font-mono text-xs font-medium text-[var(--color-canvas)] cursor-pointer"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{tr.museums.reportMd}</span>
+              </button>
+            </div>
+          </div>
+
+          {downloadNotice && (
+            <p
+              role="status"
+              className="rounded-[8px] border border-[var(--color-accent)]/30 bg-[var(--color-accent)]/10 px-3.5 py-2 font-mono text-xs text-[var(--color-ink)]"
+            >
+              {downloadNotice}
+            </p>
+          )}
+
+          {/* 3-Path Cards (Cleveland Vía 1, Birmingham Vía 2, Rietberg Vía 3) */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            {readiness.collections.map((col) => (
+              <article
+                key={col.id}
+                data-testid={`readiness-card-${col.id}`}
+                className="card-surface p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="inline-flex rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--color-muted)]">
+                      {col.ingestion_channel_label}
+                    </span>
+                    <span className="font-mono text-xs font-semibold tabular-nums text-[var(--color-accent)]">
+                      {col.avg_completeness}%
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-display text-xl font-medium text-[var(--color-ink)]">
+                      {col.name}
+                    </h3>
+                    <p className="font-mono text-[11px] text-[var(--color-muted)]">
+                      {col.city}, {col.country} · {col.total_artworks} obras en sesión
+                    </p>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface)]">
+                    <div
+                      className="h-full bg-[var(--color-accent)]"
+                      style={{ width: `${col.avg_completeness}%` }}
+                    />
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1 font-mono text-[10px]">
+                    <div className="flex justify-between">
+                      <dt className="text-[var(--color-muted)]">Fechas:</dt>
+                      <dd className="tabular-nums font-medium">{col.coverage.dates}%</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-[var(--color-muted)]">Medidas:</dt>
+                      <dd className="tabular-nums font-medium">{col.coverage.dimensions}%</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-[var(--color-muted)]">Wikidata:</dt>
+                      <dd className="tabular-nums font-medium">{col.coverage.wikidata_qid}%</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-[var(--color-muted)]">Alta res.:</dt>
+                      <dd className="tabular-nums font-medium">{col.coverage.high_res_image}%</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                {col.recommendations[0] && (
+                  <div className="rounded-[6px] border border-[var(--color-border)] bg-[var(--color-canvas)] p-3 space-y-1">
+                    <p className="font-mono text-[10px] uppercase text-[var(--color-accent)]">
+                      Prioridad {col.recommendations[0].priority} · {col.recommendations[0].area}
+                    </p>
+                    <p className="text-xs font-medium text-[var(--color-ink)]">
+                      {col.recommendations[0].title}
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-[var(--color-muted)]">
+                      {col.recommendations[0].detail}
+                    </p>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+
+          {/* Formal Open Datasets Registry Table (RT1/RT2) */}
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="open-datasets-caption"
+            className="card-surface table-wrapper focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+          >
+            <table className="responsive-data-table w-full min-w-[700px] text-left text-xs">
+              <caption id="open-datasets-caption" className="sr-only">
+                Catálogo formal de datasets abiertos de Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art
+              </caption>
+              <thead>
+                <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[11px] uppercase text-[var(--color-muted)]">
+                  <th scope="col" className="px-4 py-3">Dataset abierto</th>
+                  <th scope="col" className="px-4 py-3">Vía</th>
+                  <th scope="col" className="px-4 py-3">Licencia</th>
+                  <th scope="col" className="px-4 py-3">Formato / Alcance</th>
+                  <th scope="col" className="px-4 py-3">Fuente</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--color-border)]">
+                {OPEN_DATASETS_SPECS.map((ds) => (
+                  <tr key={ds.id}>
+                    <th scope="row" className="px-4 py-3.5 align-top font-normal">
+                      <p className="font-medium text-[var(--color-ink)]">{ds.name}</p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-muted)]">
+                        {ds.description}
+                      </p>
+                    </th>
+                    <td
+                      data-label="Vía"
+                      className="px-4 py-3.5 align-top font-mono text-[11px] text-[var(--color-ink-secondary)]"
+                    >
+                      {ds.channel}
+                    </td>
+                    <td
+                      data-label="Licencia"
+                      className="px-4 py-3.5 align-top font-mono text-[11px] text-[var(--color-ink)]"
+                    >
+                      {ds.license}
+                    </td>
+                    <td
+                      data-label="Formato / Alcance"
+                      className="px-4 py-3.5 align-top text-[11px] text-[var(--color-ink-secondary)]"
+                    >
+                      <p className="font-mono">{ds.format}</p>
+                      <p className="mt-0.5 text-[var(--color-muted)]">{ds.approx_size}</p>
+                    </td>
+                    <td data-label="Fuente" className="px-4 py-3.5 align-top font-mono text-[11px]">
+                      <a
+                        href={ds.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline whitespace-nowrap"
+                      >
+                        <span>Abrir</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       {/* 9 Recommendations in 3 AA Chapters + Proof Chips (Fix 11) */}
@@ -395,10 +717,13 @@ export function MuseumsPage() {
         <h2 id="recommendations-heading" className="sr-only">
           9 recomendaciones técnicas para museos
         </h2>
-        {RECOMMENDATION_CHAPTERS.map((chapter) => (
+        {RECOMMENDATION_CHAPTERS.map((chapter, chIdx) => (
           <div
             key={chapter.id}
-            className={`border-y border-black/10 py-14 sm:py-16 ${chapter.bgClass}`}
+            className={cn(
+              `border-y border-black/10 py-14 sm:py-16 ${chapter.bgClass}`,
+              chIdx > 0 && 'deferred-section'
+            )}
           >
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
               <div className="space-y-1.5">
@@ -472,7 +797,7 @@ export function MuseumsPage() {
                             className="overflow-hidden"
                           >
                             <p
-                              className={`pb-5 text-sm leading-relaxed w-3/4 lg:w-1/2 ${
+                              className={`pb-5 text-sm leading-relaxed w-full md:w-3/4 lg:w-2/3 ${
                                 chapter.dark ? 'text-[#d4d1c9]' : 'text-[#3f3d39]'
                               }`}
                             >
@@ -490,9 +815,9 @@ export function MuseumsPage() {
         ))}
       </section>
 
-      {/* FIX 10b (NEW SECTION): "COMPARADOR DE MUSEOS" + Schema Equivalence Table + Taller */}
+      {/* FIX 10b (UPGRADED): Visual Side-by-Side 3-Museum Comparator + Schema Equivalence Table + Taller */}
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-14">
-        {rietbergPiece && clevelandPiece && (
+        {leftPiece && rightPiece && (
           <section
             id="comparador-de-museos"
             data-testid="museum-comparator"
@@ -503,75 +828,193 @@ export function MuseumsPage() {
               <div className="space-y-1">
                 <p className="inline-flex items-center gap-1.5 font-mono-label text-[var(--color-accent)]">
                   <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>[ COMPARADOR EN VIVO · RIETBERG VS. CLEVELAND ]</span>
+                  <span>[ {tr.museums.comparatorEyebrow} ]</span>
                 </p>
                 <h2 id="comparator-heading" className="font-display text-3xl font-medium">
-                  Comparador de museos campo por campo
+                  {tr.museums.comparatorTitle}
                 </h2>
               </div>
               <p className="max-w-md text-xs leading-relaxed text-[var(--color-muted)]">
-                Elige una pieza de cada institución para comparar sus 8 campos armonizados. Las celdas resaltadas en amarillo muestran brechas o correcciones reales.
+                {lang === 'en'
+                  ? 'Pick two pieces from any institution (Rietberg, Cleveland, or Birmingham) to compare photography, ingestion pathway, and metadata gaps.'
+                  : 'Elige dos piezas de cualquier institución (Rietberg, Cleveland o Birmingham) para comparar fotografía, vía de ingesta y brechas reales.'}
               </p>
             </div>
 
-            {/* Dual Selectors */}
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="select-rietberg-piece"
-                  className="block font-mono text-[11px] font-semibold uppercase text-[var(--color-ink)]"
-                >
-                  Museum Rietberg · Zúrich ({rietbergObjects.length} piezas)
-                </label>
-                <select
-                  id="select-rietberg-piece"
-                  data-testid="comparator-select-rietberg"
-                  value={rietbergPiece.id}
-                  onChange={(e) => setSelectedRietbergId(e.target.value)}
-                  className="h-10 w-full rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] px-3 text-xs text-[var(--color-ink)]"
-                >
-                  {rietbergObjects.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.title_es} ({o.culture} · Inv. {o.inventory_number})
-                    </option>
-                  ))}
-                </select>
+            {/* Dual Museum + Piece Selectors + Visual Thumbnails */}
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-3 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-canvas)]/70 p-4">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="select-left-museum"
+                      className="block font-mono text-[10px] font-semibold uppercase text-[var(--color-muted)] mb-1"
+                    >
+                      Institución A
+                    </label>
+                    <select
+                      id="select-left-museum"
+                      value={leftMuseumId}
+                      onChange={(e) => {
+                        const nextM = e.target.value as MuseumId;
+                        setLeftMuseumId(nextM);
+                        const first = objectsByMuseum.get(nextM)?.[0];
+                        if (first) setLeftPieceId(first.id);
+                      }}
+                      className="h-9 w-full rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] px-2.5 text-xs text-[var(--color-ink)]"
+                    >
+                      {availableMuseums.map((m) => (
+                        <option key={m} value={m}>
+                          {MUSEUM_META[m].shortName} ({objectsByMuseum.get(m)?.length ?? 0})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="select-left-piece"
+                      className="block font-mono text-[10px] font-semibold uppercase text-[var(--color-muted)] mb-1"
+                    >
+                      Obra A
+                    </label>
+                    <select
+                      id="select-left-piece"
+                      data-testid="comparator-select-rietberg"
+                      value={leftPiece.id}
+                      onChange={(e) => setLeftPieceId(e.target.value)}
+                      className="h-9 w-full rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] px-2.5 text-xs text-[var(--color-ink)]"
+                    >
+                      {leftList.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.title_es} ({o.culture})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 items-center pt-1">
+                  <div className="overflow-hidden rounded-[7px] border border-[var(--color-border)]">
+                    <ArtworkImage
+                      src={leftPiece.image_thumb_400}
+                      fullSrc={leftPiece.image_full}
+                      fallbackSrc={leftPiece.image_fallback}
+                      alt={leftPiece.title_es}
+                      dominantTone={leftPiece.dominant_tone}
+                      variant="card"
+                      aspectClassName="aspect-[4/3]"
+                    />
+                  </div>
+                  <div className="col-span-2 min-w-0 space-y-1">
+                    <span className="inline-flex rounded-[4px] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-accent)]">
+                      {INGESTION_CHANNEL_LABELS[leftPiece.ingestion_channel ?? inferIngestionChannel(leftPiece.museum.id)]}
+                    </span>
+                    <p className="font-display text-base font-medium leading-snug text-[var(--color-ink)] line-clamp-2">
+                      {leftPiece.title_es}
+                    </p>
+                    <p className="font-mono text-[10px] text-[var(--color-muted)] truncate">
+                      {leftPiece.museum.name} · INV. {leftPiece.inventory_number}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="select-cleveland-piece"
-                  className="block font-mono text-[11px] font-semibold uppercase text-[var(--color-ink)]"
-                >
-                  Cleveland Museum of Art · EE. UU. ({clevelandObjects.length} piezas)
-                </label>
-                <select
-                  id="select-cleveland-piece"
-                  data-testid="comparator-select-cleveland"
-                  value={clevelandPiece.id}
-                  onChange={(e) => setSelectedClevelandId(e.target.value)}
-                  className="h-10 w-full rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] px-3 text-xs text-[var(--color-ink)]"
-                >
-                  {clevelandObjects.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.title_es} ({o.culture} · Inv. {o.inventory_number})
-                    </option>
-                  ))}
-                </select>
+              <div className="space-y-3 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-canvas)]/70 p-4">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="select-right-museum"
+                      className="block font-mono text-[10px] font-semibold uppercase text-[var(--color-muted)] mb-1"
+                    >
+                      Institución B
+                    </label>
+                    <select
+                      id="select-right-museum"
+                      value={rightMuseumId}
+                      onChange={(e) => {
+                        const nextM = e.target.value as MuseumId;
+                        setRightMuseumId(nextM);
+                        const first = objectsByMuseum.get(nextM)?.[0];
+                        if (first) setRightPieceId(first.id);
+                      }}
+                      className="h-9 w-full rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] px-2.5 text-xs text-[var(--color-ink)]"
+                    >
+                      {availableMuseums.map((m) => (
+                        <option key={m} value={m}>
+                          {MUSEUM_META[m].shortName} ({objectsByMuseum.get(m)?.length ?? 0})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="select-right-piece"
+                      className="block font-mono text-[10px] font-semibold uppercase text-[var(--color-muted)] mb-1"
+                    >
+                      Obra B
+                    </label>
+                    <select
+                      id="select-right-piece"
+                      data-testid="comparator-select-cleveland"
+                      value={rightPiece.id}
+                      onChange={(e) => setRightPieceId(e.target.value)}
+                      className="h-9 w-full rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] px-2.5 text-xs text-[var(--color-ink)]"
+                    >
+                      {rightList.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.title_es} ({o.culture})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 items-center pt-1">
+                  <div className="overflow-hidden rounded-[7px] border border-[var(--color-border)]">
+                    <ArtworkImage
+                      src={rightPiece.image_thumb_400}
+                      fullSrc={rightPiece.image_full}
+                      fallbackSrc={rightPiece.image_fallback}
+                      alt={rightPiece.title_es}
+                      dominantTone={rightPiece.dominant_tone}
+                      variant="card"
+                      aspectClassName="aspect-[4/3]"
+                    />
+                  </div>
+                  <div className="col-span-2 min-w-0 space-y-1">
+                    <span className="inline-flex rounded-[4px] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-accent)]">
+                      {INGESTION_CHANNEL_LABELS[rightPiece.ingestion_channel ?? inferIngestionChannel(rightPiece.museum.id)]}
+                    </span>
+                    <p className="font-display text-base font-medium leading-snug text-[var(--color-ink)] line-clamp-2">
+                      {rightPiece.title_es}
+                    </p>
+                    <p className="font-mono text-[10px] text-[var(--color-muted)] truncate">
+                      {rightPiece.museum.name} · INV. {rightPiece.inventory_number}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Side-by-side 8-field comparison table */}
-            <div className="overflow-x-auto rounded-[8px] border border-[var(--color-border)]">
-              <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+            {/* Side-by-side 9-field comparison table */}
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="comparator-heading"
+              className="table-wrapper rounded-[8px] border border-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            >
+              <table className="responsive-data-table w-full min-w-[640px] text-left text-xs">
+                <caption className="sr-only">
+                  Comparación de metadatos entre {leftPiece.title_es} y {rightPiece.title_es}
+                </caption>
                 <thead>
                   <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[11px] uppercase text-[var(--color-muted)]">
-                    <th className="w-36 px-3.5 py-2.5">Campo</th>
-                    <th className="px-3.5 py-2.5 text-[var(--color-ink)]">
-                      {rietbergPiece.title_es}
+                    <th scope="col" className="w-36 px-3.5 py-2.5">Campo</th>
+                    <th scope="col" className="px-3.5 py-2.5 text-[var(--color-ink)]">
+                      {leftPiece.title_es}
                     </th>
-                    <th className="px-3.5 py-2.5 text-[var(--color-ink)]">
-                      {clevelandPiece.title_es}
+                    <th scope="col" className="px-3.5 py-2.5 text-[var(--color-ink)]">
+                      {rightPiece.title_es}
                     </th>
                   </tr>
                 </thead>
@@ -585,24 +1028,36 @@ export function MuseumsPage() {
                         {row.label}
                       </th>
                       <td
+                        data-label={leftPiece.title_es}
+                        lang={
+                          row.label === 'Título original' && leftPiece.title_original
+                            ? leftPiece.title_original_lang
+                            : undefined
+                        }
                         className={cn(
                           'px-3.5 py-3 align-top leading-relaxed',
-                          row.rietbergGap
+                          row.leftGap
                             ? 'bg-[#fef9c3] text-[#713f12] border-l-2 border-[#eab308]'
                             : 'text-[var(--color-ink-secondary)]'
                         )}
                       >
-                        {row.rietberg}
+                        {row.left}
                       </td>
                       <td
+                        data-label={rightPiece.title_es}
+                        lang={
+                          row.label === 'Título original' && rightPiece.title_original
+                            ? rightPiece.title_original_lang
+                            : undefined
+                        }
                         className={cn(
                           'px-3.5 py-3 align-top leading-relaxed',
-                          row.clevelandGap
+                          row.rightGap
                             ? 'bg-[#fef9c3] text-[#713f12] border-l-2 border-[#eab308]'
                             : 'text-[var(--color-ink-secondary)]'
                         )}
                       >
-                        {row.cleveland}
+                        {row.right}
                       </td>
                     </tr>
                   ))}
@@ -612,30 +1067,30 @@ export function MuseumsPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 font-mono text-xs">
               <Link
-                to={`/object/${encodeURIComponent(rietbergPiece.id)}`}
+                to={`/object/${encodeURIComponent(leftPiece.id)}`}
                 onClick={(e) => {
                   e.preventDefault();
                   runViewTransition(
-                    () => navigate(`/object/${encodeURIComponent(rietbergPiece.id)}`),
+                    () => navigate(`/object/${encodeURIComponent(leftPiece.id)}`),
                     'forward'
                   );
                 }}
                 className="inline-flex items-center gap-1.5 text-[var(--color-accent)] hover:underline"
               >
-                <span>Abrir ficha Rietberg ({rietbergPiece.inventory_number}) →</span>
+                <span>Abrir ficha {MUSEUM_META[leftPiece.museum.id]?.shortName ?? ''} ({leftPiece.inventory_number}) →</span>
               </Link>
               <Link
-                to={`/object/${encodeURIComponent(clevelandPiece.id)}`}
+                to={`/object/${encodeURIComponent(rightPiece.id)}`}
                 onClick={(e) => {
                   e.preventDefault();
                   runViewTransition(
-                    () => navigate(`/object/${encodeURIComponent(clevelandPiece.id)}`),
+                    () => navigate(`/object/${encodeURIComponent(rightPiece.id)}`),
                     'forward'
                   );
                 }}
                 className="inline-flex items-center gap-1.5 text-[var(--color-accent)] hover:underline"
               >
-                <span>Abrir ficha Cleveland ({clevelandPiece.inventory_number}) →</span>
+                <span>Abrir ficha {MUSEUM_META[rightPiece.museum.id]?.shortName ?? ''} ({rightPiece.inventory_number}) →</span>
               </Link>
             </div>
           </section>
@@ -645,36 +1100,48 @@ export function MuseumsPage() {
         <section aria-labelledby="equivalence-heading" className="space-y-4">
           <div>
             <p className="font-mono-label text-[var(--color-muted)]">
-              [ ARMONIZACIÓN MULTIMUSEO · 2 COLECCIONES ]
+              [ ARMONIZACIÓN MULTIMUSEO · 3 COLECCIONES · 3 VÍAS ]
             </p>
             <h2 id="equivalence-heading" className="mt-1 font-display text-3xl font-medium">
               Tabla de equivalencias de metadatos
             </h2>
           </div>
 
-          <div className="card-surface overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="equivalence-heading"
+            className="card-surface table-wrapper focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+          >
+            <table className="responsive-data-table w-full min-w-[760px] text-left text-xs">
+              <caption className="sr-only">
+                Equivalencias de campos entre el esquema Amatohtli, Museum Rietberg, Cleveland Museum of Art y Birmingham Museum of Art
+              </caption>
               <thead>
                 <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[11px] uppercase text-[var(--color-muted)]">
-                  <th className="px-4 py-3">Campo Amatohtli</th>
-                  <th className="px-4 py-3">Museum Rietberg</th>
-                  <th className="px-4 py-3">Cleveland Museum of Art</th>
-                  <th className="px-4 py-3">Regla editorial</th>
+                  <th scope="col" className="px-4 py-3">Campo Amatohtli</th>
+                  <th scope="col" className="px-4 py-3">Museum Rietberg (Vía 3)</th>
+                  <th scope="col" className="px-4 py-3">Cleveland (Vía 1)</th>
+                  <th scope="col" className="px-4 py-3">Birmingham (Vía 2)</th>
+                  <th scope="col" className="px-4 py-3">Regla editorial</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border)]">
                 {EQUIVALENCE_ROWS.map((row) => (
                   <tr key={row.amatohtli}>
-                    <td className="px-4 py-3.5 font-mono font-semibold text-[var(--color-ink)]">
+                    <th scope="row" className="px-4 py-3.5 font-mono font-semibold text-[var(--color-ink)]">
                       {row.amatohtli}
-                    </td>
-                    <td className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
+                    </th>
+                    <td data-label="Museum Rietberg (Vía 3)" className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
                       {row.rietberg}
                     </td>
-                    <td className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
+                    <td data-label="Cleveland (Vía 1)" className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
                       {row.cleveland}
                     </td>
-                    <td className="px-4 py-3.5 text-[var(--color-muted)]">
+                    <td data-label="Birmingham (Vía 2)" className="px-4 py-3.5 text-[var(--color-ink-secondary)]">
+                      {row.birmingham}
+                    </td>
+                    <td data-label="Regla editorial" className="px-4 py-3.5 text-[var(--color-muted)]">
                       <span className="inline-flex items-center gap-1.5">
                         <CheckCircle2
                           className="h-3.5 w-3.5 shrink-0 text-[var(--color-ink)]"

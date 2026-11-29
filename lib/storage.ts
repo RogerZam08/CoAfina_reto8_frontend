@@ -1,5 +1,4 @@
 const SAVED_KEY = 'amatohtli_saved_v1';
-const TOUR_DISMISSED_KEY = 'amatohtli_tour_dismissed_v1';
 const DOOR_ENTERED_KEY = 'amatohtli_door_entered_v1';
 
 export function readSavedIds(): string[] {
@@ -20,24 +19,6 @@ export function writeSavedIds(ids: readonly string[]): void {
     window.localStorage.setItem(SAVED_KEY, JSON.stringify([...new Set(ids)]));
   } catch {
     // Ignore storage quota errors in private browsing
-  }
-}
-
-export function isTourDismissed(): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    return window.localStorage.getItem(TOUR_DISMISSED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function dismissTourForever(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(TOUR_DISMISSED_KEY, '1');
-  } catch {
-    // Ignore storage quota errors
   }
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, Compass } from 'lucide-react';
 import { ALL_REGIONS, type RegionName } from '../../lib/schema';
 import { cn } from '../../lib/utils';
+import { useCollection } from '../context/CollectionContext';
 
 const PASSPORT_KEY = 'amatohtli_passport_v1';
 const PASSPORT_EVENT = 'amatohtli:passport-change';
@@ -102,7 +103,6 @@ export function usePassport() {
     recordRegion,
     recordObject,
     totalRegions: ALL_REGIONS.length,
-    totalObjects: 19,
     allRegionsComplete: state.visitedRegions.length >= ALL_REGIONS.length,
   };
 }
@@ -122,8 +122,10 @@ export function Passport({
   justStamped = false,
   className,
 }: PassportProps) {
-  const { visitedRegions, viewedObjects, totalRegions, totalObjects, allRegionsComplete, lastStampedKey } =
+  const { objects } = useCollection();
+  const { visitedRegions, viewedObjects, totalRegions, allRegionsComplete, lastStampedKey } =
     usePassport();
+  const totalObjects = objects.length || 19;
 
   if (variant === 'detail' && currentRegion) {
     const objectNumber = currentObjectId

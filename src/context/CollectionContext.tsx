@@ -1,6 +1,20 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { isValidArtworkObject, type ArtworkObject } from '../../lib/schema';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  buildLocalReadinessReport,
+  fetchArtworks,
+  fetchHealth,
+  fetchReadiness,
+  type HealthResponse,
+  type ReadinessResponse,
+} from '../../lib/api';
+import {
+  isValidArtworkObject,
+  normalizeArtworkObject,
+  type ArtworkObject,
+} from '../../lib/schema';
+import type { AppLang } from '../../lib/i18n';
 import { readSavedIds, writeSavedIds } from '../../lib/storage';
+import { useLanguage } from './LanguageContext';
 
 /**
  * Tiny static hero record so Home renders its featured artwork immediately on
@@ -12,8 +26,10 @@ export const FEATURED_HERO_STATIC: ArtworkObject = {
     id: 'cleveland',
     name: 'Cleveland Museum of Art',
     country: 'Estados Unidos',
+    city: 'Cleveland, EE. UU.',
   },
   title_es: 'Panel con mujer noble maya',
+  title: 'Panel con mujer noble maya',
   title_original: 'Panel with Royal Woman',
   title_original_lang: 'en',
   culture: 'Maya',
@@ -22,9 +38,11 @@ export const FEATURED_HERO_STATIC: ArtworkObject = {
   date_start: 750,
   date_end: 850,
   date_label: 'c. 795 d. C. (750–850)',
+  date_display: 'c. 795 d. C. (750–850)',
   era: 'Clásico tardío',
   object_type: 'Relieve en piedra',
   material: 'Piedra caliza tallada',
+  material_technique: 'Piedra caliza tallada',
   dimensions: '60,4 × 69,8 cm',
   inventory_number: '1962.32',
   source_url: 'https://clevelandart.org/art/1962.32',
@@ -41,17 +59,30 @@ export const FEATURED_HERO_STATIC: ArtworkObject = {
   description_es:
     'Relieve en piedra caliza de la cuenca del río Usumacinta que representa a una mujer noble maya con tocado ceremonial y huipil finamente labrado.',
   featured: true,
+  ingestion_channel: 'catalog_api',
+  theme_slug: 'arte-precolombino',
+  completeness_score: 80,
 };
+
+export type DataSourceStatus = 'curated-offline' | 'syncing' | 'live';
 
 interface CollectionContextValue {
   objects: ArtworkObject[];
   loading: boolean;
+  isSyncing: boolean;
+  dataSource: DataSourceStatus;
+  health: HealthResponse | null;
+  readinessData: ReadinessResponse | null;
+  apiError: string | null;
   ensureLoaded: () => void;
+  retrySync: () => void;
   savedIds: Set<string>;
   toggleSave: (id: string) => void;
   isSaved: (id: string) => boolean;
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
+  guideOpen: boolean;
+  setGuideOpen: (open: boolean) => void;
   recentIds: string[];
   recordRecent: (id: string) => void;
 }
@@ -72,54 +103,173 @@ function readRecents(): string[] {
   }
 }
 
+export function mergeCuratedAndLiveObjects(
+  curated: readonly ArtworkObject[],
+  fromDb: readonly ArtworkObject[],
+  activeLang: AppLang = 'es'
+): ArtworkObject[] {
+  const dbById = new Map(fromDb.map((item) => [item.id, item]));
+  const seen = new Set<string>();
+  const merged: ArtworkObject[] = [];
 
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+  for (const item of curated) {
+    seen.add(item.id);
+    const liveMatch = dbById.get(item.id);
+    if (liveMatch) {
+      const useLiveTranslated = activeLang === 'en';
+      merged.push({
+        ...item,
+        title_es: liveMatch.title_es || item.title_es,
+        title: liveMatch.title || item.title,
+        description_es: liveMatch.description_es ?? item.description_es,
+        culture: useLiveTranslated && liveMatch.culture ? liveMatch.culture : item.culture,
+        place_of_origin:
+          useLiveTranslated && liveMatch.place_of_origin
+            ? liveMatch.place_of_origin
+            : item.place_of_origin,
+        material: useLiveTranslated && liveMatch.material ? liveMatch.material : item.material,
+        material_technique:
+          useLiveTranslated && liveMatch.material_technique
+            ? liveMatch.material_technique
+            : item.material_technique,
+        object_type:
+          useLiveTranslated && liveMatch.object_type ? liveMatch.object_type : item.object_type,
+        era: useLiveTranslated && liveMatch.era ? liveMatch.era : item.era,
+        date_label: useLiveTranslated && liveMatch.date_label ? liveMatch.date_label : item.date_label,
+        date_display:
+          useLiveTranslated && liveMatch.date_display ? liveMatch.date_display : item.date_display,
+        coordinates: item.coordinates ?? liveMatch.coordinates ?? null,
+        completeness_score: liveMatch.completeness_score ?? item.completeness_score,
+        metadata_gaps: liveMatch.metadata_gaps ?? item.metadata_gaps,
+        ingestion_channel: liveMatch.ingestion_channel ?? item.ingestion_channel,
+      });
+    } else {
+      merged.push(item);
+    }
+  }
+
+  for (const item of fromDb) {
+    if (!seen.has(item.id) && isValidArtworkObject(item)) {
+      seen.add(item.id);
+      merged.push(item);
+    }
+  }
+
+  return merged;
+}
+
 export function CollectionProvider({ children }: { children: React.ReactNode }) {
+  const { lang } = useLanguage();
+  const prevLangRef = useRef<AppLang>(lang);
   const [objects, setObjects] = useState<ArtworkObject[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [dataSource, setDataSource] = useState<DataSourceStatus>('curated-offline');
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [readinessData, setReadinessData] = useState<ReadinessResponse | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [hasRequestedLoad, setHasRequestedLoad] = useState(false);
   const [savedList, setSavedList] = useState<string[]>(() => readSavedIds());
   const [commandOpen, setCommandOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [recentIds, setRecentIds] = useState<string[]>(() => readRecents());
 
-  const ensureLoaded = useCallback(() => {
-  if (hasRequestedLoad) return;
-  setHasRequestedLoad(true);
-  setLoading(true);
+  const syncWithBackend = useCallback(
+    async (baseCurated: readonly ArtworkObject[], activeLang: AppLang) => {
+      setIsSyncing(true);
+      setDataSource((prev) => (prev === 'live' ? 'live' : 'syncing'));
+      setApiError(null);
 
-  const loadCurated = import('../../data/objects.json').then(
-    (mod) => (mod.default ?? mod) as ArtworkObject[]
+      try {
+        const [artResult, healthRes] = await Promise.all([
+          fetchArtworks({ lang: activeLang }, 6000),
+          fetchHealth(5000),
+        ]);
+
+        if (healthRes) {
+          setHealth(healthRes);
+        }
+
+        if (artResult.source === 'live' && artResult.items.length > 0) {
+          const merged = mergeCuratedAndLiveObjects(baseCurated, artResult.items, activeLang);
+          setObjects(merged);
+          setDataSource('live');
+          const readiness = await fetchReadiness(merged, 6000);
+          setReadinessData(readiness);
+        } else {
+          setDataSource('curated-offline');
+          setApiError('Modo respaldo local activo (backend no disponible)');
+          const readiness = buildLocalReadinessReport(baseCurated);
+          setReadinessData(readiness);
+        }
+      } catch {
+        setDataSource('curated-offline');
+        setApiError('Modo respaldo local activo (backend no disponible)');
+        setReadinessData(buildLocalReadinessReport(baseCurated));
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    []
   );
 
-  const loadApi = fetch(`${API_BASE}/api/artworks`)
-    .then((res) => (res.ok ? res.json() : []))
-    .then((data) =>
-      Array.isArray(data) ? (data as ArtworkObject[]).filter(isValidArtworkObject) : []
-    )
-    .catch(() => [] as ArtworkObject[]);
+  const loadCuratedObjects = useCallback(async (): Promise<ArtworkObject[]> => {
+    const mod = await import('../../data/objects.json');
+    const rawList = (mod.default ?? mod) as unknown[];
+    return rawList
+      .map((item) => normalizeArtworkObject(item))
+      .filter((item): item is ArtworkObject => item !== null && isValidArtworkObject(item));
+  }, []);
 
-  Promise.all([loadCurated, loadApi])
-    .then(([curated, fromDb]) => {
-      const seen = new Set(curated.map((item) => item.id));
-      const merged = [...curated];
-      for (const item of fromDb) {
-        if (!seen.has(item.id)) {
-          seen.add(item.id);
-          merged.push(item);
+  const ensureLoaded = useCallback(() => {
+    if (hasRequestedLoad) return;
+    setHasRequestedLoad(true);
+    setLoading(true);
+
+    // Offline-first: render local curated catalog immediately, then merge live API in background
+    loadCuratedObjects()
+      .then((curated) => {
+        setObjects(curated);
+        setReadinessData(buildLocalReadinessReport(curated));
+        setLoading(false);
+        void syncWithBackend(curated, lang);
+      })
+      .catch(() => {
+        setObjects([FEATURED_HERO_STATIC]);
+        setReadinessData(buildLocalReadinessReport([FEATURED_HERO_STATIC]));
+        setLoading(false);
+      });
+  }, [hasRequestedLoad, lang, loadCuratedObjects, syncWithBackend]);
+
+  const retrySync = useCallback(() => {
+    loadCuratedObjects()
+      .then((curated) => {
+        if (objects.length === 0) {
+          setObjects(curated);
         }
-      }
-      setObjects(merged);
-    })
-    .finally(() => {
-      setLoading(false);
-    });
-}, [hasRequestedLoad]);
-  // If the user opens the command palette, ensure collection data is loaded
+        void syncWithBackend(curated, lang);
+      })
+      .catch(() => undefined);
+  }, [lang, loadCuratedObjects, objects.length, syncWithBackend]);
+
+  // Re-sync live catalog with ?lang= when user switches interface language after loading
   useEffect(() => {
-    if (commandOpen && !hasRequestedLoad) {
+    if (!hasRequestedLoad || prevLangRef.current === lang) {
+      prevLangRef.current = lang;
+      return;
+    }
+    prevLangRef.current = lang;
+    void loadCuratedObjects()
+      .then((curated) => syncWithBackend(curated, lang))
+      .catch(() => undefined);
+  }, [lang, hasRequestedLoad, loadCuratedObjects, syncWithBackend]);
+
+  // If the user opens the command palette or AI guide, ensure collection data is loaded
+  useEffect(() => {
+    if ((commandOpen || guideOpen) && !hasRequestedLoad) {
       ensureLoaded();
     }
-  }, [commandOpen, hasRequestedLoad, ensureLoaded]);
+  }, [commandOpen, guideOpen, hasRequestedLoad, ensureLoaded]);
 
   const savedIds = useMemo(() => new Set(savedList), [savedList]);
 
@@ -150,23 +300,40 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     () => ({
       objects,
       loading,
+      isSyncing,
+      dataSource,
+      health,
+      readinessData,
+      apiError,
       ensureLoaded,
+      retrySync,
       savedIds,
       toggleSave,
       isSaved,
       commandOpen,
       setCommandOpen,
+      guideOpen,
+      setGuideOpen,
       recentIds,
       recordRecent,
     }),
     [
       objects,
       loading,
+      isSyncing,
+      dataSource,
+      health,
+      readinessData,
+      apiError,
       ensureLoaded,
+      retrySync,
       savedIds,
       toggleSave,
       isSaved,
       commandOpen,
+      setCommandOpen,
+      guideOpen,
+      setGuideOpen,
       recentIds,
       recordRecent,
     ]

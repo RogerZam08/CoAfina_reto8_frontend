@@ -47,3 +47,12 @@
    - Usar buckets estándar de Wikimedia (`500px` / `330px`) o un proxy de imágenes (`next/image` o Cloudinary `w_400,q_auto,f_auto`) para garantizar WebP/AVIF ≤ 40 KB por tarjeta.
 5. **Alojamiento siempre cálido si se conserva backend:**
    - Mantener el frontend en Vercel y migrar el API fuera de un tier gratuito que hiberna (por ejemplo, Cloud Run con `min-instances=1`, Fly.io o Next.js Route Handlers con `use cache`).
+
+---
+
+## 4. Evolución implementada (Bun 1.4+, Offline-First y 3 Vías)
+
+- **Limpieza de dependencias y bundler:** Se eliminaron dependencias de servidor y SDKs innecesarios (`express`, `dotenv`, `autoprefixer`, `esbuild`, `tsx`, `@ui-sdk/core`), el directorio `.aistudio/` (~31 MB) y código muerto; se consolidó **Bun 1.4.5+** con `bun.lock` único (`bun test`, `tsc --noEmit`, `vite build`).
+- **Carga Offline-First sin bloqueo de backend:** `CollectionContext` inicializa con los registros verificados de `data/objects.json` (`loading = false` desde el primer frame) y fusiona en segundo plano `/api/artworks` y `/api/collections/readiness` mediante `AbortController` (timeout de 6 s) y proxy Vite (`/api`, `/images`).
+- **Imágenes no-Wikimedia (Cloudinary / Birmingham) optimizadas en grilla:** `lib/images.ts` respeta la variante `card` usando `image_thumb_400` en lugar de descargar `image_full` cuando el host no usa Thumbor de Wikimedia.
+- **Lupa 2.5× y mapa escalable:** `LookingRoomZoom` calcula coordenadas exactas sobre el rectángulo zoom+pan sin desplazar la lente; `MapPage` aplica agrupación regional cuando el catálogo supera 30 obras.

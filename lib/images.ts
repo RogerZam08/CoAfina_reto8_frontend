@@ -1,5 +1,5 @@
 /**
- * Verified responsive image engine for Amatohtli v4.
+ * Verified responsive image engine for Amatohtli v6+.
  *
  * Key findings verified live via HTTP HEAD against Wikimedia Commons (27 Nov 2026):
  * 1. Wikimedia Thumbor returns HTTP 400 for non-standard widths (/800px-, /1200px-, /1600px-),
@@ -9,6 +9,8 @@
  *    resolve with HTTP 200 at b/b3, 4/46, 9/99 (and via Special:FilePath/<filename>?width=...).
  * 3. rietberg-2025-936 (Faja textil inca) is a 452px original served directly from
  *    upload.wikimedia.org without a /thumb/ path, so it must never be upscaled.
+ * 4. For non-Wikimedia URLs (Cloudinary, Cleveland CDN, Birmingham), `card` MUST prefer
+ *    `healedThumb` instead of `healedFull` so 700+ artwork grids stay fast on mobile.
  */
 
 export type ImageVariant = 'hero' | 'cover' | 'card' | 'detail' | 'zoom';
@@ -31,10 +33,35 @@ const STALE_RIETBERG_HASH_REWRITES: readonly [string, string][] = [
 ];
 
 /**
- * Self-heals known stale Wikimedia MD5 directory paths without mutating data/objects.json.
+ * Strips tracking `utm_*` parameters that may appear on external CDN or DB image URLs.
+ */
+export function stripTrackingQueryParams(url: string): string {
+  if (!url || !url.includes('utm_')) return url;
+  try {
+    const parsed = new URL(url);
+    let mutated = false;
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (key.toLowerCase().startsWith('utm_')) {
+        parsed.searchParams.delete(key);
+        mutated = true;
+      }
+    }
+    return mutated ? parsed.toString() : url;
+  } catch {
+    return url
+      .replace(/[?&]utm_[^&]*/gi, '')
+      .replace(/[?&]$/, '')
+      .replace(/\?&/, '?');
+  }
+}
+
+/**
+ * Self-heals known stale Wikimedia MD5 directory paths without mutating data/objects.json
+ * and removes any `utm_*` tracking parameters while supporting both `upload.wikimedia.org`
+ * and `thumb.wikimedia.org`.
  */
 export function healWikimediaUrl(url: string): string {
-  let out = url;
+  let out = stripTrackingQueryParams(url);
   for (const [stale, live] of STALE_RIETBERG_HASH_REWRITES) {
     if (out.includes(stale)) {
       out = out.replace(stale, live);
@@ -57,7 +84,11 @@ export function buildSpecialFilePathFallback(url: string, width?: number): strin
 }
 
 export function isWikimediaThumbUrl(url: string): boolean {
-  return url.includes('/thumb/') && /\/\d+px-/.test(url);
+  return (
+    (url.includes('upload.wikimedia.org/') || url.includes('thumb.wikimedia.org/')) &&
+    url.includes('/thumb/') &&
+    /\/\d+px-/.test(url)
+  );
 }
 
 /**
@@ -89,14 +120,28 @@ export function buildResponsiveImageSources(params: {
   const variant = params.variant ?? 'card';
   const healedThumb = healWikimediaUrl(params.thumbUrl);
   const healedFull = params.fullUrl ? healWikimediaUrl(params.fullUrl) : undefined;
+  const healedFallback = params.fallbackUrl ? healWikimediaUrl(params.fallbackUrl) : undefined;
   const thumbCapable = isWikimediaThumbUrl(healedThumb);
 
   if (!thumbCapable) {
-    const safeSrc = healedFull ?? healedThumb;
+    // Cards and small thumbnails MUST prefer healedThumb (e.g. Cloudinary w_400 or Birmingham/Cleveland thumb)
+    const safeSrc =
+      variant === 'card'
+        ? healedThumb || healedFull || healedFallback || ''
+        : healedFull || healedThumb || healedFallback || '';
+
+    const specialFallback = buildSpecialFilePathFallback(
+      safeSrc,
+      variant === 'card' ? 500 : 1280
+    );
+
     return {
       src: safeSrc,
-      fallbackSrc: params.fallbackUrl ?? buildSpecialFilePathFallback(safeSrc),
-      intermediateSrc: safeSrc,
+      fallbackSrc:
+        healedFallback ??
+        (healedThumb && healedThumb !== safeSrc ? healedThumb : undefined) ??
+        specialFallback,
+      intermediateSrc: healedThumb || safeSrc,
       widths: [],
     };
   }
@@ -111,7 +156,7 @@ export function buildResponsiveImageSources(params: {
       src: u1280,
       srcSet: `${u960} 960w, ${u1280} 1280w, ${u1920} 1920w`,
       sizes: '(max-width: 640px) 960px, (max-width: 1440px) 1280px, 1920px',
-      fallbackSrc: params.fallbackUrl ?? buildSpecialFilePathFallback(healedThumb, 1280) ?? u960,
+      fallbackSrc: healedFallback ?? buildSpecialFilePathFallback(healedThumb, 1280) ?? u960,
       intermediateSrc: u960,
       widths: [960, 1280, 1920],
     };
@@ -122,7 +167,7 @@ export function buildResponsiveImageSources(params: {
       src: u1280,
       srcSet: `${u500} 500w, ${u960} 960w, ${u1280} 1280w`,
       sizes: '(max-width: 640px) 95vw, (max-width: 1024px) 80vw, 1200px',
-      fallbackSrc: params.fallbackUrl ?? buildSpecialFilePathFallback(healedThumb, 960) ?? u500,
+      fallbackSrc: healedFallback ?? buildSpecialFilePathFallback(healedThumb, 960) ?? u500,
       intermediateSrc: u960,
       widths: [500, 960, 1280],
     };
@@ -133,7 +178,7 @@ export function buildResponsiveImageSources(params: {
       src: u1280,
       srcSet: `${u500} 500w, ${u960} 960w, ${u1280} 1280w, ${u1920} 1920w`,
       sizes: '(max-width: 1024px) 96vw, 62vw',
-      fallbackSrc: params.fallbackUrl ?? healedFull ?? buildSpecialFilePathFallback(healedThumb, 1280),
+      fallbackSrc: healedFallback ?? healedFull ?? buildSpecialFilePathFallback(healedThumb, 1280),
       intermediateSrc: u1280,
       widths: [500, 960, 1280, 1920],
     };
@@ -144,7 +189,7 @@ export function buildResponsiveImageSources(params: {
       src: healedFull ?? u1920,
       srcSet: `${u1280} 1280w, ${u1920} 1920w`,
       sizes: '95vw',
-      fallbackSrc: params.fallbackUrl ?? u1280,
+      fallbackSrc: healedFallback ?? buildSpecialFilePathFallback(healedThumb, 1920) ?? u1280,
       intermediateSrc: u1280,
       widths: [1280, 1920],
     };
@@ -155,7 +200,7 @@ export function buildResponsiveImageSources(params: {
     src: u500,
     srcSet: `${u500} 500w, ${u960} 960w`,
     sizes: '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px',
-    fallbackSrc: params.fallbackUrl ?? buildSpecialFilePathFallback(healedThumb, 500),
+    fallbackSrc: healedFallback ?? buildSpecialFilePathFallback(healedThumb, 500),
     intermediateSrc: u500,
     widths: [500, 960],
   };

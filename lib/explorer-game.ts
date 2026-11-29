@@ -393,7 +393,7 @@ export function saveCustomGallery(gallery: CustomGallery): CustomGallery[] {
 
 export function encodeGalleryShareParam(gallery: Pick<CustomGallery, 'name' | 'objectIds'>): string {
   const safeName = gallery.name.trim().slice(0, 48).replace(/[|~]/g, '');
-  const safeIds = gallery.objectIds.slice(0, 19).join(',');
+  const safeIds = gallery.objectIds.slice(0, 30).join(',');
   return `${safeName}|${safeIds}`;
 }
 

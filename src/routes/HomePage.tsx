@@ -253,7 +253,7 @@ export function HomePage() {
                   transition={{ duration: 0.5, delay: 0.08, ease: OSMO_EASE }}
                   className="max-w-xl text-sm leading-relaxed text-[#f7f6f2]/82 sm:text-base"
                 >
-                  Obras precolombinas verificadas del Museum Rietberg y el Cleveland Museum of Art, reunidas en una sola exploración con metadatos honestos y enlaces de catálogo.
+                  Obras precolombinas verificadas del Museum Rietberg, el Cleveland Museum of Art y el Birmingham Museum of Art, reunidas en una sola exploración con metadatos honestos y enlaces de catálogo.
                 </motion.p>
               </div>
 
@@ -480,7 +480,7 @@ export function HomePage() {
                 </h2>
               </div>
               <span className="font-mono text-xs text-[#524b42]">
-                6 DE 19 OBRAS VERIFICADAS
+                {featuredSix.length} DE {objects.length || 19} OBRAS VERIFICADAS
               </span>
             </div>
 
@@ -621,7 +621,7 @@ export function HomePage() {
               La repatriación digital empieza con metadatos legibles.
             </h2>
             <p className="text-sm leading-relaxed text-[#b8b5ad] sm:text-base">
-              19 obras verificadas · 2 museos · 0 datos inventados · 100% con enlace permanente de catálogo. Consulta la tabla de equivalencias y las 9 recomendaciones técnicas.
+              {objects.length || 19} obras verificadas · {new Set(objects.map((o) => o.museum.id)).size || 3} museos · 0 datos inventados · 100% con enlace permanente de catálogo. Consulta la tabla de equivalencias, el portal Open Data y las recomendaciones técnicas.
             </p>
           </div>
 

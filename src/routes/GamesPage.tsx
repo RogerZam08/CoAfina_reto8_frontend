@@ -7,13 +7,20 @@ import {
   Compass,
   Play,
   RotateCcw,
-  Search,
-  Sparkles,
   Trophy,
   X,
 } from 'lucide-react';
 import { useCollection } from '../context/CollectionContext';
-import { answerFromCollectionData } from '../../lib/collection';
+import { useLanguage } from '../context/LanguageContext';
+import { CuratorialGuide } from '../components/ui/CuratorialGuide';
+import { usePassport } from '../components/Passport';
+import {
+  buildQuizQuestions,
+  evaluateQuizChoice,
+  QUIZ_ROUND_TOTAL,
+  type QuizMode,
+} from '../../lib/quiz-games';
+import { translateRegionLabel } from '../../lib/i18n';
 import {
   CHALLENGE_RULES,
   EXPLORER_QUIZ_QUESTIONS,
@@ -29,7 +36,7 @@ import {
 } from '../../lib/explorer-game';
 import { runViewTransition } from '../../lib/view-transition';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
-import type { ArtworkObject, MuseumId, RegionName } from '../../lib/schema';
+import { isMacroRegion, type ArtworkObject, type MuseumId, type RegionName } from '../../lib/schema';
 import { cn } from '../../lib/utils';
 import {
   GUARDIAN_DURATION_SEC,
@@ -56,6 +63,7 @@ const PLAYABLE_REGIONS: readonly RegionName[] = ['Mesoamérica', 'Andes', 'Carib
 const PLAYABLE_MUSEUMS: readonly { id: MuseumId; label: string; city: string }[] = [
   { id: 'rietberg', label: 'Museum Rietberg', city: 'Zúrich, Suiza' },
   { id: 'cleveland', label: 'Cleveland Museum of Art', city: 'Cleveland, EE. UU.' },
+  { id: 'birmingham', label: 'Birmingham Museum of Art', city: 'Birmingham, EE. UU.' },
 ];
 
 const CURATED_ROUND_IDS = [
@@ -88,6 +96,67 @@ export function GamesPage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const { objects } = useCollection();
+  const { lang, tr } = useLanguage();
+  const { recordObject } = usePassport();
+
+  const [quizMode, setQuizMode] = useState<QuizMode>('guess-culture');
+  const [quizSeed, setQuizSeed] = useState(1);
+  const [quizRoundIdx, setQuizRoundIdx] = useState(0);
+  const [quizSelectedOption, setQuizSelectedOption] = useState<string | null>(null);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizStreak, setQuizStreak] = useState(0);
+  const [quizBestStreak, setQuizBestStreak] = useState(0);
+  const [quizCorrectCount, setQuizCorrectCount] = useState(0);
+  const [archiveQuizDone, setArchiveQuizDone] = useState(false);
+
+  const archiveQuizQuestions = useMemo(
+    () => buildQuizQuestions(objects, quizMode, QUIZ_ROUND_TOTAL, quizSeed),
+    [objects, quizMode, quizSeed]
+  );
+  const currentArchiveQuestion = archiveQuizQuestions[quizRoundIdx] ?? null;
+
+  const resetArchiveQuiz = (nextMode: QuizMode = quizMode, bumpSeed = false) => {
+    setQuizMode(nextMode);
+    if (bumpSeed) setQuizSeed((s) => s + 1);
+    setQuizRoundIdx(0);
+    setQuizSelectedOption(null);
+    setQuizScore(0);
+    setQuizStreak(0);
+    setQuizBestStreak(0);
+    setQuizCorrectCount(0);
+    setArchiveQuizDone(false);
+  };
+
+  const handleArchiveQuizOption = (option: string) => {
+    if (!currentArchiveQuestion || quizSelectedOption !== null || archiveQuizDone) return;
+    const evalRes = evaluateQuizChoice(
+      option,
+      currentArchiveQuestion.correctAnswer,
+      quizStreak,
+      quizScore
+    );
+    setQuizSelectedOption(option);
+    setQuizStreak(evalRes.nextStreak);
+    setQuizScore(evalRes.nextScore);
+    setQuizBestStreak((b) => Math.max(b, evalRes.nextStreak));
+    if (evalRes.isCorrect) {
+      setQuizCorrectCount((c) => c + 1);
+      const reg = currentArchiveQuestion.artwork.region;
+      recordObject(
+        currentArchiveQuestion.artwork.id,
+        isMacroRegion(reg) && reg !== 'Amazonía' ? reg : undefined
+      );
+    }
+  };
+
+  const advanceArchiveQuiz = () => {
+    if (quizRoundIdx + 1 >= archiveQuizQuestions.length) {
+      setArchiveQuizDone(true);
+    } else {
+      setQuizRoundIdx((i) => i + 1);
+      setQuizSelectedOption(null);
+    }
+  };
 
   const pins = useMemo(() => computeObjectPins(objects), [objects]);
   const pinById = useMemo(() => new Map(pins.map((p) => [p.artwork.id, p])), [pins]);
@@ -155,7 +224,7 @@ export function GamesPage() {
         ? [pin.x, pin.y]
         : REGION_CONFIGS[fig.region].arcOrigin;
       const dest = MUSEUM_DESTINATIONS[fig.museumId];
-      const lift = fig.museumId === 'cleveland' ? 88 : 56;
+      const lift = fig.museumId === 'cleveland' ? 88 : fig.museumId === 'birmingham' ? 72 : 56;
       const arcD = buildOriginToMuseumArc(from, [dest.x, dest.y], lift);
       const [x, y] = evaluateArcPoint(from, [dest.x, dest.y], lift, fig.routeProgress);
       return {
@@ -196,9 +265,15 @@ export function GamesPage() {
     const picked = CURATED_ROUND_IDS.map((id) => objects.find((o) => o.id === id)).filter(
       (o): o is ArtworkObject => Boolean(o)
     );
+    const birminghamPiece = objects.find((o) => o.museum.id === 'birmingham');
+    if (birminghamPiece && picked.length >= CHALLENGE_RULES.totalRounds) {
+      return [...picked.slice(0, CHALLENGE_RULES.totalRounds - 1), birminghamPiece];
+    }
     return picked.length >= CHALLENGE_RULES.totalRounds
       ? picked
-      : objects.slice(0, CHALLENGE_RULES.totalRounds);
+      : objects
+          .filter((o) => isMacroRegion(o.region) && o.region !== 'Amazonía')
+          .slice(0, CHALLENGE_RULES.totalRounds);
   }, [objects]);
 
   const currentCard = challengeDeck[roundIdx] ?? challengeDeck[0];
@@ -208,9 +283,16 @@ export function GamesPage() {
     const pin = pinById.get(currentCard.id);
     const from: [number, number] = pin
       ? [pin.x, pin.y]
-      : REGION_CONFIGS[currentCard.region].arcOrigin;
+      : isMacroRegion(currentCard.region)
+        ? REGION_CONFIGS[currentCard.region].arcOrigin
+        : REGION_CONFIGS.Mesoamérica.arcOrigin;
     const dest = MUSEUM_DESTINATIONS[currentCard.museum.id];
-    const lift = currentCard.museum.id === 'cleveland' ? 88 : 56;
+    const lift =
+      currentCard.museum.id === 'cleveland'
+        ? 88
+        : currentCard.museum.id === 'birmingham'
+          ? 72
+          : 56;
     return {
       from,
       to: [dest.x, dest.y] as [number, number],
@@ -331,32 +413,19 @@ export function GamesPage() {
     setQuizAnswers([]);
   };
 
-  // =========================================================================
-  // SECONDARY: Honest Data-Grounded Guide
-  // =========================================================================
-  const [guideQuestion, setGuideQuestion] = useState('');
-  const [guideReply, setGuideReply] = useState(() =>
-    answerFromCollectionData('Valdivia', objects)
-  );
-
-  const handleGuideSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setGuideReply(answerFromCollectionData(guideQuestion, objects));
-  };
-
   const finalRating = getChallengeRating(challengeState.score);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-14">
       <header className="border-b border-[var(--color-border)] pb-6 space-y-2">
         <p className="font-mono-label text-[var(--color-muted)]">
-          [ EXPEDICIÓN Y RETOS · DATOS VERIFICADOS DE 19 OBRAS ]
+          [ {tr.games.eyebrow} · {objects.length} ]
         </p>
         <h1 className="font-display heading-chapter font-medium leading-[1.02] text-[var(--color-ink)]">
-          Rastrea el origen y defiende la memoria
+          {tr.games.title}
         </h1>
         <p className="max-w-2xl text-sm text-[var(--color-muted)] sm:text-base">
-          Tres herramientas interactivas construidas únicamente con las 19 piezas verificadas del Museum Rietberg y el Cleveland Museum of Art.
+          {tr.games.subtitle}
         </p>
       </header>
 
@@ -409,7 +478,7 @@ export function GamesPage() {
           <div data-testid="guardian-rules" className="p-5 sm:p-7 grid gap-6 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-7 space-y-5">
               <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)] sm:text-base">
-                Las 19 piezas reales caminan sobre la costa de las Américas desde su región de origen hacia <strong className="text-[var(--color-ink)]">Museum Rietberg</strong> y <strong className="text-[var(--color-ink)]">Cleveland Museum of Art</strong>. Rescata cada dato incompleto antes de que llegue al museo sin su ficha.
+                {guardian.targetCount} piezas representativas caminan sobre la costa de las Américas desde su región de origen hacia <strong className="text-[var(--color-ink)]">Museum Rietberg</strong>, <strong className="text-[var(--color-ink)]">Cleveland Museum of Art</strong> y <strong className="text-[var(--color-ink)]">Birmingham Museum of Art</strong>. Rescata cada dato incompleto antes de que llegue al museo sin su ficha.
               </p>
 
               {/* 3 Numbered Visual Rule Steps */}
@@ -460,7 +529,7 @@ export function GamesPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-base font-medium text-[var(--color-ink)]">
-                      Rescata las 19 antes de {GUARDIAN_DURATION_SEC} s o de que {GUARDIAN_MAX_LOST} lleguen al museo
+                      Rescata las {guardian.targetCount} antes de {GUARDIAN_DURATION_SEC} s o de que {GUARDIAN_MAX_LOST} lleguen al museo
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--color-muted)]">
                       El reloj empieza pausado hasta tu primera Pista guiada. Si {GUARDIAN_MAX_LOST} piezas sin ficha llegan al museo, termina la ronda.
@@ -486,7 +555,7 @@ export function GamesPage() {
               className="lg:col-span-5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-canvas)] p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between font-mono text-[10px] text-[var(--color-muted)]">
-                <span>[ LISTA DE 19 BRECHAS REALES ]</span>
+                <span>[ LISTA DE {guardian.targetCount} BRECHAS REALES ]</span>
                 <span>0 / {guardian.targetCount}</span>
               </div>
               <ul className="max-h-[300px] overflow-y-auto divide-y divide-[var(--color-border)] pr-1 text-xs">
@@ -598,7 +667,7 @@ export function GamesPage() {
                 <svg
                   viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
                   role="img"
-                  aria-label="Mapa de las Américas del juego Guardián con 19 figuras caminando hacia Rietberg y Cleveland"
+                  aria-label={`Mapa de las Américas del juego Guardián con ${guardian.targetCount} figuras caminando hacia Rietberg, Cleveland y Birmingham`}
                   className="block h-full w-full"
                 >
                   <defs>
@@ -651,8 +720,8 @@ export function GamesPage() {
                     ))}
                   </g>
 
-                  {/* Two Oversized Drawn Museum Vitrines on the right (Cleveland & Rietberg) */}
-                  {(['cleveland', 'rietberg'] as const).map((mId) => {
+                  {/* Three Oversized Drawn Museum Vitrines on the right (Cleveland, Birmingham & Rietberg) */}
+                  {(['cleveland', 'birmingham', 'rietberg'] as const).map((mId) => {
                     const m = MUSEUM_DESTINATIONS[mId];
                     return (
                       <g
@@ -810,15 +879,15 @@ export function GamesPage() {
                 )}
               </div>
 
-              {/* Live 19-Gap Checklist ticking off beside the map */}
+              {/* Live Gap Checklist ticking off beside the map */}
               <aside
                 data-testid="guardian-live-checklist"
-                aria-label="Lista en vivo de las 19 brechas"
+                aria-label={`Lista en vivo de las ${guardian.targetCount} brechas`}
                 className="lg:col-span-4 flex flex-col rounded-[10px] border border-[var(--color-border)] bg-[var(--color-canvas)] p-3.5"
               >
                 <div className="mb-2 flex items-center justify-between border-b border-[var(--color-border)] pb-2 font-mono text-[10px]">
                   <span className="font-semibold text-[var(--color-ink)]">
-                    LISTA DE 19 BRECHAS
+                    LISTA DE {guardian.targetCount} BRECHAS
                   </span>
                   <span className="tabular-nums text-[var(--color-muted)]">
                     ✓ {guardian.resolvedCount} · ✕ {guardian.lostCount}
@@ -928,7 +997,7 @@ export function GamesPage() {
                 onClick={() => runViewTransition(() => navigate('/collection'), 'forward')}
                 className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[var(--color-border-strong)] px-5 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] cursor-pointer"
               >
-                <span>Ver las 19 fichas</span>
+                <span>Ver las {objects.length} fichas</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -1153,7 +1222,7 @@ export function GamesPage() {
                 <legend className="font-mono text-xs text-[#b8b5ad]">
                   2. ¿EN QUÉ MUSEO SE CONSERVA HOY? (+100)
                 </legend>
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid gap-2.5 sm:grid-cols-3">
                   {PLAYABLE_MUSEUMS.map((museum) => {
                     const selected = guessMuseum === museum.id;
                     const revealCorrect = lastEval && museum.id === currentCard.museum.id;
@@ -1475,49 +1544,232 @@ export function GamesPage() {
       </section>
 
       {/* =====================================================================
-          SECONDARY: HONEST DATA-GROUNDED GUIDE
+          RETO 03: ADIVINA LA CULTURA & ¿DE DÓNDE ES? (10 RONDAS POR MODO)
          ===================================================================== */}
-      <section aria-labelledby="data-guide-heading" className="card-surface p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[var(--color-muted)]" aria-hidden="true" />
-          <p className="font-mono-label text-[10px] text-[var(--color-muted)]">
-            [ CONSULTA HONESTA DE DATOS · SIN ALUCINACIONES ]
-          </p>
-        </div>
-        <h2 id="data-guide-heading" className="font-display text-2xl font-medium text-[var(--color-ink)]">
-          Guía de datos verificados
-        </h2>
-        <p className="text-xs text-[var(--color-muted)]">
-          Responde exclusivamente con los campos reales de las 19 obras. Si preguntas por Amazonía, la copa Kuba excluida o cualquier dato ausente, responde con honestidad.
-        </p>
-
-        <form onSubmit={handleGuideSubmit} className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={guideQuestion}
-              onChange={(e) => setGuideQuestion(e.target.value)}
-              placeholder="Ej. Valdivia, oro, Amazonía, 1962.32, Kuba…"
-              aria-label="Preguntar a la guía de datos"
-              className="h-10 w-full rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] pl-9 pr-3 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-ink)]"
-            />
+      <section
+        id="archivo-trivias"
+        aria-labelledby="archive-trivia-heading"
+        data-testid="archive-trivia-section"
+        className="card-surface p-6 sm:p-8 space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+          <div className="space-y-1">
+            <p className="font-mono-label text-[var(--color-accent)]">
+              [ RETO 03 · {tr.games.newSectionEyebrow} ]
+            </p>
+            <h2
+              id="archive-trivia-heading"
+              className="font-display text-2xl font-medium text-[var(--color-ink)] sm:text-3xl"
+            >
+              {tr.games.newSectionTitle}
+            </h2>
           </div>
-          <button
-            type="submit"
-            className="pressable h-10 rounded-[7px] bg-[var(--color-ink)] px-5 text-xs font-medium text-[var(--color-canvas)] cursor-pointer"
-          >
-            Consultar
-          </button>
-        </form>
 
-        <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-canvas)] p-4 text-xs leading-relaxed whitespace-pre-line text-[var(--color-ink-secondary)]">
-          {guideReply.answer}
+          <div
+            role="group"
+            aria-label={tr.games.newSectionTitle}
+            className="inline-flex rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] p-1 font-mono text-xs"
+          >
+            <button
+              type="button"
+              data-testid="quiz-mode-guess-culture"
+              aria-pressed={quizMode === 'guess-culture'}
+              onClick={() => resetArchiveQuiz('guess-culture')}
+              className={cn(
+                'rounded-[6px] px-3 py-1.5 cursor-pointer transition-colors',
+                quizMode === 'guess-culture'
+                  ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-medium'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+              )}
+            >
+              {tr.games.modeCultureLabel}
+            </button>
+            <button
+              type="button"
+              data-testid="quiz-mode-where-from"
+              aria-pressed={quizMode === 'where-from'}
+              onClick={() => resetArchiveQuiz('where-from')}
+              className={cn(
+                'rounded-[6px] px-3 py-1.5 cursor-pointer transition-colors',
+                quizMode === 'where-from'
+                  ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-medium'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+              )}
+            >
+              {tr.games.modeWhereLabel}
+            </button>
+          </div>
         </div>
+
+        {/* Quiz Stats Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)]/55 px-4 py-3 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-4 tabular-nums">
+            <span>
+              <strong className="text-[var(--color-ink)]">{tr.games.roundLabel}:</strong>{' '}
+              {archiveQuizQuestions.length > 0 ? Math.min(quizRoundIdx + 1, archiveQuizQuestions.length) : 0}/{archiveQuizQuestions.length}
+            </span>
+            <span>
+              <strong className="text-[var(--color-ink)]">{tr.games.scoreLabel}:</strong>{' '}
+              <span className="text-[var(--color-accent)] font-semibold">{quizScore}</span>
+            </span>
+            <span>
+              <strong className="text-[var(--color-ink)]">{tr.games.streakLabel}:</strong> ×{quizStreak}
+            </span>
+          </div>
+          <p className="text-[11px] text-[var(--color-muted)]">{tr.games.passportHint}</p>
+        </div>
+
+        {!archiveQuizDone && currentArchiveQuestion ? (
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5 space-y-3">
+              <div className="overflow-hidden rounded-[10px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)]">
+                <ArtworkImage
+                  src={currentArchiveQuestion.artwork.image_thumb_400}
+                  fullSrc={currentArchiveQuestion.artwork.image_full}
+                  fallbackSrc={currentArchiveQuestion.artwork.image_fallback}
+                  alt={currentArchiveQuestion.artwork.title_es}
+                  dominantTone={currentArchiveQuestion.artwork.dominant_tone}
+                  variant="card"
+                  aspectClassName="aspect-[4/3]"
+                />
+              </div>
+
+              <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-3 space-y-1 text-xs">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
+                  {tr.games.cluesLabel}
+                </p>
+                <p className="font-display text-base font-medium text-[var(--color-ink)]">
+                  {lang === 'en' && currentArchiveQuestion.artwork.title_original_lang === 'en' && currentArchiveQuestion.artwork.title_original
+                    ? currentArchiveQuestion.artwork.title_original
+                    : currentArchiveQuestion.artwork.title_es}
+                </p>
+                <p className="text-[var(--color-ink-secondary)]">
+                  {currentArchiveQuestion.hint} · {translateRegionLabel(currentArchiveQuestion.artwork.region, lang)}
+                </p>
+                <Link
+                  to={`/object/${encodeURIComponent(currentArchiveQuestion.artwork.id)}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const reg = currentArchiveQuestion.artwork.region;
+                    recordObject(
+                      currentArchiveQuestion.artwork.id,
+                      isMacroRegion(reg) && reg !== 'Amazonía' ? reg : undefined
+                    );
+                    runViewTransition(
+                      () => navigate(`/object/${encodeURIComponent(currentArchiveQuestion.artwork.id)}`),
+                      'forward'
+                    );
+                  }}
+                  className="inline-flex items-center gap-1 pt-1 font-mono text-[11px] text-[var(--color-accent)] hover:underline"
+                >
+                  <span>{tr.games.openFicha}</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              <h3 className="font-display text-xl font-medium text-[var(--color-ink)] sm:text-2xl">
+                {quizMode === 'guess-culture' ? tr.games.promptCulture : tr.games.promptWhere}
+              </h3>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {currentArchiveQuestion.options.map((opt) => {
+                  const answered = quizSelectedOption !== null;
+                  const isSelected = quizSelectedOption === opt;
+                  const isCorrectOpt = opt === currentArchiveQuestion.correctAnswer;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      data-testid="archive-quiz-option"
+                      aria-pressed={isSelected}
+                      disabled={answered}
+                      onClick={() => handleArchiveQuizOption(opt)}
+                      className={cn(
+                        'pressable flex items-center justify-between gap-2 rounded-[9px] border px-4 py-3.5 text-left text-sm font-medium transition-colors cursor-pointer disabled:cursor-default',
+                        !answered &&
+                          'border-[var(--color-border-strong)] bg-[var(--color-canvas)] text-[var(--color-ink)] hover:border-[var(--color-ink)]',
+                        answered &&
+                          isCorrectOpt &&
+                          'border-emerald-600 bg-emerald-500/15 text-[var(--color-ink)]',
+                        answered &&
+                          isSelected &&
+                          !isCorrectOpt &&
+                          'border-rose-600 bg-rose-500/15 text-[var(--color-ink)]',
+                        answered &&
+                          !isSelected &&
+                          !isCorrectOpt &&
+                          'border-[var(--color-border)] bg-[var(--color-surface)]/40 text-[var(--color-muted)] opacity-70'
+                      )}
+                    >
+                      <span>{opt}</span>
+                      {answered && isCorrectOpt && (
+                        <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      )}
+                      {answered && isSelected && !isCorrectOpt && (
+                        <X className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {quizSelectedOption !== null && (
+                <div
+                  role="status"
+                  data-testid="archive-quiz-feedback"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-3 text-xs"
+                >
+                  <p className="font-medium text-[var(--color-ink)]">
+                    {quizSelectedOption === currentArchiveQuestion.correctAnswer
+                      ? tr.games.correctFeedback
+                      : `${tr.games.wrongFeedback} ${currentArchiveQuestion.correctAnswer} (${currentArchiveQuestion.artwork.place_of_origin})`}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="archive-quiz-next-btn"
+                    onClick={advanceArchiveQuiz}
+                    className="btn-journey-accent coarse-target inline-flex h-10 items-center gap-1.5 rounded-[7px] px-4 text-xs font-medium cursor-pointer"
+                  >
+                    <span>
+                      {quizRoundIdx + 1 >= archiveQuizQuestions.length
+                        ? tr.games.finishQuiz
+                        : tr.games.nextRound}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div
+            data-testid="archive-quiz-completed"
+            className="rounded-[10px] border border-[var(--color-border-strong)] bg-[var(--color-surface)]/55 p-6 text-center space-y-4"
+          >
+            <Trophy className="mx-auto h-8 w-8 text-[var(--color-accent)]" aria-hidden="true" />
+            <p className="font-mono-label text-[var(--color-accent)]">[ {tr.games.finishedEyebrow} ]</p>
+            <p className="font-display text-3xl font-medium text-[var(--color-ink)] tabular-nums">
+              {quizCorrectCount}/{archiveQuizQuestions.length} · {quizScore} pts
+            </p>
+            <p className="font-mono text-xs text-[var(--color-muted)]">
+              {tr.games.streakLabel}: ×{quizBestStreak}
+            </p>
+            <button
+              type="button"
+              onClick={() => resetArchiveQuiz(quizMode, true)}
+              className="btn-journey-accent coarse-target inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span>{tr.games.playAgain}</span>
+            </button>
+          </div>
+        )}
       </section>
+
+      {/* =====================================================================
+          SECONDARY: VERIFIED DETERMINISTIC CURATORIAL GUIDE (100% LOCAL)
+         ===================================================================== */}
+      <CuratorialGuide variant="panel" />
     </div>
   );
 }

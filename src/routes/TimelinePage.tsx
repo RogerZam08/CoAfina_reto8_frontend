@@ -15,7 +15,7 @@ import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { ArtworkCard } from '../components/ArtworkCard';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { ScrollPaintedText } from '../components/motion/ScrollPaintedText';
-import type { ArtworkObject, EraBucketId } from '../../lib/schema';
+import { MUSEUM_META, type ArtworkObject, type EraBucketId, type MuseumId } from '../../lib/schema';
 
 // 4 AA-verified chapter tones + editorial highlight + significance
 const ERA_EDITORIAL: Record<
@@ -95,6 +95,9 @@ export function TimelinePage() {
   const [activeEraIdx, setActiveEraIdx] = useState(0);
   const [dragPreviewIdx, setDragPreviewIdx] = useState<number | null>(null);
   const [eraDirection, setEraDirection] = useState<'forward' | 'back'>('forward');
+  const [museumFilter, setMuseumFilter] = useState<MuseumId | 'all'>('all');
+  const [cultureFilter, setCultureFilter] = useState<string>('all');
+  const [comparativeMode, setComparativeMode] = useState(true);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pointerDraggingRangeRef = useRef(false);
@@ -113,18 +116,55 @@ export function TimelinePage() {
   // Fix 3 (Decision Log #2): Strictly monotonic linear rail, zero useSpring overshoot
   const lineScaleY = useTransform(scrollYProgress, [0, 1], [0.08, 1]);
 
+  const availableMuseums = useMemo(() => {
+    const counts = new Map<MuseumId, number>();
+    for (const o of objects) {
+      counts.set(o.museum.id, (counts.get(o.museum.id) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([id, count]) => ({
+      id,
+      label: MUSEUM_META[id]?.shortName ?? id,
+      count,
+    }));
+  }, [objects]);
+
+  const availableCultures = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const o of objects) {
+      if (museumFilter !== 'all' && o.museum.id !== museumFilter) continue;
+      counts.set(o.culture, (counts.get(o.culture) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+      .slice(0, 10)
+      .map(([culture, count]) => ({ culture, count }));
+  }, [objects, museumFilter]);
+
+  const filteredObjects = useMemo(
+    () =>
+      objects.filter((o) => {
+        if (museumFilter !== 'all' && o.museum.id !== museumFilter) return false;
+        if (cultureFilter !== 'all' && o.culture !== cultureFilter) return false;
+        return true;
+      }),
+    [objects, museumFilter, cultureFilter]
+  );
+
   const grouped = useMemo(() => {
     const map = new Map<EraBucketId, ArtworkObject[]>();
     for (const b of ERAS) map.set(b.id, []);
-    for (const obj of objects) {
+    for (const obj of filteredObjects) {
       const bucket = classifyEra(obj);
       map.get(bucket)?.push(obj);
     }
-    for (const list of map.values()) {
-      list.sort((a, b) => (a.date_start ?? 9999) - (b.date_start ?? 9999));
+    for (const [eraId, list] of map.entries()) {
+      map.set(
+        eraId,
+        list.toSorted((a, b) => (a.date_start ?? 9999) - (b.date_start ?? 9999))
+      );
     }
     return map;
-  }, [objects]);
+  }, [filteredObjects]);
 
   const releaseJumpLock = useCallback(() => {
     if (jumpTimerRef.current !== null) {
@@ -313,6 +353,91 @@ export function TimelinePage() {
               );
             })}
           </div>
+
+          {/* Museum, Culture & Mesoamerica-vs-Andes comparative controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar línea de tiempo por museo">
+              <button
+                type="button"
+                onClick={() => {
+                  setMuseumFilter('all');
+                  setCultureFilter('all');
+                }}
+                aria-pressed={museumFilter === 'all'}
+                className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] cursor-pointer ${
+                  museumFilter === 'all'
+                    ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                }`}
+              >
+                Todos ({objects.length})
+              </button>
+              {availableMuseums.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setMuseumFilter((cur) => (cur === m.id ? 'all' : m.id));
+                    setCultureFilter('all');
+                  }}
+                  aria-pressed={museumFilter === m.id}
+                  className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] cursor-pointer ${
+                    museumFilter === m.id
+                      ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  {m.label} ({m.count})
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setComparativeMode((v) => !v)}
+              aria-pressed={comparativeMode}
+              data-testid="timeline-comparative-toggle"
+              className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] cursor-pointer ${
+                comparativeMode
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold'
+                  : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)]'
+              }`}
+            >
+              {comparativeMode ? '✓ Paralelo Mesoamérica · Andes activo' : 'Ver paralelo Mesoamérica · Andes'}
+            </button>
+          </div>
+
+          {availableCultures.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filtrar por cultura">
+              <button
+                type="button"
+                onClick={() => setCultureFilter('all')}
+                aria-pressed={cultureFilter === 'all'}
+                className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] cursor-pointer ${
+                  cultureFilter === 'all'
+                    ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
+                    : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                }`}
+              >
+                Todas las culturas
+              </button>
+              {availableCultures.map((c) => (
+                <button
+                  key={c.culture}
+                  type="button"
+                  onClick={() => setCultureFilter((cur) => (cur === c.culture ? 'all' : c.culture))}
+                  aria-pressed={cultureFilter === c.culture}
+                  className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] cursor-pointer ${
+                    cultureFilter === c.culture
+                      ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                      : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  {c.culture} ({c.count})
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </header>
 
@@ -492,8 +617,79 @@ export function TimelinePage() {
                   )}
                 </div>
 
+                {/* Horizontal Comparative Horizon: Mesoamérica vs. Andes */}
+                {comparativeMode &&
+                  bucket.id !== 'fecha-desconocida' &&
+                  eraItems.length > 0 &&
+                  (() => {
+                    const meso = eraItems.filter((o) => o.region === 'Mesoamérica');
+                    const andes = eraItems.filter((o) => o.region === 'Andes');
+                    const caribe = eraItems.filter((o) => o.region === 'Caribe');
+                    if (meso.length === 0 && andes.length === 0) return null;
+                    return (
+                      <div
+                        data-testid={`timeline-comparative-${bucket.id}`}
+                        className="grid gap-3 rounded-[10px] border border-current/15 bg-black/[0.04] p-4 sm:grid-cols-2"
+                      >
+                        <div className="space-y-1.5">
+                          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] opacity-75">
+                            Mesoamérica en esta época ({meso.length})
+                          </p>
+                          {meso.length > 0 ? (
+                            <ul className="space-y-1 text-xs">
+                              {meso.slice(0, 3).map((item) => (
+                                <li key={item.id} className="truncate">
+                                  <Link
+                                    to={`/object/${encodeURIComponent(item.id)}`}
+                                    className="underline decoration-current/35 underline-offset-2 hover:decoration-current"
+                                  >
+                                    {item.culture} — {item.title_es}
+                                  </Link>{' '}
+                                  <span className="font-mono text-[10px] opacity-75">({item.date_label})</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-xs opacity-65">Sin obras mesoamericanas en este corte.</p>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] opacity-75">
+                            Andes {caribe.length > 0 ? '& Caribe ' : ''}en paralelo ({andes.length + caribe.length})
+                          </p>
+                          {andes.length + caribe.length > 0 ? (
+                            <ul className="space-y-1 text-xs">
+                              {[...andes, ...caribe].slice(0, 3).map((item) => (
+                                <li key={item.id} className="truncate">
+                                  <Link
+                                    to={`/object/${encodeURIComponent(item.id)}`}
+                                    className="underline decoration-current/35 underline-offset-2 hover:decoration-current"
+                                  >
+                                    {item.culture} — {item.title_es}
+                                  </Link>{' '}
+                                  <span className="font-mono text-[10px] opacity-75">({item.date_label})</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-xs opacity-65">Sin obras andinas/caribeñas en este corte.</p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                 {/* Supporting works with 60ms stagger (without duplicating heroPiece) */}
-                {!loading && supportingItems.length > 0 ? (
+                {loading && objects.length === 0 ? (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 pt-2">
+                    {Array.from({ length: 3 }).map((_, skIdx) => (
+                      <div
+                        key={skIdx}
+                        className="h-[260px] rounded-[10px] border border-current/15 bg-current/5 animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : supportingItems.length > 0 ? (
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 pt-2">
                     {supportingItems.map((item, cardIdx) => (
                       <motion.div
@@ -514,17 +710,27 @@ export function TimelinePage() {
                       </motion.div>
                     ))}
                   </div>
-                ) : !loading && eraItems.length === 1 ? (
+                ) : eraItems.length === 1 ? (
                   <p
                     className={`font-mono text-xs ${
                       editorial.dark ? 'text-[#b8b5ad]' : 'text-[#524b42]'
                     }`}
                   >
-                    Pieza representativa única de este horizonte en la muestra verificada de {objects.length} obras
+                    Pieza representativa única de este horizonte ({objects.length} obras en el catálogo cargado)
                   </p>
                 ) : (
-                  <div className="rounded-[10px] border border-dashed border-white/25 p-6 text-sm text-[#b8b5ad]">
-                    En esta muestra verificada de {objects.length} obras todas las fechas están documentadas y corregidas (incluyendo Valdivia c. 2300–2000 a. C.). Este capítulo permanece abierto para recibir con transparencia futuras obras sin datación del catálogo completo de 681 piezas.
+                  <div
+                    className={`rounded-[10px] border border-dashed p-6 text-sm ${
+                      editorial.dark
+                        ? 'border-white/25 text-[#b8b5ad]'
+                        : 'border-black/25 text-[#524b42]'
+                    }`}
+                  >
+                    {museumFilter !== 'all' || cultureFilter !== 'all'
+                      ? 'Ninguna obra del filtro actual coincide con esta época cronológica.'
+                      : bucket.id === 'fecha-desconocida'
+                        ? `En el conjunto verificado de ${objects.length} obras todas cuentan con rango cronológico documentado (incluyendo Valdivia c. 2300–2000 a. C.). Este capítulo permanece abierto para recibir con transparencia futuras obras sin datación del catálogo ampliado.`
+                        : 'No hay obras registradas en este período dentro de la selección actual.'}
                   </div>
                 )}
               </div>

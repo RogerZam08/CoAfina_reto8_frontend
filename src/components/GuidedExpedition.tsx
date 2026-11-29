@@ -35,6 +35,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
   const mayaPanel = objects.find((o) => o.id === 'cleveland-1962-32');
   const valdivia = objects.find((o) => o.id === 'rietberg-2025-614');
   const chancay = objects.find((o) => o.id === 'rietberg-2025-1172');
+  const museumCount = new Set(objects.map((o) => o.museum.id)).size || 3;
 
   const scrollToStop = (id: string) => {
     const el = document.getElementById(id);
@@ -376,7 +377,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
             [ PARADA 05 / 05 · RECORRIDO COMPLETO ]
           </p>
           <h2 className="font-display text-3xl font-medium leading-[1.06] sm:text-5xl">
-            Recorrido completo — 5 paradas, 19 obras, 2 museos
+            Recorrido completo — 5 paradas, {objects.length || 19} obras, {museumCount} museos
           </h2>
           <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#b8b5ad]">
             Has recorrido el mapa de origen, el relieve maya, la corrección cronológica de Valdivia y la traducción honesta del textil Chancay. Elige ahora cómo continuar:

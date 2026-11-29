@@ -16,6 +16,8 @@ interface ArtworkImageProps {
   className?: string;
   imgClassName?: string;
   priority?: boolean;
+  /** True for initially hidden/off-screen above-the-fold images (e.g. inactive carousel slides). */
+  lowPriority?: boolean;
   aspectClassName?: string;
   objectPosition?: string;
   imgStyle?: React.CSSProperties;
@@ -36,6 +38,7 @@ export function ArtworkImage({
   className,
   imgClassName,
   priority = false,
+  lowPriority = false,
   aspectClassName = 'aspect-[4/3]',
   objectPosition,
   imgStyle,
@@ -98,7 +101,7 @@ export function ArtworkImage({
           height={variant === 'hero' || variant === 'cover' || variant === 'detail' ? 960 : 500}
           loading={priority ? 'eager' : 'lazy'}
           decoding={priority ? 'sync' : 'async'}
-          fetchPriority={priority ? 'high' : 'auto'}
+          fetchPriority={priority ? 'high' : lowPriority ? 'low' : undefined}
           referrerPolicy="no-referrer"
           onLoad={() => setLoaded(true)}
           onError={() => {

@@ -1,4 +1,14 @@
-import type { ArtworkObject, MuseumId, RegionName } from '../../lib/schema';
+import { normalizeText } from '../../lib/collection';
+import {
+  MUSEUM_META,
+  inferIngestionChannel,
+  isMacroRegion,
+  type ArtworkObject,
+  type ArtworkRegion,
+  type IngestionChannel,
+  type MuseumId,
+  type RegionName,
+} from '../../lib/schema';
 
 export const MAP_VIEWBOX = {
   width: 820,
@@ -106,8 +116,8 @@ export const REGION_CONFIGS: Record<RegionName, RegionConfig> = {
     id: 'Amazonía',
     subtitle: 'Cuenca amazónica',
     description:
-      'Vitrina vacía — 0 obras verificadas todavía en esta muestra de dos museos. Preferimos diseñar el vacío como invitación abierta antes que inventar piezas.',
-    cultures: 'Próxima integración con museos de América del Sur',
+      'Vitrina de transparencia institucional — 0 obras verificadas en la muestra curada de 19 piezas (el catálogo ampliado incorpora registros conforme los museos publican datos CC0).',
+    cultures: 'Integración progresiva con colecciones de acceso abierto',
     overlayPath: 'M390,218 L552,232 L572,344 L488,402 L404,386 L392,284 Z',
     hitPath: 'M392,222 L548,236 L566,342 L486,396 L406,382 L394,284 Z',
     badgePos: [472, 306],
@@ -128,6 +138,7 @@ export interface MuseumDestination {
   y: number;
   color: string;
   softBg: string;
+  geo: { lat: number; lon: number };
 }
 
 export const MUSEUM_DESTINATIONS: Record<MuseumId, MuseumDestination> = {
@@ -136,29 +147,137 @@ export const MUSEUM_DESTINATIONS: Record<MuseumId, MuseumDestination> = {
     label: 'Cleveland Museum of Art',
     city: 'Cleveland, EE. UU.',
     x: 686,
-    y: 88,
+    y: 74,
     color: '#744900',
     softBg: '#f4ede0',
+    geo: { lat: 41.5089, lon: -81.6116 },
   },
   birmingham: {
     id: 'birmingham',
     label: 'Birmingham Museum of Art',
     city: 'Birmingham, EE. UU.',
     x: 686,
-    y: 142,
+    y: 176,
     color: '#2d5a4c',
     softBg: '#e6f0ec',
+    geo: { lat: 33.5222, lon: -86.8101 },
   },
   rietberg: {
     id: 'rietberg',
     label: 'Museum Rietberg, Zúrich',
     city: 'Zúrich, Suiza',
-    x: 696,
-    y: 196,
+    x: 702,
+    y: 282,
     color: '#141413',
     softBg: '#eeece5',
+    geo: { lat: 47.359, lon: 8.5299 },
   },
 };
+
+export interface MuseumMapGroup {
+  id: MuseumId;
+  name: string;
+  shortName: string;
+  city: string;
+  country: string;
+  locationLabel: string;
+  geo: { lat: number; lon: number };
+  x: number;
+  y: number;
+  xPct: number;
+  yPct: number;
+  count: number;
+  artworks: ArtworkObject[];
+  regionCounts: Record<ArtworkRegion, number>;
+  ingestionChannel: IngestionChannel;
+  color: string;
+  softBg: string;
+}
+
+/**
+ * Groups artworks cleanly by custodial museum (`artwork.museum.id`) so the map displays
+ * one crisp clustered marker per institution instead of hundreds of overlapping pins.
+ */
+export function groupArtworksByMuseum(objects: readonly ArtworkObject[]): MuseumMapGroup[] {
+  const buckets = new Map<MuseumId, ArtworkObject[]>();
+  for (const obj of objects) {
+    const mId = obj.museum.id;
+    const list = buckets.get(mId);
+    if (list) {
+      list.push(obj);
+    } else {
+      buckets.set(mId, [obj]);
+    }
+  }
+
+  return Array.from(buckets.entries())
+    .map(([id, artworks]) => {
+      const first = artworks[0];
+      const dest = MUSEUM_DESTINATIONS[id];
+      const meta = MUSEUM_META[id];
+      const x = dest?.x ?? 686;
+      const y = dest?.y ?? 176;
+      const city = first?.museum.city ?? meta?.city ?? dest?.city ?? '';
+      const country = first?.museum.country ?? meta?.country ?? '';
+      const locationLabel = [city, country].filter(Boolean).join(' · ') || dest?.city || '';
+
+      const regionCounts: Record<ArtworkRegion, number> = {
+        Mesoamérica: 0,
+        Caribe: 0,
+        Andes: 0,
+        Amazonía: 0,
+        'Región por definir': 0,
+      };
+      for (const art of artworks) {
+        regionCounts[art.region] = (regionCounts[art.region] ?? 0) + 1;
+      }
+
+      const sortedArtworks = artworks.toSorted((a, b) => {
+        if (a.featured !== b.featured) return a.featured ? -1 : 1;
+        return (b.completeness_score ?? 0) - (a.completeness_score ?? 0) || a.title_es.localeCompare(b.title_es, 'es');
+      });
+
+      return {
+        id,
+        name: meta?.name ?? first?.museum.name ?? dest?.label ?? id,
+        shortName: meta?.shortName ?? dest?.label ?? id,
+        city,
+        country,
+        locationLabel,
+        geo: dest?.geo ?? { lat: 0, lon: 0 },
+        x,
+        y,
+        xPct: (x / MAP_VIEWBOX.width) * 100,
+        yPct: (y / MAP_VIEWBOX.height) * 100,
+        count: artworks.length,
+        artworks: sortedArtworks,
+        regionCounts,
+        ingestionChannel: first?.ingestion_channel ?? inferIngestionChannel(id),
+        color: dest?.color ?? '#141413',
+        softBg: dest?.softBg ?? '#eeece5',
+      };
+    })
+    .toSorted((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'es'));
+}
+
+/**
+ * Pure filter helper for instant search + region narrowing inside `MuseumCatalogDrawer`.
+ */
+export function filterMuseumArtworks(
+  artworks: readonly ArtworkObject[],
+  query: string,
+  regionFilter?: ArtworkRegion | null
+): ArtworkObject[] {
+  const q = normalizeText(query);
+  return artworks.filter((art) => {
+    if (regionFilter && art.region !== regionFilter) return false;
+    if (!q) return true;
+    const haystack = normalizeText(
+      `${art.title_es} ${art.title ?? ''} ${art.title_original ?? ''} ${art.culture} ${art.region} ${art.place_of_origin} ${art.material} ${art.date_label} ${art.inventory_number} ${art.object_type}`
+    );
+    return haystack.includes(q);
+  });
+}
 /**
  * Geographic regional anchor points for all 19 verified objects.
  * Anchored to the region / broad sub-region stated in each museum record
@@ -200,6 +319,19 @@ export interface ObjectPin {
   yPct: number;
 }
 
+/**
+ * Projects geographic WGS84 coordinates onto the Natural Earth 1:110m viewBox
+ * (lon [-122, -30] -> x [24, 648], lat [35, -57] -> y [24, 706]).
+ */
+export function projectLatLonToViewBox(lat: number, lon: number): [number, number] {
+  const rawX = 24 + ((lon - -122) / (-30 - -122)) * (648 - 24);
+  const rawY = 24 + ((35 - lat) / (35 - -57)) * (706 - 24);
+  return [
+    Math.max(28, Math.min(640, Math.round(rawX * 10) / 10)),
+    Math.max(28, Math.min(700, Math.round(rawY * 10) / 10)),
+  ];
+}
+
 export function computeObjectPins(objects: readonly ArtworkObject[]): ObjectPin[] {
   const regionCounters: Record<RegionName, number> = {
     Mesoamérica: 0,
@@ -208,29 +340,34 @@ export function computeObjectPins(objects: readonly ArtworkObject[]): ObjectPin[
     Amazonía: 0,
   };
 
-  return objects.map((artwork) => {
-    const idx = regionCounters[artwork.region]++;
+  return objects.flatMap((artwork) => {
     const preset = OBJECT_ANCHORS[artwork.id];
     let x: number;
     let y: number;
 
-    if (preset) {
+    if (artwork.coordinates && typeof artwork.coordinates.lat === 'number' && typeof artwork.coordinates.lon === 'number') {
+      [x, y] = projectLatLonToViewBox(artwork.coordinates.lat, artwork.coordinates.lon);
+    } else if (preset) {
       [x, y] = preset;
-    } else {
+    } else if (isMacroRegion(artwork.region)) {
+      const idx = regionCounters[artwork.region]++;
       const [bx, by] = REGION_CONFIGS[artwork.region].arcOrigin;
       const angle = idx * 2.39996;
-      const radius = 14 + (idx % 4) * 7;
+      const radius = 14 + (idx % 6) * 8;
       x = bx + Math.cos(angle) * radius;
       y = by + Math.sin(angle) * radius;
+    } else {
+      // Skip unassigned regions lacking coordinates so nothing is plotted onto a fabricated fallback region
+      return [];
     }
 
-    return {
+    return [{
       artwork,
       x,
       y,
       xPct: (x / MAP_VIEWBOX.width) * 100,
       yPct: (y / MAP_VIEWBOX.height) * 100,
-    };
+    }];
   });
 }
 

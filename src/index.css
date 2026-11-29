@@ -79,6 +79,9 @@
 
 /* Guarantee runtime availability of typography & motion tokens on :root */
 :root {
+  color-scheme: light;
+  accent-color: var(--color-accent);
+  scrollbar-color: var(--color-muted) var(--color-surface);
   --text-hero: clamp(3rem, 7.6vw, 6.25rem);
   --text-chapter: clamp(2.1rem, 4.4vw, 3.75rem);
   --text-section: clamp(1.6rem, 2.8vw, 2.5rem);
@@ -104,6 +107,7 @@
    MODO DE SALA — Night Drive 6 Lighting Grades (CSS-only token re-grading)
    ========================================================================== */
 :root[data-room-mode="noche"] {
+  color-scheme: dark;
   --color-canvas: #121211;
   --color-canvas-elevated: #1b1b19;
   --color-surface: #252421;
@@ -116,10 +120,12 @@
   --color-primary: #f4f2ec;
   --color-primary-hover: #dcd9d0;
   --color-primary-soft: #262522;
-  --color-accent: #e55847;
-  --color-accent-hover: #f07465;
+  --color-accent: #c83b2b;
+  --color-accent-hover: #b52f21;
   --color-accent-soft: #381d19;
   --color-ochre-text: #e2b25c;
+  accent-color: var(--color-accent);
+  scrollbar-color: var(--color-muted) var(--color-surface);
 }
 
 :root[data-room-mode="jade"] {
@@ -766,6 +772,144 @@
 .grace-countdown-bar {
   transform-origin: left center;
   animation: grace-drain 2000ms linear forwards;
+}
+
+/* ==========================================================================
+   MODERN WEB GUIDANCE: Accessibility, Native Dialogs, Tables, Validation
+   ========================================================================== */
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Prevent underlying page scrolling over ::backdrop or inside modal <dialog> */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgb(20 20 19 / 0.55);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Defer off-screen heavy layout work strictly below the fold */
+.deferred-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
+
+/* Post-interaction form validation (excluding range sliders) */
+:is(input, select, textarea):not(input[type="range"]):is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--color-accent) !important;
+}
+
+:is(input, select, textarea):not(input[type="range"]):user-valid {
+  border-color: #188038;
+}
+
+/* Container-responsive accessible data tables */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.responsive-data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.responsive-data-table tbody th[scope="row"] {
+  position: sticky;
+  inset-inline-start: 0;
+  background-color: var(--color-canvas-elevated);
+  z-index: 1;
+}
+
+@container (width < 580px) {
+  .responsive-data-table,
+  .responsive-data-table thead,
+  .responsive-data-table tbody,
+  .responsive-data-table tr,
+  .responsive-data-table th,
+  .responsive-data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .responsive-data-table {
+    min-width: 0 !important;
+  }
+
+  .responsive-data-table thead {
+    display: none;
+  }
+
+  .responsive-data-table tr {
+    margin-block-end: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    padding-block-end: 0.5rem;
+  }
+
+  .responsive-data-table tbody th[scope="row"] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--color-surface);
+  }
+
+  .responsive-data-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-block-end: 0.2rem;
+  }
+}
+
+/* Non-color border indicator for [aria-selected="true"] tabs */
+[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid currentColor;
+}
+
+@media (pointer: coarse) {
+  .coarse-target {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .card-surface,
+  dialog:modal {
+    border: 1px solid CanvasText;
+  }
+
+  :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  [aria-pressed="true"],
+  [aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
 }
 
 

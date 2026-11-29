@@ -2,25 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ArtworkObject } from './schema';
-import { resolveActiveJourneyTarget } from './map-journey';
+import type { ArtworkObject } from './schema.ts';
+import { resolveActiveJourneyTarget } from './map-journey.ts';
 import {
   consumeRouteTransitionIntent,
   setRouteTransitionIntent,
-} from './view-transition';
+} from './view-transition.ts';
 import {
   applyScrollEraReading,
   beginTimelineJump,
   computeLinearRailScale,
   endTimelineJump,
-} from './timeline-jump';
+} from './timeline-jump.ts';
 import {
   computeDisplayedImageRect,
   getFocalPreset,
   mapImageBoxToStagePx,
   mapImageOriginToStagePct,
   mapStagePointerToImageFrac,
-} from './focal';
+} from './focal.ts';
 
 const objectsPath = path.resolve(process.cwd(), 'data/objects.json');
 const objects: ArtworkObject[] = JSON.parse(fs.readFileSync(objectsPath, 'utf-8'));

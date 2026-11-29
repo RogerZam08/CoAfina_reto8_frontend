@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { CollectionProvider } from './context/CollectionContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { DoorPage } from './routes/DoorPage';
 
 // Lazy-load AppShell + every interior route so the Door entrance downloads zero interior JS/JSON
@@ -52,7 +53,8 @@ function RouteLoadingFallback() {
 export default function App() {
   return (
     <BrowserRouter>
-      <CollectionProvider>
+      <LanguageProvider>
+        <CollectionProvider>
         <Routes>
           <Route path="/" element={<DoorPage />} />
           <Route
@@ -121,7 +123,8 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
-      </CollectionProvider>
+        </CollectionProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }

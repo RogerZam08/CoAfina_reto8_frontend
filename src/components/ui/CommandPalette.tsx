@@ -16,28 +16,20 @@ import {
   CommandItem,
   CommandList,
 } from '@ui-sdk/react/command';
-import { useShortcut } from '@ui-sdk/react/shortcuts';
-import { ArrowRight, Building2, Clock, Compass, Layers, Map, Search, X } from 'lucide-react';
+import { ArrowRight, Building2, Clock, Compass, Layers, Map, Search, Sparkles, X } from 'lucide-react';
 import { useCollection } from '../../context/CollectionContext';
 import { extractFacets, normalizeText } from '../../../lib/collection';
 import { runViewTransition } from '../../../lib/view-transition';
-import { healWikimediaUrl } from '../../../lib/images';
+import { buildSpecialFilePathFallback, healWikimediaUrl } from '../../../lib/images';
 
 /**
- * Global Command Palette (⌘K / Ctrl+K) built with @ui-sdk/react/dialog,
- * @ui-sdk/react/command, and @ui-sdk/react/shortcuts.
- * Escape closes the dialog and UI SDK automatically returns focus to the trigger.
+ * Global Command Palette (⌘K / Ctrl+K) built with @ui-sdk/react/dialog and @ui-sdk/react/command.
+ * Shortcut registration lives once in AppShell so Cmd+K never double-fires.
  */
 export function CommandPalette() {
-  const { objects, commandOpen, setCommandOpen, recentIds, ensureLoaded } = useCollection();
+  const { objects, commandOpen, setCommandOpen, setGuideOpen, recentIds } = useCollection();
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-
-  useShortcut('mod+k', (event) => {
-    event.preventDefault();
-    ensureLoaded();
-    setCommandOpen(!commandOpen);
-  });
 
   const facets = useMemo(() => extractFacets(objects), [objects]);
 
@@ -47,7 +39,7 @@ export function CommandPalette() {
     return objects
       .filter((obj) => {
         const hay = normalizeText(
-          `${obj.title_es} ${obj.title_original} ${obj.culture} ${obj.museum.name} ${obj.region} ${obj.material} ${obj.inventory_number}`
+          `${obj.title_es} ${obj.title_original ?? ''} ${obj.culture} ${obj.museum.name} ${obj.region} ${obj.material} ${obj.inventory_number}`
         );
         return hay.includes(q);
       })
@@ -71,12 +63,12 @@ export function CommandPalette() {
   const handleAction = (value: string) => {
     if (value.startsWith('recent:')) {
       const id = value.slice('recent:'.length);
-      go(`/object/${id}`, id);
+      go(`/object/${encodeURIComponent(id)}`, id);
       return;
     }
     if (value.startsWith('object:')) {
       const id = value.slice('object:'.length);
-      go(`/object/${id}`, id);
+      go(`/object/${encodeURIComponent(id)}`, id);
       return;
     }
     if (value.startsWith('search:')) {
@@ -87,6 +79,12 @@ export function CommandPalette() {
     if (value.startsWith('museum:')) {
       const museumId = value.slice('museum:'.length);
       go(`/collection?museum=${encodeURIComponent(museumId)}`);
+      return;
+    }
+    if (value === 'action:guide') {
+      setCommandOpen(false);
+      setQuery('');
+      setGuideOpen(true);
       return;
     }
     if (value === 'nav:map') go('/map');
@@ -154,39 +152,51 @@ export function CommandPalette() {
               </CommandGroup>
             )}
 
-            <CommandGroup className="mb-2">
-              <CommandGroupLabel className="px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted)]">
-                Obras verificadas ({filteredObjects.length})
-              </CommandGroupLabel>
-              {filteredObjects.map((obj) => (
-                <CommandItem
-                  key={obj.id}
-                  value={`object:${obj.id}`}
-                  className="flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-sm cursor-pointer data-[highlighted]:bg-[var(--color-surface)]"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={healWikimediaUrl(obj.image_thumb_400)}
-                      alt=""
-                      width={36}
-                      height={36}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-9 w-9 shrink-0 rounded-[6px] object-cover bg-[var(--color-surface)]"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-[var(--color-ink)]">{obj.title_es}</p>
-                      <p className="truncate text-xs text-[var(--color-muted)]">
-                        {obj.culture} · {obj.date_label} · {obj.museum.name}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            {filteredObjects.length > 0 && (
+              <CommandGroup className="mb-2">
+                <CommandGroupLabel className="px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted)]">
+                  Obras verificadas ({filteredObjects.length})
+                </CommandGroupLabel>
+                {filteredObjects.map((obj) => {
+                  const thumbSrc = healWikimediaUrl(obj.image_thumb_400);
+                  const fallbackSrc =
+                    obj.image_fallback ?? buildSpecialFilePathFallback(thumbSrc, 500);
+                  return (
+                    <CommandItem
+                      key={obj.id}
+                      value={`object:${obj.id}`}
+                      className="flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-sm cursor-pointer data-[highlighted]:bg-[var(--color-surface)]"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={thumbSrc}
+                          alt=""
+                          width={36}
+                          height={36}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            if (fallbackSrc && e.currentTarget.src !== fallbackSrc) {
+                              e.currentTarget.src = fallbackSrc;
+                            }
+                          }}
+                          className="h-9 w-9 shrink-0 rounded-[6px] object-cover bg-[var(--color-surface)]"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-[var(--color-ink)]">{obj.title_es}</p>
+                          <p className="truncate text-xs text-[var(--color-muted)]">
+                            {obj.culture} · {obj.date_label} · {obj.museum.name}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            )}
 
-            {query.trim().length > 0 && (
+            {query.trim().length > 0 && filteredObjects.length > 0 && (
               <CommandGroup className="mb-2">
                 <CommandItem
                   value={`search:${query.trim()}`}
@@ -204,8 +214,15 @@ export function CommandPalette() {
             {!query && (
               <CommandGroup>
                 <CommandGroupLabel className="px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted)]">
-                  Secciones y museos
+                  Herramientas, secciones y museos
                 </CommandGroupLabel>
+                <CommandItem
+                  value="action:guide"
+                  className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-sm cursor-pointer data-[highlighted]:bg-[var(--color-surface)]"
+                >
+                  <Sparkles className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
+                  <span>Abrir Guía Curatorial IA (citas verificables)</span>
+                </CommandItem>
                 <CommandItem
                   value="nav:map"
                   className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-sm cursor-pointer data-[highlighted]:bg-[var(--color-surface)]"
@@ -225,7 +242,7 @@ export function CommandPalette() {
                   className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-sm cursor-pointer data-[highlighted]:bg-[var(--color-surface)]"
                 >
                   <Building2 className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
-                  <span>Para los museos: guía de datos abiertos y evaluación</span>
+                  <span>Para los museos: Portal Open Data y auditoría</span>
                 </CommandItem>
                 {facets.museums.map((m) => (
                   <CommandItem
@@ -246,7 +263,17 @@ export function CommandPalette() {
             )}
 
             <CommandEmpty className="px-4 py-8 text-center text-sm text-[var(--color-muted)]">
-              No hay coincidencias directas para «{query}». Pulsa Enter o busca en la colección completa.
+              <p>No encontramos coincidencias directas para «{query}».</p>
+              {query.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => go(`/collection?q=${encodeURIComponent(query.trim())}`)}
+                  className="mt-3 inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--color-accent)] hover:underline cursor-pointer"
+                >
+                  <span>Buscar «{query.trim()}» en colección completa</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </CommandEmpty>
           </CommandList>
 

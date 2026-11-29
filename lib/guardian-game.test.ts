@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ArtworkObject } from './schema';
+import type { ArtworkObject } from './schema.ts';
 import {
   buildMapCrowdFigures,
   createGuardianInitialState,
@@ -11,9 +11,9 @@ import {
   getGuardianRating,
   GUARDIAN_MAX_LOST,
   GUARDIAN_PISTA_COST,
-} from './guardian-game';
-import { computeWheelZoom } from './map-wheel';
-import { getObjectSwatches } from './swatches';
+} from './guardian-game.ts';
+import { computeWheelZoom } from './map-wheel.ts';
+import { getObjectSwatches } from './swatches.ts';
 
 const objectsPath = path.resolve(process.cwd(), 'data/objects.json');
 const objects: ArtworkObject[] = JSON.parse(fs.readFileSync(objectsPath, 'utf-8'));

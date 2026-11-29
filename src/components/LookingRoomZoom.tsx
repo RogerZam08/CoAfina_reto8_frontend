@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ExternalLink, Minus, Plus, RotateCcw, Search, X } from 'lucide-react';
-import type { ArtworkObject } from '../../lib/schema';
+import { hasRealDimensions, type ArtworkObject } from '../../lib/schema';
 import {
   buildResponsiveImageSources,
   wikimediaUrlAtWidth,
@@ -53,17 +53,19 @@ function getFocalTelemetry(nx: number, ny: number, artwork: ArtworkObject): {
   }
   return {
     layer: '01 · SUPERFICIE',
-    fact: artwork.dimensions ?? artwork.place_of_origin,
+    fact: hasRealDimensions(artwork.dimensions)
+      ? artwork.dimensions
+      : artwork.place_of_origin,
   };
 }
 
 /**
- * FIX 6 (v6) — Bounded Looking Room Zoom Dialog:
+ * Looking Room Zoom Dialog:
  *  - Lens magnifier defaults to OFF (`lensEnabled = false`), toggled opt-in via "Lupa 2.5×".
  *  - Blurred darkened artwork matte replaces harsh pure-black pillarbox bars on tall vertical pieces.
- *  - Exact image-rect pointer mapping via `computeDisplayedImageRect` + `mapStagePointerToImageFrac`
- *    so the 2.5x lens only engages over the real artwork pixels and maps accurately on vertical textiles.
- *  - 140x100px bottom-right interactive minimap visible while zoomed (>100%) + always-visible metadata panel.
+ *  - Exact image-rect pointer mapping accounting for `zoom` and `pan` AND centering lens backgroundPosition
+ *    in exact pixels (`LENS_DIAMETER/2 - nx * lensBgW`) so there is zero edge drift.
+ *  - Multi-tier `lensSrc` fallback (`1920w` -> `image_full` -> `image_fallback`).
  */
 export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZoomProps) {
   const prefersReduced = useReducedMotion();
@@ -79,10 +81,34 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
     [artwork]
   );
 
-  const lensSrc = useMemo(
-    () => wikimediaUrlAtWidth(artwork.image_thumb_400, 1920),
-    [artwork.image_thumb_400]
-  );
+  const initialLensSrc = useMemo(() => {
+    const candidate = wikimediaUrlAtWidth(artwork.image_thumb_400, 1920);
+    return candidate || zoomSpec.src;
+  }, [artwork.image_thumb_400, zoomSpec.src]);
+
+  const [lensSrc, setLensSrc] = useState(initialLensSrc);
+  useEffect(() => {
+    setLensSrc(initialLensSrc);
+  }, [initialLensSrc]);
+
+  // Preload lensSrc so we fall back cleanly to image_full / image_fallback if 1920w fails
+  useEffect(() => {
+    if (!lensSrc || typeof Image === 'undefined') return;
+    let cancelled = false;
+    const probe = new Image();
+    probe.referrerPolicy = 'no-referrer';
+    probe.onerror = () => {
+      if (cancelled) return;
+      const alt = artwork.image_fallback || artwork.image_full || zoomSpec.fallbackSrc;
+      if (alt && alt !== lensSrc) {
+        setLensSrc(alt);
+      }
+    };
+    probe.src = lensSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [lensSrc, artwork.image_fallback, artwork.image_full, zoomSpec.fallbackSrc]);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const minimapRef = useRef<HTMLDivElement | null>(null);
@@ -93,7 +119,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
 
-  // Fix 6: Opt-in 2.5x lens (default OFF)
   const [lensEnabled, setLensEnabled] = useState(false);
   const [showLensHint, setShowLensHint] = useState(false);
   const [finePointer, setFinePointer] = useState(true);
@@ -120,7 +145,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
 
   const minimapDraggingRef = useRef(false);
 
-  // Measure actual stage size for exact image-rect calculation
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -150,6 +174,18 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
       ),
     [stageSize.width, stageSize.height, naturalSize.width, naturalSize.height]
   );
+
+  // Effective displayed image rect after applying zoom & pan around stage center
+  const transformedImageRect = useMemo(() => {
+    const cx = stageSize.width / 2;
+    const cy = stageSize.height / 2;
+    return {
+      x: cx + pan.x + (displayedRect.x - cx) * zoom,
+      y: cy + pan.y + (displayedRect.y - cy) * zoom,
+      width: displayedRect.width * zoom,
+      height: displayedRect.height * zoom,
+    };
+  }, [displayedRect, stageSize.width, stageSize.height, pan.x, pan.y, zoom]);
 
   const maxPanForZoom = useCallback((z: number) => {
     const rect = stageRef.current?.getBoundingClientRect();
@@ -269,7 +305,7 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
     if (rect && rect.width > 0 && rect.height > 0) {
       const px = clamp(e.clientX - rect.left, 0, rect.width);
       const py = clamp(e.clientY - rect.top, 0, rect.height);
-      const mapped = mapStagePointerToImageFrac(px, py, displayedRect);
+      const mapped = mapStagePointerToImageFrac(px, py, transformedImageRect);
       setLensPos({
         visible: true,
         insideImage: mapped.insideImage,
@@ -328,8 +364,11 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
   const miniLeftPct = clamp((0.5 + normPanX) * (100 - viewBoxWidthPct), 0, 100 - viewBoxWidthPct);
   const miniTopPct = clamp((0.5 + normPanY) * (100 - viewBoxHeightPct), 0, 100 - viewBoxHeightPct);
 
-  const lensBgW = Math.round(displayedRect.width * LENS_MAGNIFICATION);
-  const lensBgH = Math.round(displayedRect.height * LENS_MAGNIFICATION);
+  // Exact pixel lens scaling & centered background offset (eliminates ±90px percentage drift)
+  const lensBgW = Math.max(1, Math.round(transformedImageRect.width * LENS_MAGNIFICATION));
+  const lensBgH = Math.max(1, Math.round(transformedImageRect.height * LENS_MAGNIFICATION));
+  const lensBgX = Math.round(LENS_DIAMETER / 2 - lensPos.nx * lensBgW);
+  const lensBgY = Math.round(LENS_DIAMETER / 2 - lensPos.ny * lensBgH);
 
   const modalContent = (
     <div
@@ -349,7 +388,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
         transition={{ duration: prefersReduced ? 0.2 : 0.28, ease: [0.33, 0, 0, 1] }}
         className="relative flex max-h-[88vh] w-full max-w-[1200px] flex-col overflow-hidden rounded-[14px] border border-white/15 bg-[#141413] text-[#f7f6f2] shadow-[var(--shadow-overlay)]"
       >
-        {/* Top bar */}
         <div className="flex items-center justify-between gap-4 border-b border-white/12 px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <p className="font-mono text-[10px] tracking-[0.14em] text-[#f07465] uppercase">
@@ -390,9 +428,7 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
           </div>
         </div>
 
-        {/* Two-column Looking Room */}
         <div className="grid flex-1 min-h-0 overflow-y-auto lg:grid-cols-[minmax(0,62%)_minmax(0,38%)] lg:overflow-hidden">
-          {/* LEFT COLUMN: Bounded Image Stage with blurred darkened artwork matte */}
           <div
             ref={stageRef}
             data-testid="zoom-image-stage"
@@ -418,7 +454,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
                   : 'cursor-default'
             )}
           >
-            {/* Blurred darkened copy of the same artwork — eliminates harsh black sidebars */}
             <img
               src={zoomSpec.intermediateSrc ?? zoomSpec.src}
               alt=""
@@ -431,7 +466,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
               className="pointer-events-none absolute inset-0 bg-[#141413]/38"
             />
 
-            {/* Focal-zone telemetry readout */}
             <div
               data-testid="zoom-focal-readout"
               className="pointer-events-none absolute top-3 left-3 z-20 rounded-[6px] border border-white/15 bg-[#141413]/85 px-2.5 py-1.5 font-mono text-[10px] text-[#f7f6f2] backdrop-blur-sm"
@@ -444,7 +478,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
               </span>
             </div>
 
-            {/* Opt-in one-line lens hint when first enabled */}
             {lensEnabled && showLensHint && (
               <div
                 role="status"
@@ -455,12 +488,10 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
               </div>
             )}
 
-            {/* Loading state indicator */}
             <div className="pointer-events-none absolute top-3 right-3 z-20 rounded-[6px] border border-white/15 bg-[#141413]/80 px-2.5 py-1 font-mono text-[10px] text-[#b8b5ad]">
               {fullLoaded ? 'Original cargado' : '1280w activo · cargando original…'}
             </div>
 
-            {/* Zoomable/Pannable sharp artwork canvas */}
             <div
               className="relative z-10 flex h-full w-full items-center justify-center transition-transform duration-150 ease-out"
               style={{
@@ -508,7 +539,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
               />
             </div>
 
-            {/* Opt-in 180px Circular 2.5x Lens Magnifier (only active when toggled ON and pointer is on image) */}
             {finePointer && lensEnabled && lensPos.visible && lensPos.insideImage && !isPanning && (
               <div
                 data-testid="zoom-lens"
@@ -521,14 +551,13 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
                   top: `${clamp(lensPos.py - LENS_DIAMETER / 2, 8, Math.max(8, stageSize.height - LENS_DIAMETER - 8))}px`,
                   backgroundImage: `url("${lensSrc}")`,
                   backgroundSize: `${lensBgW}px ${lensBgH}px`,
-                  backgroundPosition: `${Math.round(lensPos.nx * 100)}% ${Math.round(lensPos.ny * 100)}%`,
+                  backgroundPosition: `${lensBgX}px ${lensBgY}px`,
                 }}
               >
                 <span className="absolute top-1/2 left-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#f07465]" />
               </div>
             )}
 
-            {/* Bottom-Left Zoom Controls */}
             <div
               data-testid="zoom-controls"
               className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-1 rounded-[8px] border border-white/18 bg-[#141413]/92 p-1 font-mono text-[11px] text-[#f7f6f2] backdrop-blur-md"
@@ -589,7 +618,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
               </button>
             </div>
 
-            {/* Bottom-Right 140x100px Interactive Minimap (visible while zoomed > 100%) */}
             {zoom > 1 && (
               <div
                 ref={minimapRef}
@@ -636,7 +664,6 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
             )}
           </div>
 
-          {/* RIGHT COLUMN: Always-Visible Metadata Column */}
           <aside
             data-testid="zoom-metadata-panel"
             aria-label="Ficha de la pieza en sala de inspección"
@@ -649,9 +676,11 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
               <h2 className="font-display text-2xl font-medium leading-tight text-[#f7f6f2]">
                 {artwork.title_es}
               </h2>
-              <p className="font-mono text-[11px] text-[#b8b5ad]">
-                Original ({artwork.title_original_lang.toUpperCase()}): «{artwork.title_original}»
-              </p>
+              {artwork.title_original && (
+                <p className="font-mono text-[11px] text-[#b8b5ad]">
+                  Original ({artwork.title_original_lang.toUpperCase()}): «{artwork.title_original}»
+                </p>
+              )}
             </div>
 
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs border-b border-white/12 pb-4">
@@ -677,22 +706,24 @@ export function LookingRoomZoom({ artwork, unknownItems, onClose }: LookingRoomZ
                 <dt className="font-mono text-[10px] uppercase text-[#b8b5ad]">Material y medidas</dt>
                 <dd className="mt-0.5 text-[#e3dfd4]">
                   {artwork.material}
-                  {artwork.dimensions ? ` · ${artwork.dimensions}` : ''}
+                  {hasRealDimensions(artwork.dimensions) ? ` · ${artwork.dimensions}` : ''}
                 </dd>
               </div>
             </dl>
 
-            <div className="space-y-1.5 text-xs border-b border-white/12 pb-4">
-              <p className="font-mono text-[10px] uppercase text-[#b8b5ad]">Procedencia registrada</p>
-              <ul className="space-y-1 text-[#d4d1c9]">
-                {(artwork.provenance ?? []).map((p, idx) => (
-                  <li key={idx}>
-                    <span className="font-mono text-[10px] text-[#f07465]">{p.period}:</span>{' '}
-                    {p.event}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {(artwork.provenance ?? []).length > 0 && (
+              <div className="space-y-1.5 text-xs border-b border-white/12 pb-4">
+                <p className="font-mono text-[10px] uppercase text-[#b8b5ad]">Procedencia registrada</p>
+                <ul className="space-y-1 text-[#d4d1c9]">
+                  {(artwork.provenance ?? []).map((p, idx) => (
+                    <li key={idx}>
+                      <span className="font-mono text-[10px] text-[#f07465]">{p.period}:</span>{' '}
+                      {p.event}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="space-y-1.5 text-xs">
               <p className="font-mono text-[10px] uppercase text-[#f07465]">

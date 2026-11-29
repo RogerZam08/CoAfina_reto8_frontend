@@ -16,6 +16,13 @@ import { getRelatedObjects } from '../../lib/collection';
 import { buildResponsiveImageSources } from '../../lib/images';
 import { runViewTransition } from '../../lib/view-transition';
 import {
+  INGESTION_CHANNEL_LABELS,
+  getMuseumCity,
+  hasRealDimensions,
+  inferIngestionChannel,
+  isMacroRegion,
+} from '../../lib/schema';
+import {
   computeDisplayedImageRect,
   getFocalPreset,
   getFocalPresetsForAspect,
@@ -28,6 +35,7 @@ import { Passport, usePassport } from '../components/Passport';
 import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
 import { ExpeditionThread } from '../components/ExpeditionThread';
 import { LookingRoomZoom } from '../components/LookingRoomZoom';
+import { PluralVoicesPanel } from '../components/detail/PluralVoicesPanel';
 import { cn } from '../../lib/utils';
 
 const PARALLAX_EASE = [0.7, 0.05, 0.13, 1] as const;
@@ -36,7 +44,7 @@ export function ObjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
-  const { objects, savedIds, toggleSave, loading } = useCollection();
+  const { objects, savedIds, toggleSave, loading, isSyncing } = useCollection();
   const { recordObject } = usePassport();
 
   const [activeLayer, setActiveLayer] = useState<FocalLayerId>('superficie');
@@ -75,7 +83,10 @@ export function ObjectDetailPage() {
     setNaturalSize({ width: 0, height: 0 });
     setImgSrcOverride(null);
     if (artwork) {
-      recordObject(artwork.id, artwork.region);
+      recordObject(
+        artwork.id,
+        isMacroRegion(artwork.region) ? artwork.region : undefined
+      );
     }
   }, [artwork, recordObject]);
 
@@ -142,7 +153,7 @@ export function ObjectDetailPage() {
     [currentPreset.originFrac, displayedRect, stageSize.width, stageSize.height]
   );
 
-  if (loading) {
+  if (loading || (isSyncing && !artwork)) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="h-[520px] animate-pulse rounded-[12px] bg-[var(--color-surface)]" />
@@ -169,12 +180,25 @@ export function ObjectDetailPage() {
 
   const isSaved = savedIds.has(artwork.id);
   const activeImgSrc = imgSrcOverride ?? detailSpec.src;
+  const ingestionChannel =
+    artwork.ingestion_channel ?? inferIngestionChannel(artwork.museum.id);
+  const channelLabel = INGESTION_CHANNEL_LABELS[ingestionChannel];
+  const completeness = artwork.completeness_score ?? 80;
+  const dimensionsAvailable = hasRealDimensions(artwork.dimensions);
 
-  const museumCity =
-    artwork.museum.id === 'rietberg' ? 'Zúrich, Suiza' : 'Cleveland, EE. UU.';
+  const museumCity = getMuseumCity(artwork.museum);
   const wikidataUrl = artwork.wikidata_qid
     ? `https://www.wikidata.org/wiki/${artwork.wikidata_qid}`
     : null;
+
+  const journeyTransferText =
+    artwork.museum.id === 'rietberg'
+      ? 'Colección Anne-Marie y Caspar Reinhart → Zúrich'
+      : artwork.museum.id === 'birmingham'
+        ? 'Colección Art of the Americas → Birmingham, Alabama'
+        : artwork.museum.id === 'cleveland'
+          ? 'Adquisición institucional → Cleveland, Ohio'
+          : `Colección abierta → ${museumCity}`;
 
   const journeyChapters = [
     {
@@ -186,10 +210,7 @@ export function ObjectDetailPage() {
     {
       step: '02',
       label: 'Viaje',
-      value:
-        artwork.museum.id === 'rietberg'
-          ? 'Colección Anne-Marie y Caspar Reinhart → Zúrich'
-          : 'Adquisición institucional → Cleveland, Ohio',
+      value: journeyTransferText,
       sub: artwork.credits,
     },
     {
@@ -203,8 +224,8 @@ export function ObjectDetailPage() {
       label: 'Hoy',
       value: `${artwork.license} en acceso abierto`,
       sub: artwork.wikidata_qid
-        ? `Wikidata ${artwork.wikidata_qid} · Catálogo verificable`
-        : 'Catálogo institucional con enlace permanente',
+        ? `Wikidata ${artwork.wikidata_qid} · ${channelLabel}`
+        : `${channelLabel} · Catálogo verificable`,
     },
   ];
 
@@ -217,17 +238,17 @@ export function ObjectDetailPage() {
       step: '01',
       title: 'Superficie y forma general',
       field: `${artwork.object_type} · ${artwork.culture}`,
-      detail: `Fotografía abierta en resolución 1280w con licencia ${artwork.license}.`,
+      detail: `Fotografía abierta con licencia ${artwork.license} (${channelLabel}).`,
       workshopNote: `Silueta completa de «${artwork.title_es}» en proporción real sin recortes ni barras negras sólidas.`,
     },
     material: {
       step: '02',
       title: 'Materia prima documentada',
       field: artwork.material,
-      detail: artwork.dimensions
+      detail: dimensionsAvailable
         ? `Dimensiones registradas por el museo: ${artwork.dimensions}.`
         : 'Dimensiones exactas no publicadas en el registro abierto.',
-      workshopNote: `La ficha institucional identifica el soporte como ${artwork.material}${artwork.dimensions ? ` con medidas ${artwork.dimensions}` : ' (sin medidas publicadas)'}.`,
+      workshopNote: `La ficha institucional identifica el soporte como ${artwork.material}${dimensionsAvailable ? ` con medidas ${artwork.dimensions}` : ' (sin medidas publicadas)'}.`,
     },
     tecnica: {
       step: '03',
@@ -239,7 +260,9 @@ export function ObjectDetailPage() {
     inscripcion: {
       step: '04',
       title: 'Inscripción, detalle y registro',
-      field: `Título original (${artwork.title_original_lang.toUpperCase()}): «${artwork.title_original}»`,
+      field: artwork.title_original
+        ? `Título original (${artwork.title_original_lang.toUpperCase()}): «${artwork.title_original}»`
+        : `Registro original: «${artwork.title_es}»`,
       detail: `Número de inventario ${artwork.inventory_number}${artwork.wikidata_qid ? ` · Wikidata ${artwork.wikidata_qid}` : ''}.`,
       workshopNote: `Conservada hoy en ${artwork.museum.name} (${museumCity}) bajo el inventario ${artwork.inventory_number}.`,
     },
@@ -249,9 +272,12 @@ export function ObjectDetailPage() {
   const isChimu = artwork.id === 'rietberg-2025-424';
   const unknownItems: string[] = [
     'Coordenadas exactas de excavación o sitio arqueológico: no publicadas por el museo (se indica únicamente región de origen).',
-    ...(artwork.dimensions
+    ...(dimensionsAvailable
       ? []
       : ['Dimensiones físicas exactas: ausentes en el registro público enlazado.']),
+    ...(artwork.metadata_gaps ?? [])
+      .filter((g) => !/dimensiones|coordenadas/i.test(g))
+      .map((g) => `${g}.`),
     ...(isValdivia
       ? [
           'Corrección cronológica aplicada: Wikidata registraba "2300 a. C. – 2000 d. C." (error de signo que la situaba en el siglo XXI); corregido a c. 2300–2000 a. C. (Formativo temprano).',
@@ -262,7 +288,7 @@ export function ObjectDetailPage() {
           'Corrección cronológica aplicada: Wikidata mostraba "100 – 1470 d. C."; afinado al horizonte Chimú documentado (900 – 1470 d. C.).',
         ]
       : []),
-    ...(artwork.title_original_lang === 'de'
+    ...(artwork.title_original_lang === 'de' && artwork.title_original && artwork.title_original !== artwork.title_es
       ? [
           `Traducción curatorial: el registro original en alemán («${artwork.title_original}») se traduce al español conservando el título original visible.`,
         ]
@@ -501,13 +527,29 @@ export function ObjectDetailPage() {
                 [ {artwork.region} · {artwork.culture} · {artwork.date_label} ]
               </p>
 
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  data-testid="detail-ingestion-badge"
+                  className="inline-flex items-center rounded-[5px] border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] text-[#f7f6f2]"
+                >
+                  {channelLabel}
+                </span>
+                <span
+                  data-testid="detail-completeness-badge"
+                  className="inline-flex items-center rounded-[5px] border border-[#f07465]/40 bg-[#f07465]/15 px-2.5 py-0.5 font-mono text-[10px] text-[#f07465] tabular-nums"
+                >
+                  {completeness}% completitud de ficha
+                </span>
+              </div>
+
               <h1 className="font-display text-[clamp(2.2rem,4.5vw,3.8rem)] font-medium leading-[1.0] tracking-[-0.035em] text-[#f7f6f2]">
                 {artwork.title_es}
               </h1>
 
               {artwork.title_original && artwork.title_original !== artwork.title_es && (
                 <p className="font-mono text-xs text-[#b8b5ad]">
-                  Título original ({artwork.title_original_lang.toUpperCase()}): «{artwork.title_original}»
+                  Título original ({artwork.title_original_lang.toUpperCase()}):{' '}
+                  <span lang={artwork.title_original_lang}>«{artwork.title_original}»</span>
                 </p>
               )}
 
@@ -519,7 +561,7 @@ export function ObjectDetailPage() {
                 <div>
                   <dt className="font-mono text-[10px] text-[#b8b5ad] uppercase">Dimensiones</dt>
                   <dd className="mt-1 text-[#f7f6f2]">
-                    {artwork.dimensions ?? 'No publicadas por el museo'}
+                    {dimensionsAvailable ? artwork.dimensions : 'No publicadas por el museo'}
                   </dd>
                 </div>
                 <div>
@@ -557,7 +599,7 @@ export function ObjectDetailPage() {
 
               <Passport
                 variant="detail"
-                currentRegion={artwork.region}
+                currentRegion={isMacroRegion(artwork.region) ? artwork.region : undefined}
                 currentObjectId={artwork.id}
                 justStamped
               />
@@ -604,11 +646,20 @@ export function ObjectDetailPage() {
               </PassingBarTitle>
             </div>
             <Link
-              to={`/map?region=${encodeURIComponent(artwork.region)}`}
+              to={
+                isMacroRegion(artwork.region)
+                  ? `/map?region=${encodeURIComponent(artwork.region)}`
+                  : '/map'
+              }
               onClick={(e) => {
                 e.preventDefault();
                 runViewTransition(
-                  () => navigate(`/map?region=${encodeURIComponent(artwork.region)}`),
+                  () =>
+                    navigate(
+                      isMacroRegion(artwork.region)
+                        ? `/map?region=${encodeURIComponent(artwork.region)}`
+                        : '/map'
+                    ),
                   'forward'
                 );
               }}
@@ -780,11 +831,14 @@ export function ObjectDetailPage() {
           </aside>
         </section>
 
+        {/* Voces Plurales / Repatriación Digital (Variante 3) */}
+        <PluralVoicesPanel artwork={artwork} />
+
         {/* Related objects */}
         {related.length > 0 && (
           <section
             aria-labelledby="related-heading"
-            className="space-y-5 border-t border-[var(--color-border)] pt-10"
+            className="deferred-section space-y-5 border-t border-[var(--color-border)] pt-10"
           >
             <div className="flex items-end justify-between gap-4">
               <div>

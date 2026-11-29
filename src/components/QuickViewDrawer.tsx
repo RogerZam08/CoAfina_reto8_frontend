@@ -8,7 +8,7 @@ import {
   DrawerTitle,
 } from '@ui-sdk/react/drawer';
 import { ArrowRight, Bookmark, ExternalLink, X } from 'lucide-react';
-import type { ArtworkObject } from '../../lib/schema';
+import { INGESTION_CHANNEL_LABELS, hasRealDimensions, inferIngestionChannel, type ArtworkObject } from '../../lib/schema';
 import { useCollection } from '../context/CollectionContext';
 import { runViewTransition } from '../../lib/view-transition';
 import { ArtworkImage } from './ui/ArtworkImage';
@@ -58,7 +58,9 @@ export function QuickViewDrawer({ artwork, onClose }: QuickViewDrawerProps) {
                   {artwork.title_es}
                 </DrawerTitle>
                 <DrawerDescription className="text-xs text-[var(--color-muted)]">
-                  Título original ({artwork.title_original_lang.toUpperCase()}): «{artwork.title_original}»
+                  {artwork.title_original
+                    ? `Título original (${artwork.title_original_lang.toUpperCase()}): «${artwork.title_original}»`
+                    : INGESTION_CHANNEL_LABELS[artwork.ingestion_channel ?? inferIngestionChannel(artwork.museum.id)]}
                 </DrawerDescription>
               </div>
               <DrawerClose
@@ -106,7 +108,8 @@ export function QuickViewDrawer({ artwork, onClose }: QuickViewDrawerProps) {
                 <div>
                   <dt className="text-xs text-[var(--color-muted)]">Material y dimensiones</dt>
                   <dd className="font-medium text-[var(--color-ink)]">
-                    {artwork.material} · {artwork.dimensions}
+                    {artwork.material}
+                    {hasRealDimensions(artwork.dimensions) ? ` · ${artwork.dimensions}` : ''}
                   </dd>
                 </div>
               </dl>

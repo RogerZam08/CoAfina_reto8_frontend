@@ -1,16 +1,16 @@
-import type { ArtworkObject, MuseumId, RegionName } from './schema';
+import {
+  getMuseumCity,
+  hasRealDimensions,
+  isMacroRegion,
+  type ArtworkObject,
+  type MuseumId,
+  type RegionName,
+} from './schema';
 
 /**
  * Pure deterministic logic for:
- *  1) Unified Map Figure Marker layer (Fix 1 — all 19 verified objects as CrowdFigureGlyph)
- *  2) "Guardián de la colección" v6 Rebuild on the Real Americas Map (Fix 5)
- *     - Figures stand at real origin pins and walk their Bezier arc toward Rietberg/Cleveland.
- *     - Direct click / Tab+Enter drops verified Pista directly (no dotted placement circle).
- *     - 15-second interactive tutorial pauses timer & walking until first highlighted yellow figure is rescued.
- *     - Visible 19-gap checklist ticks off live (pending / rescued / lost).
- *     - Integer "EN EL MUSEO" lost counter (no abstract percentage).
- *
- * Every fact, gap note, and Pista is derived strictly from verified fields in data/objects.json.
+ *  1) Unified Map Figure Marker layer (CrowdFigureGlyph)
+ *  2) "Guardián de la colección" v6+ on the Real Americas Map
  */
 
 export type CrowdFigureState = 'yellow' | 'blue' | 'red';
@@ -26,29 +26,20 @@ export interface MapCrowdFigure {
   museumName: string;
   motif: CrowdMotif;
   state: CrowdFigureState;
-  /** Normalized progress along origin->museum Bezier route (0..1) */
   routeT: number;
-  /** Verified single-sentence Spanish fact from data/objects.json */
   factBubble: string;
-  /** Verified gap or provenance note explaining yellow/red state */
   gapNote: string;
 }
 
-/**
- * Classifies an artwork's real metadata/provenance transparency status from verified fields:
- * - blue: Passport-stamped / already visited by the explorer.
- * - red: contested attribution (e.g. "(?)" in title_original) or provenance starting in
- *        a commercial gallery without excavation record.
- * - yellow: verified metadata gap (missing Wikidata QID, corrected date range, or no findspot).
- */
 export function classifyCrowdState(
   obj: ArtworkObject,
   visitedIds: ReadonlySet<string>
 ): CrowdFigureState {
   if (visitedIds.has(obj.id)) return 'blue';
 
+  const origTitle = obj.title_original ?? '';
   const hasUncertainAttribution =
-    obj.title_original.includes('?') ||
+    origTitle.includes('?') ||
     obj.title_es.toLowerCase().includes('atribución probable');
   const hasGalleryOnlyProvenance = (obj.provenance ?? []).some((p) =>
     /galleries|galería|vendido/i.test(p.event)
@@ -72,17 +63,24 @@ export function pickFigureMotif(obj: ArtworkObject): CrowdMotif {
   return 'valdivia';
 }
 
+function getShortMuseumLabel(obj: ArtworkObject): string {
+  if (obj.museum.id === 'rietberg') return 'Zúrich (Rietberg)';
+  if (obj.museum.id === 'birmingham') return 'Birmingham (BMA)';
+  if (obj.museum.id === 'cleveland') return 'Cleveland (CMA)';
+  return getMuseumCity(obj.museum);
+}
+
 export function buildVerifiedFactBubble(obj: ArtworkObject): string {
   const prov = obj.provenance ?? [];
   const lastProv = prov[prov.length - 1];
   const yearMatch = lastProv?.period.match(/\d{4}/);
-  const museumShort =
-    obj.museum.id === 'rietberg' ? 'Zúrich (Rietberg)' : 'Cleveland (CMA)';
+  const museumShort = getShortMuseumLabel(obj);
+  const origTitle = obj.title_original ?? '';
 
   if (obj.culture === 'Valdivia') {
     return `Esta figura ${obj.culture} viajó de ${obj.place_of_origin} a ${museumShort} en 2025 · datación corregida: ${obj.date_label}.`;
   }
-  if (obj.title_original.includes('?')) {
+  if (origTitle.includes('?')) {
     return `Filiación ${obj.culture} marcada con «(?)» en ${museumShort} · procedencia declarada: ${obj.place_of_origin}.`;
   }
   if (yearMatch) {
@@ -92,10 +90,11 @@ export function buildVerifiedFactBubble(obj: ArtworkObject): string {
 }
 
 export function buildVerifiedGapNote(obj: ArtworkObject): string {
+  const origTitle = obj.title_original ?? '';
   if (obj.culture === 'Valdivia') {
     return 'Fecha corregida: Wikidata marcaba +2000 d. C.; verificado en c. 2300–2000 a. C.';
   }
-  if (obj.title_original.includes('?')) {
+  if (origTitle.includes('?')) {
     return 'Atribución incierta «(?)» y sin sitio exacto de excavación.';
   }
   if (!obj.wikidata_qid) {
@@ -104,32 +103,29 @@ export function buildVerifiedGapNote(obj: ArtworkObject): string {
   if (obj.culture === 'Chimú') {
     return 'Horquilla afinada de 100–1470 d. C. al horizonte Chimú (900–1470 d. C.).';
   }
-  if (!obj.dimensions) {
+  if (!hasRealDimensions(obj.dimensions)) {
     return `Sin dimensiones publicadas; región declarada: ${obj.place_of_origin}.`;
   }
   return `Sin coordenadas de hallazgo; región declarada: ${obj.place_of_origin} (${obj.region}).`;
 }
 
 export function buildShortGapBadge(obj: ArtworkObject): string {
+  const origTitle = obj.title_original ?? '';
   if (obj.culture === 'Valdivia') return 'Fecha corregida (a. C.)';
-  if (obj.title_original.includes('?')) return 'Atribución «(?)»';
+  if (origTitle.includes('?')) return 'Atribución «(?)»';
   if (!obj.wikidata_qid) return 'Sin Wikidata QID';
   if (obj.culture === 'Chimú') return 'Horquilla Chimú';
-  if (!obj.dimensions) return 'Sin dimensiones';
+  if (!hasRealDimensions(obj.dimensions)) return 'Sin dimensiones';
   return 'Sin sitio de hallazgo';
 }
 
-/**
- * Builds the unified Map marker figures for up to `maxCount` objects (default 19 = all verified objects).
- * Guarantees all 3 visual states (yellow / blue / red) remain clear even on a fresh visit
- * by marking `rietberg-2025-1172` (Chancay CC0 baseline) blue when `visitedIds` is empty.
- */
 export function buildMapCrowdFigures(
   objects: readonly ArtworkObject[],
   visitedIds: ReadonlySet<string>,
-  maxCount = 19
+  maxCount = objects.length || 19
 ): MapCrowdFigure[] {
-  const selected = objects.slice(0, maxCount);
+  const mappable = objects.filter((o) => isMacroRegion(o.region));
+  const selected = mappable.slice(0, maxCount);
 
   return selected.map((obj) => {
     let state = classifyCrowdState(obj, visitedIds);
@@ -142,7 +138,7 @@ export function buildMapCrowdFigures(
       objectId: obj.id,
       title: obj.title_es,
       culture: obj.culture,
-      region: obj.region,
+      region: obj.region as RegionName,
       museumId: obj.museum.id,
       museumName: obj.museum.name,
       motif: pickFigureMotif(obj),
@@ -155,7 +151,7 @@ export function buildMapCrowdFigures(
 }
 
 // =============================================================================
-// "GUARDIÁN DE LA COLECCIÓN" v6 — Real Americas Map Mini-Game Engine
+// "GUARDIÁN DE LA COLECCIÓN" v6+ — Real Americas Map Mini-Game Engine
 // =============================================================================
 
 export const GUARDIAN_DURATION_SEC = 90;
@@ -163,7 +159,6 @@ export const GUARDIAN_PISTA_COST = 15;
 export const GUARDIAN_ATTENTION_MAX = 100;
 export const GUARDIAN_ATTENTION_REGEN_PER_SEC = 10;
 export const GUARDIAN_TARGET_TOTAL = 19;
-/** Number of unrescued figures reaching the museum before defeat */
 export const GUARDIAN_MAX_LOST = 5;
 
 export type GuardianPhase = 'rules' | 'playing' | 'won' | 'lost';
@@ -178,21 +173,13 @@ export interface GuardianFigure {
   museumId: MuseumId;
   museumName: string;
   motif: CrowdMotif;
-  /** Visual state: yellow = gap, red = urgent contested provenance, blue = rescued */
   state: CrowdFigureState;
-  /** Checklist status: pending | rescued (blue tick) | lost (red X at museum) */
   status: GuardianFigureStatus;
-  /** Progress along real origin->museum Bezier arc (0 = origin pin, 1 = museum vitrine) */
   routeProgress: number;
-  /** Delay in seconds before this wave begins walking (after tutorial finishes) */
   launchDelaySec: number;
-  /** Arc travel speed in progress-units per second (~0.022..0.036 => 28-45s crossing) */
   arcSpeed: number;
-  /** Verified Pista fact from data/objects.json */
   pistaFact: string;
-  /** Verified metadata gap summary */
   gapNote: string;
-  /** Short label for the 19-gap checklist */
   gapBadge: string;
 }
 
@@ -207,21 +194,33 @@ export interface GuardianGameState {
   phase: GuardianPhase;
   timeRemaining: number;
   elapsedSec: number;
-  /** Interactive first-drop tutorial: pauses timer & walking until highlighted yellow figure is clicked */
   tutorialActive: boolean;
   tutorialTargetId: string | null;
   resolvedCount: number;
   lostCount: number;
   maxLost: number;
   targetCount: number;
-  attention: number; // 0..100 (spent when dropping a verified Pista)
+  attention: number;
   score: number;
   streak: number;
-  combo: number; // 1..5
+  combo: number;
   lastFactBanner: string | null;
   lastPop: GuardianPopEvent | null;
   popSeq: number;
   figures: GuardianFigure[];
+}
+
+function selectGuardianRoundSample(objects: readonly ArtworkObject[]): ArtworkObject[] {
+  const mappable = objects.filter((o) => isMacroRegion(o.region));
+  if (mappable.length <= GUARDIAN_TARGET_TOTAL) {
+    return [...mappable];
+  }
+  // Ensure representation from all active museums (including Birmingham if present)
+  const birmingham = mappable.filter((o) => o.museum.id === 'birmingham').slice(0, 4);
+  const cleveland = mappable.filter((o) => o.museum.id === 'cleveland').slice(0, 6);
+  const pickedIds = new Set([...birmingham, ...cleveland].map((o) => o.id));
+  const rietberg = mappable.filter((o) => !pickedIds.has(o.id)).slice(0, GUARDIAN_TARGET_TOTAL - pickedIds.size);
+  return [...birmingham, ...cleveland, ...rietberg].slice(0, GUARDIAN_TARGET_TOTAL);
 }
 
 export function createGuardianInitialState(
@@ -229,15 +228,15 @@ export function createGuardianInitialState(
   phase: GuardianPhase = 'rules',
   options?: { tutorial?: boolean }
 ): GuardianGameState {
-  const list = objects.slice(0, GUARDIAN_TARGET_TOTAL);
+  const list = selectGuardianRoundSample(objects);
   const useTutorial = options?.tutorial ?? true;
 
   const figures: GuardianFigure[] = list.map((obj, idx) => {
+    const origTitle = obj.title_original ?? '';
     const isRed =
-      obj.title_original.includes('?') ||
+      origTitle.includes('?') ||
       (obj.provenance ?? []).some((p) => /galleries|galería|vendido/i.test(p.event));
 
-    // Stagger departure waves so the visitor has breathing room across 90s
     const wave = Math.floor(idx / 4);
     const launchDelaySec = idx === 0 ? 0 : wave * 6.5 + (idx % 4) * 1.4;
     const arcSpeed = isRed ? 0.031 : 0.021 + (idx % 3) * 0.003;
@@ -247,7 +246,7 @@ export function createGuardianInitialState(
       objectId: obj.id,
       title: obj.title_es,
       culture: obj.culture,
-      region: obj.region,
+      region: obj.region as RegionName,
       museumId: obj.museum.id,
       museumName: obj.museum.name,
       motif: pickFigureMotif(obj),
@@ -262,7 +261,6 @@ export function createGuardianInitialState(
     };
   });
 
-  // Pick a clear Valdivia / yellow figure for the 15-second interactive tutorial
   const tutorialCandidate =
     figures.find((f) => f.objectId === 'rietberg-2025-614') ??
     figures.find((f) => f.state === 'yellow') ??
@@ -293,13 +291,6 @@ export function createGuardianInitialState(
   };
 }
 
-/**
- * Direct click / Tab+Enter interaction (Fix 5 — no dotted placement circle):
- * - Pending yellow/red figure -> costs 15 attention, turns blue ('rescued'), +100*combo pop,
- *   ticks checklist, and ends tutorial mode on first drop so timer + walking begin.
- * - Already-blue figure -> costs 0 attention, shows "Esa ya está rescatada" (never punishes).
- * - Already-lost figure -> costs 0 attention, informs it already reached the museum.
- */
 export function dropGuardianPistaOnFigure(
   state: GuardianGameState,
   figureId: string
@@ -401,24 +392,12 @@ export function dropGuardianPistaOnFigure(
   };
 }
 
-/**
- * Advances the Guardian simulation by `dtSec` seconds.
- * - While `tutorialActive === true`: timer AND figures are paused so the visitor
- *   completes their first guided drop stress-free.
- * - Once active: launched pending figures walk smoothly along their real origin->museum arc.
- * - Reaching `routeProgress >= 1` marks the figure `'lost'` (red X on checklist) and increments
- *   the integer `lostCount` ("EN EL MUSEO").
- */
 export function tickGuardianState(
   state: GuardianGameState,
   dtSec: number
 ): GuardianGameState {
   if (state.phase !== 'playing') return state;
-
-  // Pause clock & walking until the first tutorial drop lands
-  if (state.tutorialActive) {
-    return state;
-  }
+  if (state.tutorialActive) return state;
 
   const nextElapsed = Number((state.elapsedSec + dtSec).toFixed(2));
   const nextTime = Math.max(0, Number((state.timeRemaining - dtSec).toFixed(2)));
