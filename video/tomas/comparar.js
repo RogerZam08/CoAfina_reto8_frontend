@@ -1,1 +1,0 @@
-await T.run(22800, [[0, 0], [1500, T.Y('#scorecard-heading')], [7000, T.Y('#comparator-heading', '', 90)], [15000, () => T.Y('#comparator-heading', '', -150)()], [22800, T.Y('#equivalence-heading', '', 80)]]);

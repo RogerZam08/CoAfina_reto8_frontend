@@ -41,7 +41,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.webp" />
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.webp" />
-  <img src="assets/hero-light.webp" alt="Amatohtli en escritorio y en teléfono. En tema claro, la portada con la procesión de figurillas y el recuento: 751 piezas de 4 museos. En sala oscura, la ficha del Panel con mujer noble maya del Cleveland Museum of Art, inventario 1962.32, licencia CC0" width="100%" />
+  <img src="assets/hero-light.webp" alt="Amatohtli en escritorio y en teléfono. En tema claro, la portada con las figurillas y el recuento: 751 piezas de 4 museos. En sala oscura, la ficha del Panel con mujer noble maya del Cleveland Museum of Art, inventario 1962.32, licencia CC0" width="100%" />
 </picture>
 
 <p align="center"><sub>Capturas de la web en funcionamiento con el catálogo real, en español. La interfaz también está en inglés.</sub></p>
@@ -80,8 +80,8 @@ Muchas figuras, vasijas y tejidos de América se conservan hoy en museos lejos d
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="assets/feature-pasaporte.webp" alt="Pasaporte de piezas: una figura Valdivia y la pregunta «¿De dónde salió y a qué museo llegó?» con dos rutas para elegir" width="100%" />
-      <p><b>Pasaporte de piezas</b><br />Adivina de dónde salió cada pieza y a qué museo llegó para ganar sellos.</p>
+      <img src="assets/feature-geocultura.webp" alt="GeoCultura: la fotografía de una cabeza de arcilla, su material y su datación, y cuatro culturas para elegir" width="100%" />
+      <p><b>GeoCultura y más juegos</b><br />Adivina la cultura de cada pieza y a qué distancia de su región se conserva hoy. Hay además dos trivias y un perfil de explorador.</p>
     </td>
     <td width="50%" valign="top">
       <img src="assets/feature-equivalencias.webp" alt="Tabla de equivalencias de metadatos: cada campo de Amatohtli con su nombre en los cuatro museos, en The Met y la regla editorial" width="100%" />
@@ -195,7 +195,7 @@ La página incluye un validador: un museo puede pegar un extracto de su catálog
 <!-- VIDEO_URL: sustituye "#video" por el enlace del video en los dos enlaces de esta sección. -->
 
 <p align="center">
-  <a href="#video"><img src="assets/video-thumb.webp" alt="Reproducir el video de presentación de Amatohtli. Primer capítulo, La puerta: la portada del archivo con la procesión de figurillas" width="100%" /></a>
+  <a href="#video"><img src="assets/video-thumb.webp" alt="Reproducir el video de presentación de Amatohtli. Primer capítulo: la portada del archivo con las figurillas que llegan" width="100%" /></a>
 </p>
 
 [Ver el video de presentación](#video) · Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
