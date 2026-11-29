@@ -264,6 +264,45 @@ export function AppShell() {
                 </Link>
               </div>
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)]/70 pt-3.5 text-[11px]">
+              <span className="text-[var(--color-muted)]">
+                {tr.nav.footerRightsNotice}
+              </span>
+              <nav
+                aria-label={tr.nav.footerLegalNavAria}
+                data-testid="footer-legal-nav"
+                className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[var(--color-ink-secondary)]"
+              >
+                {[
+                  { path: '/derechos-de-autor', label: tr.nav.footerCopyright },
+                  { path: '/privacidad', label: tr.nav.footerPrivacy },
+                  { path: '/aviso-legal', label: tr.nav.footerLegal },
+                ].map((item) => {
+                  const isActive = location.pathname === item.path;
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (!isActive) {
+                          runViewTransition(() => navigate(item.path), 'forward');
+                        }
+                      }}
+                      className={
+                        isActive
+                          ? 'font-medium text-[var(--color-ink)] underline underline-offset-4'
+                          : 'hover:text-[var(--color-ink)] hover:underline underline-offset-4'
+                      }
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
           </div>
         </footer>
 

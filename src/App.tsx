@@ -29,6 +29,9 @@ const GamesPage = lazy(() =>
 const MuseumsPage = lazy(() =>
   import('./routes/MuseumsPage').then((m) => ({ default: m.MuseumsPage }))
 );
+const LegalPage = lazy(() =>
+  import('./routes/LegalPage').then((m) => ({ default: m.LegalPage }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -117,6 +120,30 @@ export default function App() {
               element={
                 <Suspense fallback={<RouteLoadingFallback />}>
                   <MuseumsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/derechos-de-autor"
+              element={
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <LegalPage section="copyright" />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/privacidad"
+              element={
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <LegalPage section="privacy" />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/aviso-legal"
+              element={
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <LegalPage section="legal" />
                 </Suspense>
               }
             />

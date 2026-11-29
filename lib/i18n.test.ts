@@ -19,6 +19,7 @@ test('i18n normalizes language codes safely defaulting to Spanish', () => {
 
 test('ES and EN dictionaries define matching top-level and guide keys using local verified copy only', () => {
   assert.deepEqual(Object.keys(TRANSLATIONS.es), Object.keys(TRANSLATIONS.en));
+  assert.deepEqual(Object.keys(TRANSLATIONS.es.nav), Object.keys(TRANSLATIONS.en.nav));
   assert.equal(TRANSLATIONS.es.guide.modeBadge, 'Guía del archivo · 100% local');
   assert.equal(TRANSLATIONS.en.guide.modeBadge, 'Archive guide · 100% local');
 
