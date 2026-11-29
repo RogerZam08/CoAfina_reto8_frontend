@@ -4,6 +4,7 @@ import { Search, Sparkles } from 'lucide-react';
 import { useCollection } from '../context/CollectionContext';
 import { answerFromCollectionData } from '../../lib/collection';
 import { GeoCulturaGame } from '../components/GeoCulturaGame';
+import { VisualGamesSection } from '../components/games/VisualGamesSection';
 import { useLanguage } from '../context/LanguageContext';
 import { COPY_GAMES } from '../../lib/copy-games';
 
@@ -30,6 +31,7 @@ export function GamesPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-14">
       <GeoCulturaGame objects={objects} loading={loading} />
       <TeamGames objects={objects} loading={loading} />
+      <VisualGamesSection objects={objects} loading={loading} />
 
       {/* =====================================================================
           SECONDARY: HONEST DATA-GROUNDED GUIDE

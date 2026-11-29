@@ -36,15 +36,13 @@ import { ArtworkCard } from '../components/ArtworkCard';
 import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
 import { ExpeditionThread, JourneyArrivalFoot } from '../components/ExpeditionThread';
 import { LookingRoomZoom } from '../components/LookingRoomZoom';
-import {
-  buildFirstPersonDetailChapters,
-  buildTransparentCardData,
-  computeDetailJourneyState,
-} from '../../lib/detail-journey';
+import { buildTransparentCardData } from '../../lib/detail-journey';
 import { cn } from '../../lib/utils';
 import { AudioNarrationButton } from '../components/detail/AudioNarrationButton';
+import { ArtworkJourneySection } from '../components/detail/ArtworkJourneySection';
 import { CommunityVoices } from '../components/detail/CommunityVoices';
 import { buildTransparencySeals, transparencySealsCopy } from '../../lib/transparency-seals';
+import { safeExternalUrl } from '../../lib/url-safety';
 import { hasInventory, isPublicDomainLicense, photoSourceLink, primarySourceLink } from '../../lib/attribution';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -53,7 +51,6 @@ import {
   inventoryTagLang,
   layerLabel,
   licenseStatementLang,
-  journeyArrivalPlace,
   museumPlaceLang,
   sourceLinkLabel,
 } from '../../lib/copy-detail';
@@ -83,13 +80,9 @@ export function ObjectDetailPage() {
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [sharedLink, setSharedLink] = useState(false);
   const [fichaFlipped, setFichaFlipped] = useState(false);
-  const [journeyProgress, setJourneyProgress] = useState(0.05);
   const fichaFrontButtonRef = useRef<HTMLButtonElement>(null);
   const fichaBackButtonRef = useRef<HTMLButtonElement>(null);
   const fichaFocusPending = useRef(false);
-
-  // Fix 4 (v7): Ref for whole journey section
-  const journeySectionRef = useRef<HTMLElement | null>(null);
 
   // Fix 6: Measure stage & natural image dimensions to compute exact object-contain displayed rect
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -118,34 +111,6 @@ export function ObjectDetailPage() {
     setFichaFlipped(!fichaFlipped);
   };
 
-  // Fix 4 (v7): Measure whole journey section directly against viewport geometry (re-attaches after artwork loads)
-  // for strictly monotonic scroll-driven pathLength (0->1) and activeStep (0->1->2->3).
-  useEffect(() => {
-    let rafId = 0;
-    const syncJourney = () => {
-      rafId = 0;
-      const el = journeySectionRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 900;
-      const startY = vh * 0.88;
-      const endY = vh * 0.45 - rect.height;
-      const raw = (startY - rect.top) / Math.max(1, startY - endY);
-      setJourneyProgress(Math.max(0, Math.min(1, raw)));
-    };
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(syncJourney);
-    };
-    syncJourney();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [artwork?.id]);
-
   const related = useMemo(
     () => (artwork ? getRelatedObjects(artwork, objects, 4) : []),
     [artwork, objects]
@@ -168,7 +133,6 @@ export function ObjectDetailPage() {
   useEffect(() => {
     setActiveLayer('superficie');
     setFichaFlipped(false);
-    setJourneyProgress(0.05);
     // Una foto ya en caché dispara `load` antes de este efecto: se lee su tamaño aquí para no
     // perder las zonas de lectura al volver a una pieza (T-083).
     const img = mainImageRef.current;
@@ -380,6 +344,9 @@ export function ObjectDetailPage() {
 
   const sourceLink = primarySourceLink(artwork);
   const photoLink = photoSourceLink(artwork);
+  const safeSourceHref = safeExternalUrl(sourceLink.href);
+  const safePhotoHref = photoLink ? safeExternalUrl(photoLink.href) : null;
+  const safeWikidataHref = wikidataUrl ? safeExternalUrl(wikidataUrl) : null;
 
   const handleCopyCitation = () => {
     const citation = k.citation(
@@ -716,18 +683,20 @@ export function ObjectDetailPage() {
               </dl>
 
               <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href={sourceLink.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#f7f6f2] px-5 text-sm font-medium text-[#141413] hover:bg-[#e3dfd4]"
-                >
-                  <span>{sourceLinkLabel(sourceLink, 'primary', lang)}</span>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </a>
-                {photoLink && (
+                {safeSourceHref && (
                   <a
-                    href={photoLink.href}
+                    href={safeSourceHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#f7f6f2] px-5 text-sm font-medium text-[#141413] hover:bg-[#e3dfd4]"
+                  >
+                    <span>{sourceLinkLabel(sourceLink, 'primary', lang)}</span>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
+                {photoLink && safePhotoHref && (
+                  <a
+                    href={safePhotoHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] border border-white/25 px-4 font-mono text-xs text-[#f7f6f2] hover:bg-white/10"
@@ -736,9 +705,9 @@ export function ObjectDetailPage() {
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 )}
-                {wikidataUrl && (
+                {safeWikidataHref && (
                   <a
-                    href={wikidataUrl}
+                    href={safeWikidataHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] border border-white/25 px-4 font-mono text-xs text-[#f7f6f2] hover:bg-white/10"
@@ -775,116 +744,7 @@ export function ObjectDetailPage() {
           + SCROLL-PAINTED PROSE + TRANSPARENT FILE + RELATED WORKS
          ===================================================================== */}
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-14">
-        {/* FIX 4 (v7): Scroll-Driven 4-Chapter Journey Line + Idea #2 First-Person Voice */}
-        {(() => {
-          const journeyState = computeDetailJourneyState(prefersReduced ? 1 : journeyProgress);
-          const firstPersonChapters = buildFirstPersonDetailChapters(artwork, lang);
-          return (
-            <section
-              ref={journeySectionRef}
-              aria-labelledby="journey-chapters-heading"
-              data-testid="detail-journey-line"
-              data-journey-step={journeyState.activeStep}
-              data-journey-path-length={journeyState.pathLength.toFixed(3)}
-              className="space-y-5 py-4"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="font-mono-label text-[var(--color-muted)]">
-                    {k.journey.eyebrow(journeyState.activeStep + 1)}
-                  </p>
-                  <PassingBarTitle
-                    as="h2"
-                    id="journey-chapters-heading"
-                    className="mt-1 font-display text-3xl font-medium text-[var(--color-ink)]"
-                  >
-                    {k.journey.heading}
-                  </PassingBarTitle>
-                </div>
-                <Link
-                  to={`/map?region=${encodeURIComponent(artwork.region)}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    runViewTransition(
-                      () => navigate(`/map?region=${encodeURIComponent(artwork.region)}`),
-                      'forward'
-                    );
-                  }}
-                  className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-accent)] hover:underline"
-                >
-                  <span>{k.journey.mapLink}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <ExpeditionThread
-                variant="journey"
-                journeyProgress={journeyState.pathLength}
-                activeStep={journeyState.activeStep}
-                arrival={{
-                  museum: artwork.museum.name,
-                  place: journeyArrivalPlace(artwork.museum, lang),
-                }}
-              />
-
-              <div className="grid gap-4 md:grid-cols-4">
-                {firstPersonChapters.map((ch, idx) => {
-                  const reached = idx <= journeyState.activeStep;
-                  const isCurrent = idx === journeyState.activeStep;
-                  return (
-                    <div
-                      key={ch.code}
-                      data-testid={`detail-journey-chapter-${idx}`}
-                      data-chapter-reached={reached ? 'true' : 'false'}
-                      aria-current={isCurrent ? 'step' : undefined}
-                      style={{
-                        transitionDelay: prefersReduced ? '0ms' : `${idx * 60}ms`,
-                      }}
-                      className="card-surface journey-chapter p-5 space-y-2.5 flex flex-col justify-between transition-all duration-300"
-                    >
-                      <div className="flex items-center justify-between font-mono text-[11px]">
-                        <span
-                          className={
-                            reached
-                              ? 'font-semibold text-[var(--color-accent)]'
-                              : 'text-[var(--color-muted)]'
-                          }
-                        >
-                          [ {ch.code} ]
-                        </span>
-                        <span className={cn(
-                          'uppercase text-[var(--color-muted)]',
-                          isCurrent && 'font-semibold underline underline-offset-4'
-                        )}>
-                          {ch.label}
-                        </span>
-                      </div>
-                      <p className="font-display text-lg font-medium leading-snug text-[var(--color-ink)]">
-                        {ch.heading}
-                      </p>
-                      <p className="text-xs leading-relaxed text-[var(--color-ink-secondary)]">
-                        “{ch.firstPersonLine}”
-                      </p>
-                      <p className="font-mono text-[10px] text-[var(--color-muted)] pt-1 border-t border-[var(--color-border)]">
-                        {ch.meta}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* T-059: en móvil la barra queda arriba y fuera de vista al llegar;
-                  el trazo termina aquí, al pie, en el sello del museo. */}
-              <JourneyArrivalFoot
-                arrival={{
-                  museum: artwork.museum.name,
-                  place: journeyArrivalPlace(artwork.museum, lang),
-                }}
-                journeyProgress={journeyState.pathLength}
-              />
-            </section>
-          );
-        })()}
+        <ArtworkJourneySection artwork={artwork} lang={lang} />
 
         {/* FIX 10a (NEW SECTION): "EL TALLER DE LA PIEZA" — Interactive 4-layer material & craft walkthrough */}
         <section

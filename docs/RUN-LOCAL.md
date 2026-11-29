@@ -63,3 +63,17 @@ bun run start
 ```
 
 Comprueba el estado en `127.0.0.1:3101/api/health`. Debe indicar `status: ok`, `mode: postgres` y `totalArtworks: 751`. Si elegiste usar la copia del catálogo sin PostgreSQL, el modo es `snapshot`.
+
+## Vinculación local y cabeceras HTTP de seguridad
+
+- **Solo bucle local en desarrollo:** `package.json` (`"dev"`) y `vite.config.ts` vinculan el servidor Vite a `127.0.0.1:3000` y reenvían todas las rutas `/api/*` al backend local (`http://127.0.0.1:3101` por defecto o `API_TARGET`). La moderación y el bloqueo de escritura en aportes públicos viven en el backend, nunca en cabeceras HTTP confiadas en el proxy.
+- **Plantilla para despliegue estático (`public/_headers`):** incluye `Content-Security-Policy` (`default-src 'self'`, `base-uri 'none'`, `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, `script-src 'self'`, fuentes Google y anfitriones de imagen permitidos), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), geolocation=(), microphone=()`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin` y `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload` (aplica en origen HTTPS/borde).
+
+## Verificación visual y responsiva (`scripts/qa/e2e-check.mjs`)
+
+El script recorre las 11 rutas reales en escritorio (`1440×1000`) y móvil (`390×844`), valida cero errores de página y cero desbordamiento horizontal, inicia el juego de Memorama y comprueba el cambio de idioma ES/EN sin añadir Playwright a `package.json`:
+
+```bash
+bun run preview -- --host 127.0.0.1 --port 4173 &
+BASE_URL=http://127.0.0.1:4173 npx -y --package=playwright-core -- node scripts/qa/e2e-check.mjs
+```

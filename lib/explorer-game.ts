@@ -382,8 +382,11 @@ export function saveCustomGallery(gallery: CustomGallery): CustomGallery[] {
   return next;
 }
 
+const MAX_GALLERY_NAME_LENGTH = 48;
+const MAX_SHARED_GALLERY_IDS = 25;
+
 export function encodeGalleryShareParam(gallery: Pick<CustomGallery, 'name' | 'objectIds'>): string {
-  const safeName = gallery.name.trim().slice(0, 48).replace(/[|~]/g, '');
+  const safeName = gallery.name.trim().slice(0, MAX_GALLERY_NAME_LENGTH).replace(/[|~]/g, '');
   const safeIds = gallery.objectIds.slice(0, 19).join(',');
   return `${safeName}|${safeIds}`;
 }
@@ -391,14 +394,18 @@ export function encodeGalleryShareParam(gallery: Pick<CustomGallery, 'name' | 'o
 export function decodeGalleryShareParam(
   raw: string | null
 ): { name: string; objectIds: string[] } | null {
-  if (!raw || !raw.includes('|')) return null;
-  const [namePart, idsPart] = raw.split('|');
-  const ids = (idsPart ?? '')
+  if (!raw) return null;
+  const sep = raw.indexOf('|');
+  if (sep < 0) return null;
+  const name = raw.slice(0, sep).trim().slice(0, MAX_GALLERY_NAME_LENGTH);
+  const ids = raw
+    .slice(sep + 1)
     .split(',')
     .map((s) => s.trim())
-    .filter(Boolean);
-  if (!namePart?.trim() || ids.length === 0) return null;
-  return { name: namePart.trim(), objectIds: ids };
+    .filter(Boolean)
+    .slice(0, MAX_SHARED_GALLERY_IDS);
+  if (!name || ids.length === 0) return null;
+  return { name, objectIds: ids };
 }
 
 /* ==========================================================================

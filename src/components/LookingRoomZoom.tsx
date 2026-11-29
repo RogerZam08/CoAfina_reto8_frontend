@@ -24,6 +24,7 @@ import { translateCulture,
   translatePlace,
 } from '../../lib/i18n-data';
 import { lookingCopy } from '../../lib/copy-looking';
+import { safeExternalUrl } from '../../lib/url-safety';
 import { useLanguage } from '../context/LanguageContext';
 
 interface LookingRoomZoomProps {
@@ -686,15 +687,21 @@ function LookingRoomZoomPanel({ artwork, unknownItems }: LookingRoomZoomProps) {
             <span className="font-mono text-[10px] text-[#b8b5ad]">
               {copy.keyboard}
             </span>
-            <a
-              href={artwork.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#f07465] hover:underline"
-            >
-              <span>{copy.officialCatalog}</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
+            {(() => {
+              const safeSourceUrl = safeExternalUrl(artwork.source_url);
+              if (!safeSourceUrl) return null;
+              return (
+                <a
+                  href={safeSourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-[#f07465] hover:underline"
+                >
+                  <span>{copy.officialCatalog}</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              );
+            })()}
           </div>
         </aside>
       </div>

@@ -91,4 +91,11 @@ test('cultura: fórmulas del catálogo en EN; nombres propios intactos', () => {
   assert.equal(translateCulture('Cultura Valdivia', 'en'), 'Valdivia culture');
   assert.equal(translateCulture('Taíno', 'en'), 'Taíno');
   assert.equal(translateCulture('Cultura Valdivia', 'es'), 'Cultura Valdivia');
+  assert.equal(translateCulture('Panamá Precolombino', 'en'), 'Pre-Columbian Panama');
+  assert.equal(translateCulture('Panamá Precolombino', 'es'), 'Panamá Precolombino');
+  assert.equal(translateCulture('Periodo Intermedio Tardío', 'en'), 'Late Intermediate Period');
+  assert.equal(translateCulture('Andes Centrales', 'en'), 'Central Andes');
+  assert.equal(translateCulture('Vertiente Atlántica', 'en'), 'Atlantic Watershed');
+  assert.equal(translateCulture('Estilo Tuxcacuesco-Autlán', 'en'), 'Tuxcacuesco-Autlán style');
+  assert.equal(translateCulture('Policromo Papagayo', 'en'), 'Papagayo Polychrome');
 });

@@ -52,4 +52,7 @@ test('T-053 timeline: el EN usa BCE/CE, nunca a. C./d. C.', () => {
     assert.ok(!/a\. C\.|d\. C\./.test(e.highlight + e.significance));
   }
   assert.ok(!/a\. C\.|d\. C\./i.test(TIMELINE_COPY.en.eyebrow));
+  assert.ok(!/a\. C\.|d\. C\./i.test(TIMELINE_COPY.en.methodologyNote));
+  assert.ok(TIMELINE_COPY.es.methodologyNote.includes('Mesoamérica'));
+  assert.ok(TIMELINE_COPY.en.methodologyNote.includes('Mesoamerica'));
 });

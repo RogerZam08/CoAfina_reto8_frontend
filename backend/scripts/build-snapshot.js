@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { mapRowToArtwork } = require('../lib/artwork-mapper');
+const { normalizeCulture } = require('../lib/cultures');
 const { getCoordinatesForRegion } = require('../lib/geography');
 const { repairWikimediaUrl } = require('../lib/wikimedia-url');
 const { fetchClevelandArtworks, COLLECTION_META: CLEVELAND_META } = require('./sync-cleveland');
@@ -488,7 +489,7 @@ function buildFallbackBirmingham() {
       titulo: meta.titulo,
       title_original: meta.title_original,
       title_original_lang: 'en',
-      estilo_cultura: meta.cultura,
+      estilo_cultura: normalizeCulture(meta.cultura),
       lugar_origen: meta.lugar,
       fecha: meta.fecha,
       tipo_objeto: meta.tipo,
@@ -544,7 +545,7 @@ async function buildSnapshot({ offline = false } = {}) {
       titulo,
       autor,
       lugar_origen,
-      estilo_cultura,
+      estilo_cultura: normalizeCulture(estilo_cultura),
       fecha,
       tipo_objeto,
       material_tecnica,

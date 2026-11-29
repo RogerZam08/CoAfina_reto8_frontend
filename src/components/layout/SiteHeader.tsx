@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Search, Menu, X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { runViewTransition } from '../../../lib/view-transition';
-import { useCollection } from '../../context/CollectionContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface SiteHeaderProps {
@@ -19,74 +18,9 @@ const NAV_ITEMS = [
   { to: '/museums', key: 'museums' },
 ] as const;
 
-/**
- * 197-inspired rolling header index counter:
- * On Collection/Home shows "19"; when navigating to an Object Detail page,
- * smoothly rolls from 19 -> target object index ("07 / 19") over 0.65s.
- */
-function RollingArchiveCounter({
-  targetIndex,
-  total,
-}: {
-  targetIndex: number | null;
-  total: number;
-}) {
-  const [displayed, setDisplayed] = useState<number>(targetIndex ?? total);
-
-  useEffect(() => {
-    const dest = targetIndex ?? total;
-    const startVal = displayed;
-    if (startVal === dest) return;
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setDisplayed(dest);
-      return;
-    }
-
-    const startTime = performance.now();
-    const duration = 650;
-    let raf = 0;
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / duration);
-      // --ease-osmo approximation
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplayed(Math.round(startVal + (dest - startVal) * eased));
-      if (t < 1) {
-        raf = requestAnimationFrame(tick);
-      }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [targetIndex, total]);
-
-  const { lang, tr } = useLanguage();
-  const padded = String(displayed).padStart(2, '0');
-  const totalPadded = String(total).padStart(2, '0');
-
-  return (
-    <span
-      data-testid="header-rolling-counter"
-      aria-label={
-        targetIndex !== null
-          ? lang === 'en'
-            ? `Work ${targetIndex} of ${total}`
-            : `Obra ${targetIndex} de ${total}`
-          : `${total} ${tr.nav.rollingLabelTotal}`
-      }
-      className="hidden sm:inline-flex items-center font-mono text-[11px] tabular-nums tracking-[0.12em] text-[var(--color-muted)] whitespace-nowrap shrink-0"
-    >
-      {targetIndex !== null ? `[ ${padded} / ${totalPadded} ]` : `[ ${totalPadded} ${tr.nav.rollingWorksBadge} ]`}
-    </span>
-  );
-}
-
 export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { objects, loading } = useCollection();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
   const { tr } = useLanguage();
@@ -104,19 +38,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
-  const activeObjectIndex = useMemo(() => {
-    const match = location.pathname.match(/^\/object\/([^/]+)$/);
-    if (!match) return null;
-    let id = match[1];
-    try {
-      id = decodeURIComponent(id);
-    } catch {
-      return null; // T-057: una URL mal formada no debe tirar la cabecera.
-    }
-    const idx = objects.findIndex((o) => o.id === id);
-    return idx >= 0 ? idx + 1 : null;
-  }, [location.pathname, objects]);
-
   const handleNav = (to: string, e: React.MouseEvent) => {
     e.preventDefault();
     setMobileMenuOpen(false);
@@ -129,7 +50,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
     <>
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-canvas)]/94 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Left Zone: Brand wordmark + rolling 197 archive index */}
+        {/* Left Zone: Brand wordmark */}
         <div className="flex items-center gap-3 shrink-0">
           <Link
             to="/home"
@@ -140,10 +61,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               AMATOHTLI
             </span>
           </Link>
-          {!loading && <RollingArchiveCounter
-            targetIndex={activeObjectIndex}
-            total={objects.length}
-          />}
         </div>
 
         {/* Center Zone: Single-line navigation */}

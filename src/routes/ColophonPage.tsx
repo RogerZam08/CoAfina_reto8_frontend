@@ -4,6 +4,7 @@ import { primarySourceLink } from '../../lib/attribution';
 import { useCollection } from '../context/CollectionContext';
 import { useLanguage } from '../context/LanguageContext';
 import { siteCopy } from '../../lib/copy-site';
+import { safeExternalUrl } from '../../lib/url-safety';
 
 export function ColophonPage() {
   const { lang } = useLanguage();
@@ -35,7 +36,23 @@ export function ColophonPage() {
             const source = work.museum.id === 'birmingham'
               ? { href: 'https://www.artsbma.org/collection/urn-representing-cosijo-the-god-of-rain/', institutional: true }
               : primarySourceLink(work);
-            return <li key={work.museum.id}><a className="underline underline-offset-4" href={source.href}>{work.museum.name}{!source.institutional && t.commonsFile}</a></li>;
+            const safeHref = safeExternalUrl(source.href);
+            return (
+              <li key={work.museum.id}>
+                {safeHref ? (
+                  <a
+                    className="underline underline-offset-4"
+                    href={safeHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {work.museum.name}{!source.institutional && t.commonsFile}
+                  </a>
+                ) : (
+                  <span>{work.museum.name}{!source.institutional && t.commonsFile}</span>
+                )}
+              </li>
+            );
           })}
         </ul>
         <p className="max-w-[65ch] leading-relaxed"><strong>{t.licensesLabel}</strong> {licenses.length > 0 && t.licensesFound(licenses.join(', '))}{t.licensesNote}</p>

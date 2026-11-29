@@ -130,7 +130,7 @@ flowchart LR
     WD -->|ingesta| PG
 ```
 
-- **Web (`src/`, `lib/`).** React 19, TypeScript, Vite, Tailwind 4 y `motion`. Pide el catálogo a la API por páginas de 100 piezas.
+- **Web (`src/`, `lib/`).** React 19, TypeScript, Vite, Tailwind 4 y `motion`. Pide el catálogo a la API por páginas de hasta 200 piezas.
 - **API ([`backend/`](backend/README.md)).** Express 5 sobre Bun. Sirve las piezas con paginación en SQL, traduce los campos al español o al inglés y responde a la Guía local con búsqueda propia, sin llamadas a servicios externos.
 - **PostgreSQL.** Guarda las 751 piezas con un esquema común. Si no hay base de datos, la API usa una copia del catálogo incluida en el repositorio.
 - **Tres vías de ingesta.** Cleveland llega por su API Open Access. Rietberg llega por Wikidata y Wikimedia Commons. Birmingham y el Museo Chileno llegan por las fichas de Wikimedia Commons.
@@ -192,13 +192,11 @@ La página incluye un validador: un museo puede pegar un extracto de su catálog
 
 ## Video
 
-<!-- VIDEO_URL: sustituye "#video" por el enlace del video en los dos enlaces de esta sección. -->
-
 <p align="center">
-  <a href="#video"><img src="assets/video-thumb.webp" alt="Reproducir el video de presentación de Amatohtli. Primer capítulo: la portada del archivo con las figurillas que llegan" width="100%" /></a>
+  <img src="assets/video-thumb.webp" alt="Presentación en video de Amatohtli. Primer capítulo: la portada del archivo con las figurillas que llegan" width="100%" />
 </p>
 
-[Ver el video de presentación](#video) · Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+El video de presentación se adjunta en la entrega pública de CoAfina 2026 · Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
 
 ## Equipo
 

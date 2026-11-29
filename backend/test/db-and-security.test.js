@@ -5,7 +5,8 @@ process.env.NODE_ENV = 'test';
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { loadCatalogData, invalidateCatalogCache } = require('../lib/catalog-loader');
+const { filterAndSortArtworks, loadCatalogData, invalidateCatalogCache, parseOptionalInt } = require('../lib/catalog-loader');
+const { detectIntent } = require('../lib/ai-guide');
 const { localizeArtwork } = require('../lib/translator');
 const { buildCollectionsReadiness } = require('../lib/readiness');
 const { buildThemesPayload } = require('../lib/themes');
@@ -19,7 +20,14 @@ const {
   persistContribution,
   safeTimingEqual,
 } = require('../views/api-view')._internals;
-const { clearImageCache, imageProxy, readResponseWithLimit, safeFetchImage } = require('../lib/image-proxy');
+const {
+  clearImageCache,
+  imageProxy,
+  readResponseWithLimit,
+  safeFetchImage,
+  validateProxyUrl,
+} = require('../lib/image-proxy');
+const { getSslConfig } = require('../config/db');
 
 test('loadCatalogData caches Postgres queries with single-flight deduplication and matches objeto_traducciones via db_id', async () => {
   let objQueries = 0;
@@ -236,20 +244,35 @@ test('security hardening: CSV formula injection, extended SSRF IPs, constant-tim
   assert.equal(html.includes('<script>alert(1)</script>'), false);
   assert.equal(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), true);
 
+  const prevAllowed = process.env.ALLOWED_HOSTS;
+  delete process.env.ALLOWED_HOSTS;
   assert.equal(
     getSafeBaseUrl({ protocol: 'https', get: () => 'evil.com/path?x=1' }),
     'https://localhost:3001'
   );
   assert.equal(
+    getSafeBaseUrl({ protocol: 'https', get: () => 'evil.com' }),
+    'https://localhost:3001'
+  );
+  process.env.ALLOWED_HOSTS = 'api.amatohtli.org';
+  assert.equal(
     getSafeBaseUrl({ protocol: 'https', get: () => 'api.amatohtli.org' }),
     'https://api.amatohtli.org'
   );
+  if (prevAllowed === undefined) delete process.env.ALLOWED_HOSTS;
+  else process.env.ALLOWED_HOSTS = prevAllowed;
 
-  // #2 trust proxy in production
+  // #2 trust proxy defaults to false unless TRUST_PROXY is explicitly configured
   const prevEnv = process.env.NODE_ENV;
+  const prevTrust = process.env.TRUST_PROXY;
+  delete process.env.TRUST_PROXY;
   process.env.NODE_ENV = 'production';
   const prodApp = createApp();
-  assert.equal(prodApp.get('trust proxy'), 1);
+  assert.equal(prodApp.get('trust proxy'), false);
+  process.env.TRUST_PROXY = '1';
+  assert.equal(createApp().get('trust proxy'), 1);
+  if (prevTrust === undefined) delete process.env.TRUST_PROXY;
+  else process.env.TRUST_PROXY = prevTrust;
   process.env.NODE_ENV = prevEnv;
 
   // #5 streaming size abort before buffering oversized response
@@ -324,5 +347,228 @@ test('security hardening: CSV formula injection, extended SSRF IPs, constant-tim
   } finally {
     clearImageCache();
     globalThis.fetch = origFetch;
+  }
+});
+
+test('query hardening & Phase 1 bugfixes: parseOptionalInt, scalar query params, translator EN types, and MCHAP comparison intent', () => {
+  assert.equal(parseOptionalInt('   '), null);
+  assert.equal(parseOptionalInt('1e5'), null);
+  assert.equal(parseOptionalInt(['10']), null);
+  assert.equal(parseOptionalInt({ x: 1 }), null);
+  assert.equal(parseOptionalInt(' -2300 '), -2300);
+
+  const sample = [{
+    id: 'mchap-93192695',
+    museum: { id: 'mchap', name: 'Museo Chileno de Arte Precolombino', city: 'Santiago', country: 'Chile' },
+    title_es: 'Chemamüll de madera',
+    title_original: 'Chemamüll de madera',
+    culture: 'Mapuche',
+    place_of_origin: 'Araucanía',
+    region: 'Andes',
+    material: 'Madera tallada',
+    object_type: 'Escultura funeraria en madera',
+    dimensions: 'No publicadas en ficha Commons',
+    date_label: 'Fecha desconocida',
+    date_start: null,
+    date_end: null,
+    era: 'Fecha desconocida',
+    inventory_number: '',
+    description_es: '[object Object]',
+    is_precolumbian: true,
+    ingestion_channel: 'commons_only',
+  }];
+
+  // Object/array query pollution must not match literal "[object Object]" or coerce whitespace year_min to 0
+  assert.equal(filterAndSortArtworks(sample, { q: { evil: 'x' }, museum: ['mchap'], year_min: '   ' }).length, 1);
+
+  const en = localizeArtwork(sample[0], 'en');
+  assert.equal(en.object_type, 'Carved wooden funerary sculpture');
+  assert.equal(en.dimensions, 'Not published in Commons record');
+
+  assert.equal(detectIntent('Diferencia entre Rietberg y MCHAP'), 'comparison');
+  assert.equal(detectIntent('Rietberg y MCHAP'), 'comparison');
+});
+
+test('OWASP & Ponytail Phase 2: TLS verify default, 503 DB failure, Cloudinary scoping, query-cache stripping, magic bytes, and SQL fast-path + fullCatalogCache', async () => {
+  // TLS verification defaults to true when DB_SSL=true
+  const prevSsl = process.env.DB_SSL;
+  const prevReject = process.env.DB_SSL_REJECT_UNAUTHORIZED;
+  process.env.DB_SSL = 'true';
+  delete process.env.DB_SSL_REJECT_UNAUTHORIZED;
+  assert.deepEqual(getSslConfig(), { rejectUnauthorized: true });
+  process.env.DB_SSL_REJECT_UNAUTHORIZED = 'false';
+  assert.deepEqual(getSslConfig(), { rejectUnauthorized: false });
+  if (prevSsl === undefined) delete process.env.DB_SSL;
+  else process.env.DB_SSL = prevSsl;
+  if (prevReject === undefined) delete process.env.DB_SSL_REJECT_UNAUTHORIZED;
+  else process.env.DB_SSL_REJECT_UNAUTHORIZED = prevReject;
+
+  // DB failure on write rejects with 503 (never fakes 201 in volatile RAM)
+  await assert.rejects(
+    () =>
+      persistContribution({
+        dbClient: {
+          async query() {
+            throw new Error('relation missing');
+          },
+        },
+        dbConnected: true,
+        artworkId: 'cleveland-1962-32',
+        exists: { db_id: 1, inventory_number: '1962.32' },
+        autorNombre: 'Ana',
+        comunidadORol: 'Curadora',
+        tipo: 'contexto_cultural',
+        idioma: 'es',
+        contenido: 'Debe devolver 503 si falla Postgres.',
+        refRaw: null,
+      }),
+    { status: 503 }
+  );
+
+  // Cloudinary scoping rejects non-authorized tenant accounts
+  const evilCloud = await validateProxyUrl('https://res.cloudinary.com/other-tenant/image/upload/v1/evil.jpg');
+  assert.equal(evilCloud.ok, false);
+  assert.equal(evilCloud.status, 403);
+  const okCloud = await validateProxyUrl('https://res.cloudinary.com/dknjjknco/image/upload/v1782266367/amatohtli/amatohtli_2025.1171.jpg?cb=999');
+  assert.equal(okCloud.ok, true);
+  assert.equal(okCloud.url.includes('cb='), false);
+
+  // Magic-byte rejection for spoofed image/png response + query cache normalization HIT
+  const origFetch = globalThis.fetch;
+  let upstreamCount = 0;
+  clearImageCache();
+  globalThis.fetch = async (url) => {
+    upstreamCount += 1;
+    if (String(url).includes('spoofed')) {
+      return new Response('<html><script>alert(1)</script></html>', {
+        status: 200,
+        headers: { 'content-type': 'image/png' },
+      });
+    }
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), {
+      status: 200,
+      headers: { 'content-type': 'image/jpeg', 'content-length': '6' },
+    });
+  };
+  try {
+    const spoofed = await safeFetchImage('https://upload.wikimedia.org/wikipedia/commons/1/18/spoofed.png');
+    assert.equal(spoofed.errorStatus, 415);
+
+    const makeRes = () => {
+      const headers = {};
+      return {
+        headers,
+        statusCode: 200,
+        body: null,
+        setHeader(k, v) { headers[k.toLowerCase()] = v; },
+        status(code) { this.statusCode = code; return this; },
+        json(v) { this.body = v; return this; },
+        send(v) { this.body = v; return this; },
+      };
+    };
+    const r1 = makeRes();
+    await imageProxy({ query: { url: 'https://openaccess-cdn.clevelandart.org/1962.32/1962.32_web.jpg?cb=1' } }, r1);
+    assert.equal(r1.statusCode, 200);
+    assert.equal(r1.headers['cross-origin-resource-policy'], 'cross-origin');
+    assert.equal(r1.headers['x-image-cache'], 'MISS');
+
+    const r2 = makeRes();
+    await imageProxy({ query: { url: 'https://openaccess-cdn.clevelandart.org/1962.32/1962.32_web.jpg?cb=2' } }, r2);
+    assert.equal(r2.statusCode, 200);
+    assert.equal(r2.headers['x-image-cache'], 'HIT');
+    assert.equal(upstreamCount, 2); // 1 spoofed + 1 real (second cache-busted query was a cache HIT)
+  } finally {
+    clearImageCache();
+    globalThis.fetch = origFetch;
+  }
+
+  // Mocked Postgres test covering SQL pagination fast-path AND fullCatalogCache invalidation
+  const db = require('../config/db');
+  const apiView = require('../views/api-view');
+  const origIsDbConfigured = db.isDbConfigured;
+  const origQuery = db.query;
+  let objSelectCalls = 0;
+  db.isDbConfigured = () => true;
+  db.query = async (sql) => {
+    if (sql.includes('SELECT count(*)::int AS total FROM objetos')) {
+      return { rows: [{ total: 1 }] };
+    }
+    if (sql.includes('FROM objetos o')) {
+      objSelectCalls += 1;
+      return {
+        rows: [{
+          id: 99,
+          coleccion_id: 3,
+          external_id: 'cleveland-1962-32',
+          numero_inventario: '1962.32',
+          titulo: 'Panel with Royal Woman',
+          titulo_es: 'Panel con mujer noble maya',
+          estilo_cultura: 'Maya',
+          lugar_origen: 'Guatemala / México',
+          fecha: 'c. 795',
+          date_start: 750,
+          date_end: 850,
+          imagen_url: 'https://openaccess-cdn.clevelandart.org/1962.32/1962.32_web.jpg',
+          thumb_url: 'https://openaccess-cdn.clevelandart.org/1962.32/1962.32_web.jpg',
+          coleccion_slug: 'cleveland-museum-of-art',
+          coleccion_nombre: 'Cleveland Museum of Art',
+          is_precolumbian: true,
+        }],
+      };
+    }
+    if (sql.includes('FROM colecciones')) {
+      return {
+        rows: [{
+          id: 3,
+          nombre: 'Cleveland Museum of Art',
+          slug: 'cleveland-museum-of-art',
+          ingestion_channel: 'catalog_api',
+        }],
+      };
+    }
+    return { rows: [] };
+  };
+
+  try {
+    apiView._internals.invalidateCatalogCache(db);
+    const makeHttpRes = () => {
+      const headers = {};
+      return {
+        headers,
+        statusCode: 200,
+        body: null,
+        setHeader(k, v) { headers[k.toLowerCase()] = v; },
+        type() { return this; },
+        status(code) { this.statusCode = code; return this; },
+        json(v) { this.body = v; return this; },
+        send(v) { this.body = v; return this; },
+      };
+    };
+
+    const pagedRes = makeHttpRes();
+    await apiView.artworks({ query: { page: '1', limit: '2', view: 'card' } }, pagedRes);
+    assert.equal(pagedRes.body.source, 'postgres');
+    assert.equal(pagedRes.body.items.length, 1);
+    assert.equal(Object.keys(pagedRes.body.items[0]).length, 9);
+    assert.equal('db_id' in pagedRes.body.items[0], false);
+    assert.match(pagedRes.headers['cache-control'], /s-maxage=3600/);
+
+    objSelectCalls = 0;
+    const full1 = makeHttpRes();
+    await apiView.artworks({ query: {} }, full1);
+    assert.equal(objSelectCalls, 1);
+    const full2 = makeHttpRes();
+    await apiView.artworks({ query: {} }, full2);
+    assert.equal(objSelectCalls, 1, 'fullCatalogCache must serve second unfiltered call');
+
+    // Invalidating must clear BOTH catalog-loader cache and fullCatalogCache
+    apiView._internals.invalidateCatalogCache(db);
+    const full3 = makeHttpRes();
+    await apiView.artworks({ query: {} }, full3);
+    assert.equal(objSelectCalls, 2, 'invalidateCatalogCache must flush fullCatalogCache');
+  } finally {
+    apiView._internals.invalidateCatalogCache(db);
+    db.isDbConfigured = origIsDbConfigured;
+    db.query = origQuery;
   }
 });

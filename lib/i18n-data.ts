@@ -261,13 +261,23 @@ export function translateCity(city: string, lang: AppLang): string {
   return CITY_EN[city] ?? city;
 }
 
+const CULTURE_EXONYMS_EN: Record<string, string> = {
+  'Cultura sin atribución': 'Unattributed culture',
+  'Panamá Precolombino': 'Pre-Columbian Panama',
+  'Periodo Intermedio Tardío': 'Late Intermediate Period',
+  'Andes Centrales': 'Central Andes',
+  'Vertiente Atlántica': 'Atlantic Watershed',
+  'Estilo Tuxcacuesco-Autlán': 'Tuxcacuesco-Autlán style',
+  'Policromo Papagayo': 'Papagayo Polychrome',
+};
+
 /**
- * «Cultura sin atribución» y «Cultura X» son fórmulas del catálogo en español:
- * en EN pasan a «Unattributed culture» y «X culture». El nombre propio X no cambia.
+ * «Cultura sin atribución», «Cultura X» y categorías descriptivas del catálogo en español
+ * pasan a inglés manteniendo intactos los nombres propios culturales.
  */
 export function translateCulture(culture: string, lang: AppLang): string {
   if (lang === 'es') return culture;
-  if (culture === 'Cultura sin atribución') return 'Unattributed culture';
+  if (Object.hasOwn(CULTURE_EXONYMS_EN, culture)) return CULTURE_EXONYMS_EN[culture];
   const m = /^Cultura (.+)$/.exec(culture);
   return m ? `${m[1]} culture` : culture;
 }

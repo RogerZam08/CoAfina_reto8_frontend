@@ -71,6 +71,14 @@ test('UNESCO custom gallery share parameter encodes and decodes cleanly', () => 
     name: 'Oro y Barro Andino',
     objectIds: ['rietberg-2025-614', 'cleveland-1954-588'],
   });
+
+  const oversizedIds = Array.from({ length: 40 }, (_, i) => `id-${i + 1}`).join(',');
+  const longName = 'Galería '.repeat(12);
+  const capped = decodeGalleryShareParam(`${longName}|${oversizedIds}`);
+  assert.ok(capped);
+  assert.equal(capped.name.length, 48);
+  assert.equal(capped.objectIds.length, 25);
+  assert.equal(capped.objectIds[24], 'id-25');
 });
 
 test('el perfil presenta cinco preguntas bilingües y quince elecciones con una obra real', () => {

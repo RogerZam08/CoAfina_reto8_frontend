@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COPY_GAMES, GEOCULTURA_COPY } from './copy-games.ts';
+import { COPY_GAMES, GEOCULTURA_COPY, VISUAL_GAMES_COPY } from './copy-games.ts';
 
 function shape(value: unknown, path = ''): string[] {
   if (typeof value === 'function') return [`${path}:fn(${(value as (...a: never[]) => unknown).length})`];
@@ -43,4 +43,13 @@ test('GEOCULTURA_COPY: es y en tienen las mismas claves y ningún texto EN vací
   for (const [path, value] of strings(GEOCULTURA_COPY.en)) {
     assert.ok(value.trim().length > 0, `vacío: ${path}`);
   }
+});
+
+test('VISUAL_GAMES_COPY: es y en tienen las mismas claves y parámetros correctos', () => {
+  assert.deepEqual(shape(VISUAL_GAMES_COPY.en), shape(VISUAL_GAMES_COPY.es));
+  for (const [path, value] of strings(VISUAL_GAMES_COPY.en)) {
+    assert.ok(value.trim().length > 0, `vacío: ${path}`);
+  }
+  assert.match(VISUAL_GAMES_COPY.en.memoryProgress(3, 6), /3 of 6/);
+  assert.match(VISUAL_GAMES_COPY.en.tileLabel(2, 4, 'Vessel'), /Row 2, column 4: Vessel/);
 });

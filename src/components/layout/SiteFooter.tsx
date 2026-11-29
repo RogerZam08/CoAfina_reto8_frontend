@@ -290,7 +290,7 @@ export function SiteFooter() {
           {/* Nav Links + Colofón link + Honest Credits */}
           <div className="flex flex-col gap-2 border-t border-[var(--color-border)] pt-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <nav aria-label={en ? 'Footer navigation' : 'Navegación de pie de página'} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[var(--color-ink-secondary)] [&>a]:inline-flex [&>a]:min-h-8 [&>a]:items-center">
+              <nav aria-label={en ? 'Footer' : 'Pie de página'} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[var(--color-ink-secondary)] [&>a]:inline-flex [&>a]:min-h-8 [&>a]:items-center">
                 <Link to="/" onClick={go('/')} className="hover:text-[var(--color-ink)] hover:underline">
                   {tr.nav.footerBackDoor}
                 </Link>

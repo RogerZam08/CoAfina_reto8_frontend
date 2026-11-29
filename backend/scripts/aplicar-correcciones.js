@@ -68,7 +68,10 @@ async function aplicarDb(correcciones, { dryRun = false } = {}) {
       const { cambios, saltados } = planificar(actual, entrada);
       const campos = Object.keys(cambios);
       if (campos.length && !dryRun) {
-        const sets = campos.map((c, i) => `${COLUMNAS[c]} = $${i + 2}`).join(', ');
+        const sets = campos.map((c, i) => {
+          if (!Object.hasOwn(COLUMNAS, c)) throw new Error(`Campo no permitido en correcciones: ${c}`);
+          return `${COLUMNAS[c]} = $${i + 2}`;
+        }).join(', ');
         await client.query(`UPDATE objetos SET ${sets} WHERE external_id = $1`, [entrada.id, ...campos.map((c) => cambios[c])]);
       }
       informe.push({ id: entrada.id, cambios, saltados });

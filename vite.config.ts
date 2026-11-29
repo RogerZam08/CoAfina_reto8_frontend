@@ -34,12 +34,11 @@ export default defineConfig(() => {
       },
     },
     server: {
+      host: '127.0.0.1',
       proxy: {
-        '^/api/artworks(?:[?]|$|/[^/]+/contributions)': {
+        '/api': {
           target: process.env.API_TARGET ?? 'http://127.0.0.1:3101',
           changeOrigin: true,
-          // T-57: lo que llega por el túnel público (cloudflared añade cf-connecting-ip) no puede escribir aportes sin moderación.
-          bypass: (req) => (req.method === 'POST' && (req.headers['cf-connecting-ip'] || req.headers['cf-ray']) ? false : undefined),
         },
       },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

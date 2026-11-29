@@ -86,3 +86,16 @@ test('evaluateMuseumCollectionInput localizes warnings and errors in English', (
   assert.equal(validationTierLabel('Oro', 'en'), 'Gold');
   assert.equal(validationTierLabel('Oro'), 'Oro');
 });
+
+test('JSON validator blocks prototype pollution keys and unsafe external URLs', () => {
+  const jsonPayload =
+    '[{"__proto__":{"polluted":true},"constructor":"bad","prototype":"bad","inventory_number":"J-1","title_es":"Pieza","source_url":"javascript:alert(1)","image_thumb_400":"data:text/html,xss","license":"CC0","material":"Cerámica"}]';
+  const res = evaluateMuseumCollectionInput(jsonPayload);
+  assert.equal(res.error, null);
+  assert.ok(res.report);
+  assert.equal(({} as { polluted?: unknown }).polluted, undefined);
+  assert.equal(res.report.harmonizedRecords[0].source_url, null);
+  assert.equal(res.report.harmonizedRecords[0].image_thumb_400, null);
+  assert.equal(res.report.pillars[0].passedCount, 0);
+  assert.equal(res.report.pillars[3].passedCount, 0);
+});

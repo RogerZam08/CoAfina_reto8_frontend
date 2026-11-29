@@ -359,6 +359,12 @@ export function TimelinePage() {
           <p className="text-base text-[var(--color-muted)]">
             {copy.intro}
           </p>
+          <p
+            data-testid="timeline-methodology-note"
+            className="border-l-2 border-[var(--color-border-strong)] pl-3 text-sm leading-relaxed text-[var(--color-ink-secondary)] text-pretty"
+          >
+            {copy.methodologyNote}
+          </p>
         </div>
       </header>
 

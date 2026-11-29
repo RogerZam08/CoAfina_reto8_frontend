@@ -117,6 +117,8 @@ export const TIMELINE_COPY = {
     eyebrow: '[ LÍNEA DE TIEMPO VIVA EN CAPÍTULOS · c. 2300 A. C. → 1533 D. C. ]',
     title: 'Cuatro mil años en capítulos',
     intro: 'Sigue el trazo entre las obras o elige una época para saltar a su capítulo.',
+    methodologyNote:
+      'Las etapas de esta línea de tiempo (Formativo, Preclásico, Clásico, Posclásico y horizontes andinos) siguen las cronologías de las culturas urbanas prehispánicas de Mesoamérica y la región andina hasta el siglo XVI. Otras regiones de América siguieron secuencias culturales distintas.',
     navAria: 'Épocas',
     undatedNavAria: 'Sin fecha · Fecha desconocida',
     bubbleAria: 'Por qué importa esta época',
@@ -140,6 +142,8 @@ export const TIMELINE_COPY = {
     eyebrow: '[ LIVING TIMELINE IN CHAPTERS · c. 2300 BCE → 1533 CE ]',
     title: 'Four thousand years in chapters',
     intro: 'Follow the line between the works, or pick an era to jump to its chapter.',
+    methodologyNote:
+      'The stages in this timeline (Formative, Preclassic, Classic, Postclassic, and Andean horizons) reference pre-Hispanic urban cultures of Mesoamerica and the Andes through the 16th century. Other regions of the Americas followed distinct cultural timelines.',
     navAria: 'Eras',
     undatedNavAria: 'No date · Date unknown',
     bubbleAria: 'Why this era matters',

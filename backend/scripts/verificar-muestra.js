@@ -97,7 +97,7 @@ function makeFetcher({ cacheDir, red }) {
   fs.mkdirSync(cacheDir, { recursive: true });
   let last = 0;
   return async function get(url, { json = true, body = null } = {}) {
-    const key = require('crypto').createHash('sha1').update(url + (body ? '\n' + body : '')).digest('hex') + '.' + (json ? 'json' : 'txt');
+    const key = require('crypto').createHash('sha256').update(url + (body ? '\n' + body : '')).digest('hex') + '.' + (json ? 'json' : 'txt');
     const file = path.join(cacheDir, key);
     if (fs.existsSync(file)) {
       const raw = fs.readFileSync(file, 'utf8');
@@ -507,14 +507,9 @@ async function verifySource(rec, get, opts) {
 // ───────────────────────── base de datos ─────────────────────────
 
 async function loadDbRows() {
-  const { Pool } = require('pg');
-  const p = new Pool({ host: process.env.DB_HOST, port: Number(process.env.DB_PORT) || 5432, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: process.env.DB_NAME });
-  try {
-    const { rows } = await p.query('SELECT external_id, titulo, titulo_es, estilo_cultura, lugar_origen, fecha, date_start, date_end, numero_inventario, url_objeto, license, wikidata_qid FROM objetos');
-    return new Map(rows.map((r) => [r.external_id, r]));
-  } finally {
-    await p.end();
-  }
+  const db = require('../config/db');
+  const { rows } = await db.query('SELECT external_id, titulo, titulo_es, estilo_cultura, lugar_origen, fecha, date_start, date_end, numero_inventario, url_objeto, license, wikidata_qid FROM objetos');
+  return new Map(rows.map((r) => [r.external_id, r]));
 }
 
 function compareDb(rec, row) {
@@ -641,6 +636,7 @@ async function main() {
   console.log(`Muestra: ${todos.length} piezas · campos correctos ${global.pctCorrectos} % · ✗ ${global.total.ERROR} · ＋ ${global.total.FALTA} · ~ ${global.total.INFERIDO} · ? ${global.total.NO_VERIF}`);
   for (const g of grupos) console.log(`  ${g.nombre}: ${g.resumen.pctCorrectos} %  (✗ ${g.resumen.total.ERROR}, ＋ ${g.resumen.total.FALTA})`);
   console.log(`Informe: ${path.join(opts.out, 'muestra-resultados.md')}`);
+  if (opts.db) await require('../config/db').endPool();
 }
 
 module.exports = { sampleIds, parseYearRange, parseWikidataQS, normLicense, expectedRegion, cmpDates, resumen };

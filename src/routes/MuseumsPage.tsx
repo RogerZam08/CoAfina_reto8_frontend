@@ -110,9 +110,14 @@ export function MuseumsPage() {
   const groups = useMemo(() => MUSEUM_IDS.map(id => ({
     id, name: MUSEUMS[id].name, pieces: objects.filter(piece => piece.museum.id === id),
   })).filter(group => group.pieces.length > 0), [objects]);
-  const selections = groups.map(group => ({
-    ...group, piece: group.pieces.find(piece => piece.id === selectedIds[group.id]) ?? group.pieces[0],
-  }));
+  const selections = useMemo(
+    () =>
+      groups.map((group) => ({
+        ...group,
+        piece: group.pieces.find((piece) => piece.id === selectedIds[group.id]) ?? group.pieces[0],
+      })),
+    [groups, selectedIds]
+  );
 
   const scorecard = useMemo(() => {
     const total = objects.length || 1;
@@ -145,16 +150,22 @@ export function MuseumsPage() {
   }, [objects, t]);
 
   const fields = useMemo(() => comparisonFields(lang, t.comparator), [lang, t.comparator]);
-  const catalogStats: SampleStats | null = objects.length > 0 ? {
-    total: objects.length,
-    qid: objects.filter(work => work.wikidata_qid).length,
-    amazonia: objects.filter(work => work.region === 'Amazonía').length,
-    cc0: objects.filter(work => work.license === 'CC0').length,
-    dated: objects.filter(work => work.date_start !== null).length,
-    regions: objects.filter(work => work.region && work.region !== 'Región por definir').length,
-    originals: objects.filter(work => work.title_original?.trim()).length,
-    museums: museums.length,
-  } : null;
+  const catalogStats: SampleStats | null = useMemo(
+    () =>
+      objects.length > 0
+        ? {
+            total: objects.length,
+            qid: objects.filter((work) => work.wikidata_qid).length,
+            amazonia: objects.filter((work) => work.region === 'Amazonía').length,
+            cc0: objects.filter((work) => work.license === 'CC0').length,
+            dated: objects.filter((work) => work.date_start !== null).length,
+            regions: objects.filter((work) => work.region && work.region !== 'Región por definir').length,
+            originals: objects.filter((work) => work.title_original?.trim()).length,
+            museums: museums.length,
+          }
+        : null,
+    [objects, museums.length]
+  );
 
   const navItems = [
     { id: 'preparacion-datos', label: t.navReadiness },

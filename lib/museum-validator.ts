@@ -1,4 +1,5 @@
 import type { AppLang } from './i18n';
+import { safeExternalUrl } from './url-safety';
 
 export type ValidationTier = 'Bronce' | 'Plata' | 'Oro';
 
@@ -174,6 +175,18 @@ export function parseCsvRfc4180(raw: string): Record<string, string>[] {
   });
 }
 
+function sanitizeParsedRecord(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+  const safe = Object.create(null) as Record<string, unknown>;
+  for (const key of Object.keys(src)) {
+    const cleanKey = key.trim();
+    if (!cleanKey || BLOCKED_HEADER_KEYS.has(cleanKey)) continue;
+    safe[cleanKey] = src[key];
+  }
+  return safe;
+}
+
 function parseInputRecords(rawText: string, lang: AppLang): { records: Record<string, unknown>[]; parseError: string | null } {
   const m = VALIDATOR_MSG[lang];
   if (rawText.length > MAX_VALIDATOR_INPUT_BYTES) {
@@ -208,7 +221,9 @@ function parseInputRecords(rawText: string, lang: AppLang): { records: Record<st
         };
       }
       return {
-        records: list.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object')),
+        records: list
+          .map(sanitizeParsedRecord)
+          .filter((rec): rec is Record<string, unknown> => rec !== null),
         parseError: null,
       };
     } catch {
@@ -273,19 +288,19 @@ export function evaluateMuseumCollectionInput(rawText: string, lang: AppLang = '
 
     const inv = pickStr(rec, ['inventory_number', 'inventario', 'accession_number', 'inv']);
     const title = pickStr(rec, ['title_es', 'title', 'titulo', 'nombre']);
-    const sourceUrl = pickStr(rec, ['source_url', 'catalog_url', 'url', 'permalink']);
+    const sourceUrl = safeExternalUrl(pickStr(rec, ['source_url', 'catalog_url', 'url', 'permalink']));
     const dateStart = parseIntOrNull(rec.date_start ?? rec.anio_inicio);
     const dateEnd = parseIntOrNull(rec.date_end ?? rec.anio_fin);
     const culture = pickStr(rec, ['culture', 'cultura']);
     const region = pickStr(rec, ['region', 'area']);
     const place = pickStr(rec, ['place_of_origin', 'procedencia', 'origin', 'pais']);
-    const imageUrl = pickStr(rec, ['image_thumb_400', 'image_full', 'image_url', 'thumb_url', 'imagen']);
+    const imageUrl = safeExternalUrl(pickStr(rec, ['image_thumb_400', 'image_full', 'image_url', 'thumb_url', 'imagen']));
     const license = pickStr(rec, ['license', 'licencia']);
     const material = pickStr(rec, ['material', 'medium', 'tecnica']);
     const titleOrig = pickStr(rec, ['title_original', 'titulo_original']);
     const qid = pickStr(rec, ['wikidata_qid', 'qid']);
 
-    const idOk = Boolean(inv && title && /^https?:\/\//i.test(sourceUrl));
+    const idOk = Boolean(inv && title && sourceUrl);
     if (idOk) idHits += 1;
     else warnings.push(m.missingId(rowLabel));
 
@@ -302,7 +317,7 @@ export function evaluateMuseumCollectionInput(rawText: string, lang: AppLang = '
     const geoOk = Boolean(culture && (region || place));
     if (geoOk) geoHits += 1;
 
-    const mediaOk = Boolean(/^https?:\/\//i.test(imageUrl) && license && material);
+    const mediaOk = Boolean(imageUrl && license && material);
     if (mediaOk) mediaHits += 1;
     else if (!license) warnings.push(m.noLicense(rowLabel, inv || title || m.noId));
 
@@ -322,8 +337,8 @@ export function evaluateMuseumCollectionInput(rawText: string, lang: AppLang = '
       material: material || 'Material sin especificar',
       dimensions: pickStr(rec, ['dimensions', 'dimensiones']) || null,
       license: license || 'Por confirmar',
-      source_url: sourceUrl || null,
-      image_thumb_400: imageUrl || null,
+      source_url: sourceUrl,
+      image_thumb_400: imageUrl,
       wikidata_qid: qid || null,
     });
   }

@@ -3,6 +3,7 @@ import { datasetStatusLabel, openDatasetSources, type DatasetStatus } from '../.
 import { siteCopy } from '../../../lib/copy-site';
 import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../../lib/utils';
+import { safeExternalUrl } from '../../../lib/url-safety';
 
 /**
  * T-033 · Portal de datos abiertos y «Acerca de / Fuentes del reto»
@@ -47,17 +48,23 @@ export function OpenDataSourcesSection() {
       </div>
 
       <ul className="space-y-3 md:hidden" aria-label={t.caption}>
-        {openDatasetSources(lang).map((src) => (
+        {openDatasetSources(lang).map((src) => {
+          const safeSrcUrl = safeExternalUrl(src.url);
+          return (
           <li key={src.id} className="card-surface space-y-3 p-4 [overflow-wrap:anywhere]">
-            <a
-              href={src.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-start gap-1.5 py-2 text-base font-medium text-[var(--color-ink)] underline underline-offset-4"
-            >
-              <span>{src.name}</span>
-              <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </a>
+            {safeSrcUrl ? (
+              <a
+                href={safeSrcUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-start gap-1.5 py-2 text-base font-medium text-[var(--color-ink)] underline underline-offset-4"
+              >
+                <span>{src.name}</span>
+                <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="inline-flex min-h-11 items-start gap-1.5 py-2 text-base font-medium text-[var(--color-ink)]">{src.name}</span>
+            )}
             <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)] text-pretty">{src.description}</p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <span className={cn('inline-flex rounded-[5px] border px-2 py-0.5 font-mono text-xs font-semibold', STATUS_TONE[src.status])}>
@@ -69,7 +76,8 @@ export function OpenDataSourcesSection() {
               {src.license} · {src.format} · <span className="tabular-nums">{src.approx_size}</span>
             </p>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       <div
@@ -91,18 +99,24 @@ export function OpenDataSourcesSection() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--color-border)]">
-            {openDatasetSources(lang).map((src) => (
+            {openDatasetSources(lang).map((src) => {
+              const safeSrcUrl = safeExternalUrl(src.url);
+              return (
               <tr key={src.id} className="align-top">
                 <th scope="row" className="px-4 py-3.5 font-normal">
-                  <a
-                    href={src.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-start gap-1.5 font-medium text-[var(--color-ink)] hover:text-[var(--color-accent)] hover:underline"
-                  >
-                    <span>{src.name}</span>
-                    <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-                  </a>
+                  {safeSrcUrl ? (
+                    <a
+                      href={safeSrcUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-start gap-1.5 font-medium text-[var(--color-ink)] hover:text-[var(--color-accent)] hover:underline"
+                    >
+                      <span>{src.name}</span>
+                      <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-start gap-1.5 font-medium text-[var(--color-ink)]">{src.name}</span>
+                  )}
                   <p className="mt-1 max-w-md text-[var(--color-ink-secondary)] text-pretty">{src.description}</p>
                 </th>
                 <td className="px-4 py-3.5">
@@ -122,7 +136,8 @@ export function OpenDataSourcesSection() {
                   <span className="mt-1 block tabular-nums">{src.approx_size}</span>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -148,10 +163,13 @@ export function OpenDataSourcesSection() {
         <div className="lg:col-span-5 space-y-3">
           <h3 className="font-display text-xl font-medium text-[var(--color-ink)]">{t.linksTitle}</h3>
           <ul className="space-y-1 text-sm">
-            {CHALLENGE_HREFS.map((href, index) => (
+            {CHALLENGE_HREFS.map((href, index) => {
+              const safeHref = safeExternalUrl(href);
+              if (!safeHref) return null;
+              return (
               <li key={href}>
                 <a
-                  href={href}
+                  href={safeHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center gap-1.5 text-[var(--color-accent)] underline-offset-4 hover:underline"
@@ -160,7 +178,8 @@ export function OpenDataSourcesSection() {
                   <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
                 </a>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       </div>

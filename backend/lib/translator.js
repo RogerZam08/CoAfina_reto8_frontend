@@ -46,6 +46,20 @@ const OBJECT_TYPE_EN = {
   'Bone': 'Bone',
   'Jade': 'Jade',
   'Jewelry': 'Jewelry',
+  'Escultura funeraria en madera': 'Carved wooden funerary sculpture',
+  'Vasija zoomorfa': 'Zoomorphic vessel',
+  'Instrumento mnemotécnico textil': 'Textile knotted recording device',
+  'Vasija cerámica': 'Ceramic vessel',
+  'Insignia ceremonial lítica': 'Ceremonial stone insignia',
+  'Objeto lítico geométrico': 'Geometric lithic object',
+  'Conjunto cerámico': 'Ceramic ensemble',
+  'Botella asa estribo': 'Stirrup-spout bottle',
+  'Botella escultórica': 'Sculpted bottle',
+  'Figura cerámica antropomorfa': 'Anthropomorphic ceramic figure',
+  'Collar y orejeras ceremoniales': 'Ceremonial necklace and earspools',
+  'Vaso trípode cerámico': 'Ceramic tripod vessel',
+  'Escultura cerámica ceremonial': 'Ceremonial ceramic sculpture',
+  'Espejo ritual lítico': 'Ritual stone mirror',
 };
 
 const MATERIAL_FRAGMENT_EN = [
@@ -163,11 +177,26 @@ function localizeArtwork(artwork, lang = 'es', dbTranslations = null) {
       ? 'Switzerland'
       : artwork.museum?.country === 'Estados Unidos'
         ? 'United States'
-        : artwork.museum?.country;
+        : artwork.museum?.country === 'México'
+          ? 'Mexico'
+          : artwork.museum?.country === 'Perú'
+            ? 'Peru'
+            : artwork.museum?.country === 'Internacional'
+              ? 'International'
+              : artwork.museum?.country;
 
   const descEn =
     dbRow?.descripcion ||
     `${titleEn} (${cultureEn}). Type: ${typeEn}. Material: ${materialEn}. Preserved at ${artwork.museum?.name}.`;
+
+  const dimensionsEn =
+    artwork.dimensions === 'No publicadas en el registro abierto'
+      ? 'Not published in open record'
+      : artwork.dimensions === 'No publicadas en ficha Commons'
+        ? 'Not published in Commons record'
+        : artwork.dimensions === 'Escala monumental (no publicadas en ficha Commons)'
+          ? 'Monumental scale (not published in Commons record)'
+          : artwork.dimensions;
 
   return toPublicArtwork({
     ...artwork,
@@ -186,9 +215,7 @@ function localizeArtwork(artwork, lang = 'es', dbTranslations = null) {
     date_label: dateLabelEn,
     object_type: typeEn,
     material: materialEn,
-    dimensions: artwork.dimensions === 'No publicadas en el registro abierto'
-      ? 'Not published in open record'
-      : artwork.dimensions,
+    dimensions: dimensionsEn,
     description_es: descEn,
   });
 }

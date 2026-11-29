@@ -14,6 +14,7 @@ import { runViewTransition } from '../../lib/view-transition';
 import { ArtworkImage } from './ui/ArtworkImage';
 import { Button } from './ui/Button';
 import { useLanguage } from '../context/LanguageContext';
+import { safeExternalUrl } from '../../lib/url-safety';
 import { getCollectionCopy, inventoryTagLang } from '../../lib/copy-collection';
 import { translateCulture,
   descriptionLangNote,
@@ -136,15 +137,21 @@ export function QuickViewDrawer({ artwork, onClose, onOpenDetail }: QuickViewDra
                 </div>
               </dl>
 
-              <a
-                href={artwork.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-primary)] hover:underline"
-              >
-                <span>{copy.permanentRecord}</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              {(() => {
+                const safeSourceUrl = safeExternalUrl(artwork.source_url);
+                if (!safeSourceUrl) return null;
+                return (
+                  <a
+                    href={safeSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-primary)] hover:underline"
+                  >
+                    <span>{copy.permanentRecord}</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                );
+              })()}
             </div>
 
             <div className="flex items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-canvas-elevated)] px-6 py-4">
