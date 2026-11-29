@@ -39,6 +39,10 @@ import { PluralVoicesPanel } from '../components/detail/PluralVoicesPanel';
 import { CiteSharePanel } from '../components/detail/CiteSharePanel';
 import { AudioNarrationButton } from '../components/detail/AudioNarrationButton';
 import { safeExternalUrl, type ContributionItem } from '../../lib/api';
+import {
+  buildFirstPersonDetailChapters,
+  buildTransparentCardData,
+} from '../../lib/detail-journey';
 import { useLanguage } from '../context/LanguageContext';
 import { cn } from '../../lib/utils';
 
@@ -49,13 +53,14 @@ export function ObjectDetailPage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const { objects, savedIds, toggleSave, loading, isSyncing } = useCollection();
-  const { tr } = useLanguage();
+  const { lang, tr } = useLanguage();
   const { recordObject } = usePassport();
 
   const [activeLayer, setActiveLayer] = useState<FocalLayerId>('superficie');
   const [zoomOpen, setZoomOpen] = useState(false);
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [indigenousNames, setIndigenousNames] = useState<ContributionItem[]>([]);
+  const [fichaFace, setFichaFace] = useState<'known' | 'redactions'>('redactions');
 
   // Fix 6: Measure stage & natural image dimensions to compute exact object-contain displayed rect
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -89,6 +94,7 @@ export function ObjectDetailPage() {
     setNaturalSize({ width: 0, height: 0 });
     setImgSrcOverride(null);
     setIndigenousNames([]);
+    setFichaFace('redactions');
     if (artwork) {
       recordObject(
         artwork.id,
@@ -198,44 +204,6 @@ export function ObjectDetailPage() {
   const wikidataUrl = artwork.wikidata_qid
     ? safeExternalUrl(`https://www.wikidata.org/wiki/${artwork.wikidata_qid}`)
     : null;
-
-  const journeyTransferText =
-    artwork.museum.id === 'rietberg'
-      ? 'Colección Anne-Marie y Caspar Reinhart → Zúrich'
-      : artwork.museum.id === 'birmingham'
-        ? 'Colección Art of the Americas → Birmingham, Alabama'
-        : artwork.museum.id === 'cleveland'
-          ? 'Adquisición institucional → Cleveland, Ohio'
-          : `Colección abierta → ${museumCity}`;
-
-  const journeyChapters = [
-    {
-      step: '01',
-      label: 'Origen',
-      value: `${artwork.place_of_origin} (${artwork.region})`,
-      sub: `${artwork.culture} · ${artwork.date_label}`,
-    },
-    {
-      step: '02',
-      label: 'Viaje',
-      value: journeyTransferText,
-      sub: artwork.credits,
-    },
-    {
-      step: '03',
-      label: 'Museo',
-      value: artwork.museum.name,
-      sub: `Inv. ${artwork.inventory_number} · ${museumCity}`,
-    },
-    {
-      step: '04',
-      label: 'Hoy',
-      value: `${artwork.license} en acceso abierto`,
-      sub: artwork.wikidata_qid
-        ? `Wikidata ${artwork.wikidata_qid} · ${channelLabel}`
-        : `${channelLabel} · Catálogo verificable`,
-    },
-  ];
 
   // Verified per-layer facts (also powers Fix 10a "El taller de la pieza")
   const layerFacts: Record<
@@ -711,20 +679,26 @@ export function ObjectDetailPage() {
           <ExpeditionThread variant="journey" activeStep={3} />
 
           <div className="grid gap-4 md:grid-cols-4">
-            {journeyChapters.map((ch) => (
+            {buildFirstPersonDetailChapters(artwork, lang).map((ch) => (
               <div
-                key={ch.step}
-                className="card-surface p-5 space-y-2 flex flex-col justify-between"
+                key={ch.code}
+                data-testid={`detail-journey-chapter-${ch.index}`}
+                className="card-surface p-5 space-y-2.5 flex flex-col justify-between"
               >
-                <div className="flex items-center justify-between font-mono text-[11px] text-[var(--color-muted)]">
-                  <span>[ {ch.step} ]</span>
-                  <span className="uppercase">{ch.label}</span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-[var(--color-muted)]">
+                    <span>[ {ch.code} ]</span>
+                    <span className="uppercase">{ch.label}</span>
+                  </div>
+                  <p className="font-display text-lg font-medium leading-snug text-[var(--color-ink)]">
+                    {ch.heading}
+                  </p>
+                  <p className="text-xs leading-relaxed text-[var(--color-ink-secondary)]">
+                    {ch.firstPersonLine}
+                  </p>
                 </div>
-                <p className="font-display text-xl font-medium leading-snug text-[var(--color-ink)]">
-                  {ch.value}
-                </p>
-                <p className="text-xs leading-relaxed text-[var(--color-muted)]">
-                  {ch.sub}
+                <p className="border-t border-[var(--color-border)] pt-2 font-mono text-[10px] text-[var(--color-muted)]">
+                  {ch.meta}
                 </p>
               </div>
             ))}
@@ -829,44 +803,122 @@ export function ObjectDetailPage() {
             </ScrollPaintedText>
           </div>
 
-          <aside
-            id="ficha-transparente"
-            data-testid="transparent-file"
-            aria-label="Ficha transparente"
-            className="lg:col-span-5 card-surface scroll-mt-24 p-6 space-y-5"
-          >
-            <div>
-              <p className="font-mono-label text-[var(--color-accent)]">
-                [ FICHA TRANSPARENTE · UNESCO ]
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-medium text-[var(--color-ink)]">
-                Qué sabemos y qué no consta
-              </h2>
-            </div>
+          {(() => {
+            const cardData = buildTransparentCardData(artwork, lang);
+            return (
+              <aside
+                id="ficha-transparente"
+                data-testid="transparent-file"
+                data-ficha-face={fichaFace}
+                aria-label="Ficha transparente"
+                className="lg:col-span-5 card-surface scroll-mt-24 p-6 space-y-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-mono-label text-[var(--color-accent)]">
+                      [ FICHA TRANSPARENTE · UNESCO ]
+                    </p>
+                    <h2 className="mt-1 font-display text-2xl font-medium text-[var(--color-ink)]">
+                      {lang === 'en' ? 'Verified & missing facts' : 'Qué sabemos y qué no consta'}
+                    </h2>
+                  </div>
 
-            <div className="space-y-2">
-              <p className="font-mono text-[11px] font-semibold uppercase text-[var(--color-ink)]">
-                Verificado en fuente primaria
-              </p>
-              <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--color-ink-secondary)]">
-                <li>• Fecha: {artwork.date_label} ({artwork.era})</li>
-                <li>• Procedencia declarada: {artwork.place_of_origin} ({artwork.region})</li>
-                <li>• Institución y número: {artwork.museum.name}, inv. {artwork.inventory_number}</li>
-                <li>• Crédito: {artwork.credits}</li>
-              </ul>
-            </div>
+                  <div
+                    role="group"
+                    aria-label={lang === 'en' ? 'Transparent file view' : 'Cara de ficha transparente'}
+                    className="inline-flex rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] p-0.5 font-mono text-[10px]"
+                  >
+                    <button
+                      type="button"
+                      data-testid="ficha-tab-redactions"
+                      aria-pressed={fichaFace === 'redactions'}
+                      onClick={() => setFichaFace('redactions')}
+                      className={cn(
+                        'rounded-[5px] px-2.5 py-1 cursor-pointer transition-colors',
+                        fichaFace === 'redactions'
+                          ? 'bg-[var(--color-accent)] text-white font-semibold'
+                          : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                      )}
+                    >
+                      {lang === 'en' ? 'Stamps' : 'Sellos'} ({cardData.redactions.length})
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="ficha-tab-known"
+                      aria-pressed={fichaFace === 'known'}
+                      onClick={() => setFichaFace('known')}
+                      className={cn(
+                        'rounded-[5px] px-2.5 py-1 cursor-pointer transition-colors',
+                        fichaFace === 'known'
+                          ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-semibold'
+                          : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                      )}
+                    >
+                      {lang === 'en' ? 'Verified' : 'Verificado'} ({cardData.known.length})
+                    </button>
+                  </div>
+                </div>
 
-            <div className="border-t border-dashed border-[var(--color-border-strong)] pt-4 space-y-2">
-              <p className="font-mono text-[11px] font-semibold uppercase text-[var(--color-accent)]">
-                Ausencias y correcciones documentadas
-              </p>
-              <ul className="space-y-2 text-xs leading-relaxed text-[var(--color-ink-secondary)]">
-                {unknownItems.map((line, i) => (
-                  <li key={i}>• {line}</li>
-                ))}
-              </ul>
-            </div>
-          </aside>
+                {fichaFace === 'redactions' ? (
+                  <div className="space-y-2.5">
+                    <p className="font-mono text-[11px] font-semibold uppercase text-[var(--color-accent)]">
+                      {lang === 'en'
+                        ? 'Documented gaps & chronological normalizations'
+                        : 'Ausencias y correcciones documentadas'}
+                    </p>
+                    <ul className="space-y-2.5">
+                      {cardData.redactions.map((red) => (
+                        <li
+                          key={red.label}
+                          className="rounded-[8px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-canvas)] p-3 space-y-1"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-medium text-xs text-[var(--color-ink)]">
+                              {red.label}
+                            </span>
+                            <span
+                              className={cn(
+                                'rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                                red.stamp === 'CORREGIDO'
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : red.stamp === 'INCOMPLETO'
+                                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                    : 'bg-[var(--color-accent)]/12 text-[var(--color-accent)]'
+                              )}
+                            >
+                              [ {red.stamp} ]
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-[var(--color-ink-secondary)]">
+                            {red.reason}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="pt-1 font-mono text-[10px] text-[var(--color-muted)]">
+                      {lang === 'en' ? 'Source credit:' : 'Crédito institucional:'} {artwork.credits}
+                    </p>
+                  </div>
+                ) : (
+                  <dl className="space-y-2.5 text-xs">
+                    {cardData.known.map((field) => (
+                      <div
+                        key={field.label}
+                        className="border-b border-[var(--color-border)]/70 pb-2 last:border-b-0 last:pb-0"
+                      >
+                        <dt className="font-mono text-[10px] uppercase text-[var(--color-muted)]">
+                          {field.label}
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-[var(--color-ink)]">
+                          {field.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </aside>
+            );
+          })()}
         </section>
 
         {/* Voces Plurales / Repatriación Digital (Variante 3) */}

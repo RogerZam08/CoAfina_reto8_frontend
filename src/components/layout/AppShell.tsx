@@ -207,26 +207,6 @@ export function AppShell() {
                   <p className="font-display text-2xl font-medium tracking-[-0.03em] text-[var(--color-ink)]">
                     AMATOHTLI
                   </p>
-                  <span
-                    data-testid="data-source-badge"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--color-ink-secondary)]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 w-2 rounded-full ${
-                        dataSource === 'live'
-                          ? 'bg-emerald-500'
-                          : isSyncing
-                            ? 'bg-amber-500 animate-pulse'
-                            : 'bg-[var(--color-muted)]'
-                      }`}
-                    />
-                    {dataSource === 'live'
-                      ? `${tr.nav.statusLive} · ${objects.length} ${tr.nav.liveWorksSuffix}`
-                      : isSyncing
-                        ? `${tr.nav.statusSyncing} (${objects.length} ${tr.nav.apiSyncSuffix})`
-                        : `${tr.nav.offlinePrefix} · ${objects.length} ${tr.nav.liveWorksSuffix}`}
-                  </span>
                   {dataSource === 'curated-offline' && !isSyncing && (
                     <button
                       type="button"

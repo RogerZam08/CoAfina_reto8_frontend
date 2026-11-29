@@ -218,7 +218,14 @@ export function CollectionPage() {
     [objects, filters.region]
   );
 
-  const step2Cultures = useMemo(() => extractFacets(step2Pool).cultures, [step2Pool]);
+  const step2Cultures = useMemo(() => {
+    const list = extractFacets(step2Pool).cultures;
+    const isUnknownCulture = (val: string) => /sin atribuci[oó]n|desconocid|unattributed|unknown/i.test(val);
+    return [
+      ...list.filter((c) => !isUnknownCulture(c.value)),
+      ...list.filter((c) => isUnknownCulture(c.value)),
+    ];
+  }, [step2Pool]);
 
   const step3Pool = useMemo(
     () =>
@@ -593,6 +600,7 @@ export function CollectionPage() {
                       }
                       next.delete('culture');
                       next.delete('gallery');
+                      next.delete('page');
                       setSearchParams(next, { replace: true });
                     }}
                     aria-pressed={active}
@@ -1031,7 +1039,7 @@ export function CollectionPage() {
                     >
                       <div className="flex items-center gap-4 min-w-0">
                         <span className="font-mono text-xs tabular-nums opacity-60 shrink-0">
-                          {String(idx + 1).padStart(2, '0')}
+                          {String((filters.page - 1) * PAGE_SIZE + idx + 1).padStart(2, '0')}
                         </span>
 
                         <div

@@ -136,12 +136,12 @@ export const TRANSLATIONS = {
       pageOf: 'de',
     },
     guide: {
-      eyebrow: 'MOTOR CURATORIAL DETERMINISTA · 0% ALUCINACIONES',
+      eyebrow: 'GUÍA CURATORIAL · ARCHIVO VERIFICADO',
       drawerTitle: 'Explora con datos verificados',
       panelTitle: 'Guía curatorial con citas verificables',
       panelSubtitle:
-        'Motor curatorial local con ranking por campos y detección de intenciones sobre Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino. Sin llamadas externas ni llaves propietarias.',
-      modeBadge: 'Motor curatorial verificado · 100% local',
+        'Consulta rápida por cultura, época, material o museo sobre Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino. Funciona 100% en local con citas verificadas.',
+      modeBadge: 'Guía del archivo · 100% local',
       placeholder: 'Pregunta por cultura, material, Birmingham, Valdivia, Kuba…',
       inputLabel: 'Preguntar a la guía curatorial',
       submit: 'Consultar',
@@ -157,7 +157,7 @@ export const TRANSLATIONS = {
       eyebrow: 'EXPEDICIÓN, RETOS Y JUEGOS CULTURALES',
       title: 'Rastrea el origen y defiende la memoria',
       subtitle:
-        'Herramientas interactivas, dos trivias de atribución cultural y guía determinista construidas sobre las obras verificadas de Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino.',
+        'Herramientas interactivas, dos trivias de atribución cultural y guía curatorial construidas sobre las obras verificadas de Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino.',
       newSectionEyebrow: 'NUEVOS RETOS DEL ARCHIVO · 10 RONDAS POR MODO',
       newSectionTitle: 'Adivina la Cultura y ¿De Dónde Es?',
       modeCultureLabel: 'Adivina la Cultura',
@@ -360,12 +360,12 @@ export const TRANSLATIONS = {
       pageOf: 'of',
     },
     guide: {
-      eyebrow: 'DETERMINISTIC CURATORIAL ENGINE · 0% HALLUCINATIONS',
+      eyebrow: 'CURATORIAL GUIDE · VERIFIED ARCHIVE',
       drawerTitle: 'Explore with verified records',
       panelTitle: 'Curatorial guide with verifiable citations',
       panelSubtitle:
-        'Local deterministic curatorial engine with field weighting and intent detection across Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art, and Museo Chileno de Arte Precolombino. Zero external AI keys.',
-      modeBadge: 'Verified curatorial engine · 100% local',
+        'Quick search by culture, period, material, or museum across Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art, and Museo Chileno de Arte Precolombino. Runs 100% locally with verified citations.',
+      modeBadge: 'Archive guide · 100% local',
       placeholder: 'Ask by culture, material, Birmingham, Valdivia, Kuba…',
       inputLabel: 'Ask the curatorial guide',
       submit: 'Ask',
@@ -381,7 +381,7 @@ export const TRANSLATIONS = {
       eyebrow: 'EXPEDITION, CHALLENGES & CULTURAL QUIZZES',
       title: 'Trace origins and defend memory',
       subtitle:
-        'Interactive tools, two attribution trivia games, and a deterministic guide built strictly from verified Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art, and Museo Chileno de Arte Precolombino records.',
+        'Interactive tools, two attribution trivia games, and a curatorial guide built strictly from verified Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art, and Museo Chileno de Arte Precolombino records.',
       newSectionEyebrow: 'ARCHIVE QUIZZES · 10 ROUNDS PER MODE',
       newSectionTitle: 'Guess the Culture & Where Is It From?',
       modeCultureLabel: 'Guess the Culture',

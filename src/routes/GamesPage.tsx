@@ -13,6 +13,7 @@ import {
 import { useCollection } from '../context/CollectionContext';
 import { useLanguage } from '../context/LanguageContext';
 import { CuratorialGuide } from '../components/ui/CuratorialGuide';
+import { GeoCulturaPanel } from '../components/games/GeoCulturaPanel';
 import { usePassport } from '../components/Passport';
 import {
   buildQuizQuestions,
@@ -100,6 +101,8 @@ export function GamesPage() {
   const { lang, tr } = useLanguage();
   const { recordObject } = usePassport();
 
+  type ArchiveTab = QuizMode | 'geocultura';
+  const [activeArchiveTab, setActiveArchiveTab] = useState<ArchiveTab>('guess-culture');
   const [quizMode, setQuizMode] = useState<QuizMode>('guess-culture');
   const [quizSeed, setQuizSeed] = useState(1);
   const [quizRoundIdx, setQuizRoundIdx] = useState(0);
@@ -117,6 +120,7 @@ export function GamesPage() {
   const currentArchiveQuestion = archiveQuizQuestions[quizRoundIdx] ?? null;
 
   const resetArchiveQuiz = (nextMode: QuizMode = quizMode, bumpSeed = false) => {
+    setActiveArchiveTab(nextMode);
     setQuizMode(nextMode);
     if (bumpSeed) setQuizSeed((s) => s + 1);
     setQuizRoundIdx(0);
@@ -1569,16 +1573,16 @@ export function GamesPage() {
           <div
             role="group"
             aria-label={tr.games.newSectionTitle}
-            className="inline-flex rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] p-1 font-mono text-xs"
+            className="inline-flex flex-wrap rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] p-1 font-mono text-xs"
           >
             <button
               type="button"
               data-testid="quiz-mode-guess-culture"
-              aria-pressed={quizMode === 'guess-culture'}
+              aria-pressed={activeArchiveTab === 'guess-culture'}
               onClick={() => resetArchiveQuiz('guess-culture')}
               className={cn(
                 'rounded-[6px] px-3 py-1.5 cursor-pointer transition-colors',
-                quizMode === 'guess-culture'
+                activeArchiveTab === 'guess-culture'
                   ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-medium'
                   : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
               )}
@@ -1588,20 +1592,38 @@ export function GamesPage() {
             <button
               type="button"
               data-testid="quiz-mode-where-from"
-              aria-pressed={quizMode === 'where-from'}
+              aria-pressed={activeArchiveTab === 'where-from'}
               onClick={() => resetArchiveQuiz('where-from')}
               className={cn(
                 'rounded-[6px] px-3 py-1.5 cursor-pointer transition-colors',
-                quizMode === 'where-from'
+                activeArchiveTab === 'where-from'
                   ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-medium'
                   : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
               )}
             >
               {tr.games.modeWhereLabel}
             </button>
+            <button
+              type="button"
+              data-testid="quiz-mode-geocultura"
+              aria-pressed={activeArchiveTab === 'geocultura'}
+              onClick={() => setActiveArchiveTab('geocultura')}
+              className={cn(
+                'rounded-[6px] px-3 py-1.5 cursor-pointer transition-colors',
+                activeArchiveTab === 'geocultura'
+                  ? 'bg-[var(--color-accent)] text-white font-medium'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+              )}
+            >
+              GeoCultura (km)
+            </button>
           </div>
         </div>
 
+        {activeArchiveTab === 'geocultura' ? (
+          <GeoCulturaPanel objects={objects} />
+        ) : (
+        <>
         {/* Quiz Stats Row */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)]/55 px-4 py-3 font-mono text-xs">
           <div className="flex flex-wrap items-center gap-4 tabular-nums">
@@ -1764,6 +1786,8 @@ export function GamesPage() {
               <span>{tr.games.playAgain}</span>
             </button>
           </div>
+        )}
+        </>
         )}
       </section>
 

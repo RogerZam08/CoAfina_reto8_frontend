@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  ArrowDown,
   ArrowRight,
+  Building2,
   CheckCircle2,
   ChevronDown,
   Database,
@@ -240,6 +242,31 @@ export function MuseumsPage() {
     [objectsByMuseum]
   );
 
+  const museumSummary = useMemo(() => {
+    const counts = new Map<string, { id: MuseumId; name: string; country: string; count: number }>();
+    for (const o of objects) {
+      const prev = counts.get(o.museum.id);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        counts.set(o.museum.id, {
+          id: o.museum.id,
+          name: o.museum.name,
+          country: o.museum.country,
+          count: 1,
+        });
+      }
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count);
+  }, [objects]);
+
+  const scrollToSection = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
+
   // 3-museum visual comparator state
   const [leftMuseumId, setLeftMuseumId] = useState<MuseumId>('rietberg');
   const [rightMuseumId, setRightMuseumId] = useState<MuseumId>('cleveland');
@@ -471,19 +498,108 @@ export function MuseumsPage() {
 
       {/* Editorial intro + live scorecard + 3-path Open Data Portal */}
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
-        <header className="space-y-5 max-w-4xl">
-          <p className="font-mono-label text-[var(--color-muted)]">
-            [ {tr.museums.eyebrow} ]
-          </p>
-          <PassingBarTitle
-            as="h1"
-            className="font-display heading-hero font-medium leading-[0.96] tracking-[-0.04em] text-[var(--color-ink)]"
+        <header className="grid gap-8 border-b border-[var(--color-border)] pb-8 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <p className="font-mono-label text-[var(--color-muted)]">
+              [ {tr.museums.eyebrow} ]
+            </p>
+            <PassingBarTitle
+              as="h1"
+              className="font-display heading-hero font-medium leading-[0.96] tracking-[-0.04em] text-[var(--color-ink)]"
+            >
+              {tr.museums.title}
+            </PassingBarTitle>
+            <ScrollPaintedText className="font-display text-xl leading-[1.45] sm:text-2xl">
+              No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos abiertas en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.
+            </ScrollPaintedText>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px]">
+              <button
+                type="button"
+                onClick={() => scrollToSection('portal-datos-abiertos')}
+                className="pressable inline-flex items-center gap-1.5 rounded-[7px] bg-[var(--color-ink)] px-3.5 py-2 text-[var(--color-canvas)] cursor-pointer"
+              >
+                <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{lang === 'en' ? 'Open data portal' : 'Portal de datos abiertos'}</span>
+                <ArrowDown className="h-3 w-3 opacity-75" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('validador-museos')}
+                className="pressable inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 py-2 text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
+              >
+                <span>{lang === 'en' ? 'Validator CSV/JSON' : 'Validador CSV/JSON'}</span>
+                <ArrowDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('comparador-de-museos')}
+                className="pressable inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 py-2 text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
+              >
+                <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{lang === 'en' ? 'Comparator' : 'Comparador'}</span>
+                <ArrowDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('recomendaciones-museos')}
+                className="pressable inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 py-2 text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
+              >
+                <span>{lang === 'en' ? '9 recommendations' : '9 recomendaciones'}</span>
+                <ArrowDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <aside
+            aria-label={lang === 'en' ? 'Connected institutions' : 'Instituciones conectadas'}
+            data-testid="connected-institutions-card"
+            className="lg:col-span-5 card-surface p-5 space-y-4"
           >
-            {tr.museums.title}
-          </PassingBarTitle>
-          <ScrollPaintedText className="font-display text-2xl leading-[1.45] sm:text-3xl">
-            No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos abiertas en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.
-          </ScrollPaintedText>
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] pb-3">
+              <div className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
+                <span className="font-mono text-[11px] font-semibold uppercase text-[var(--color-ink)]">
+                  {lang === 'en' ? 'Connected institutions' : 'Instituciones conectadas'}
+                </span>
+              </div>
+              <span className="rounded-[5px] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--color-ink)]">
+                {objects.length} {lang === 'en' ? 'works' : 'obras'}
+              </span>
+            </div>
+
+            <ul className="space-y-2.5">
+              {museumSummary.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 rounded-[7px] border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[var(--color-ink)] truncate">
+                        {m.name}
+                      </p>
+                      <p className="font-mono text-[10px] text-[var(--color-muted)]">{m.country}</p>
+                    </div>
+                  </div>
+                  <Link
+                    to={`/collection?museum=${encodeURIComponent(m.id)}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      runViewTransition(
+                        () => navigate(`/collection?museum=${encodeURIComponent(m.id)}`),
+                        'forward'
+                      );
+                    }}
+                    className="shrink-0 font-mono text-[11px] font-semibold text-[var(--color-accent)] hover:underline tabular-nums"
+                  >
+                    {m.count} →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
         </header>
 
         <section aria-labelledby="scorecard-heading" className="space-y-4">
@@ -526,9 +642,10 @@ export function MuseumsPage() {
 
         {/* NEW: 3-Way Museum Readiness + Formal Open Data Registry + Real Downloads */}
         <section
+          id="portal-datos-abiertos"
           aria-labelledby="open-data-portal-heading"
           data-testid="museums-open-data-portal"
-          className="space-y-6"
+          className="scroll-mt-20 space-y-6"
         >
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3">
             <div>
@@ -714,7 +831,12 @@ export function MuseumsPage() {
       </div>
 
       {/* 9 Recommendations in 3 AA Chapters + Proof Chips (Fix 11) */}
-      <section aria-labelledby="recommendations-heading" data-testid="museums-faq-accordion">
+      <section
+        id="recomendaciones-museos"
+        aria-labelledby="recommendations-heading"
+        data-testid="museums-faq-accordion"
+        className="scroll-mt-20"
+      >
         <h2 id="recommendations-heading" className="sr-only">
           9 recomendaciones técnicas para museos
         </h2>
