@@ -5,7 +5,6 @@ import { cn } from '../../../lib/utils';
 import { runViewTransition } from '../../../lib/view-transition';
 import { useCollection } from '../../context/CollectionContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { HeaderProcession } from '../procession/HeaderProcession';
 
 interface SiteHeaderProps {
   onOpenSearch: () => void;
@@ -241,7 +240,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
         </nav>
       )}
     </header>
-    {location.pathname === '/home' && <HeaderProcession />}
     </>
   );
 }

@@ -177,8 +177,12 @@
 .door-a[data-leaving='true'] .door-copy,
 .door-a[data-leaving='true'] .door-stats { transform: translateY(-6cqh); opacity: 0; }
 .door-a[data-leaving='true'] .door-legend { opacity: 0; }
-.door-a[data-leaving='true'] .door-band { transform: translateY(var(--door-lift)); }
-.door-a[data-leaving='true'] .door-lane .pz-fig { transform: scale(var(--door-shrink)); }
+.door-a[data-leaving='true'] .door-band {
+  /* Kepler (09:15): sin franja de figuras en la cabecera del Inicio; el desfile baja y se desvanece al entrar. */
+  transform: translateY(6cqh);
+  opacity: 0;
+  transition: transform 0.6s var(--ease-osmo), opacity 0.45s linear;
+}
 
 @container (max-width: 600px) {
   .door-copy { inset-inline-start: 6cqw; top: 7cqh; width: 88cqw; }
