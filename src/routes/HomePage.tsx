@@ -563,7 +563,6 @@ function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, 
     if (location.state?.fromDoor) titleRef.current?.focus({ preventScroll: true });
   }, [location.key, location.state]);
 
-  const curatedCount = curatedObjects?.length ?? 0;
   // El catálogo solo se cuenta cuando la API respondió: mientras tanto la cifra no salta de 19 a 751.
   const catalogReady = Boolean(curatedObjects) && !syncing && !syncFailed && objects !== curatedObjects;
   const catalog = useMemo(() => catalogStats(objects), [objects]);
@@ -605,14 +604,7 @@ function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, 
           </button>
         </div>
         {/* T-073: las cifras van con el texto (no al pie del héroe) y salen del catálogo cargado. */}
-        <dl className="home-hero__stats" aria-busy={syncing || !curatedObjects}>
-          <div>
-            <dt>{t.curated}</dt>
-            <dd>
-              <b>{curatedCount ? heroNumber.format(curatedCount) : '—'}</b>
-              <span>{curatedCount ? t.pieces(curatedCount) : t.syncing}</span>
-            </dd>
-          </div>
+        <dl className="home-hero__stats" aria-busy={syncing}>
           <div>
             <dt>{t.catalog}</dt>
             <dd>
