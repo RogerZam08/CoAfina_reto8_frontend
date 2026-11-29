@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ATLAS_REGIONS,
   ATLAS_VIEWBOX,
   atlasArc,
   atlasCounts,
@@ -14,6 +15,7 @@ import {
 } from './atlas';
 import { mapApiArtwork } from './api';
 import curated from '../data/objects.json';
+import snapshot from '../backend/data/catalog-snapshot.json';
 import type { ArtworkObject, RegionName } from './schema';
 
 type Mini = Pick<ArtworkObject, 'region' | 'museum' | 'title_es' | 'coordinates'>;
@@ -31,12 +33,13 @@ const sample: Mini[] = [
   piece('Región por definir', 'birmingham', 'Cuenco'),
 ];
 
-test('la región sin valor conocido cae en «Origen sin registrar», nunca se descarta', () => {
+test('la región sin valor conocido cae en «Sin región registrada» y se incluye en todas', () => {
   assert.equal(atlasRegionOf({ region: 'Región por definir' }), 'sin-registro');
   assert.equal(atlasRegionOf({ region: 'Amazonía' }), 'amazonia');
   const counts = atlasCounts(sample);
-  const total = Object.keys(counts).reduce((n, r) => n + regionTotal(counts, r as never), 0);
+  const total = ATLAS_REGIONS.reduce((n, r) => n + regionTotal(counts, r.id), 0);
   assert.equal(total, sample.length);
+  assert.equal(regionTotal(counts, 'all'), total);
   assert.equal(regionTotal(counts, 'sin-registro'), 2);
 });
 
@@ -46,6 +49,35 @@ test('recuentos por región y museo, también para un museo nuevo', () => {
   assert.equal(regionTotal(counts, 'andes', 'mchap'), 1);
   assert.equal(regionTotal(counts, 'andes', 'cleveland'), 0);
   assert.equal(regionTotal(counts, 'caribe'), 0);
+  assert.equal(regionTotal(counts, 'all', 'rietberg'), 3);
+  assert.equal(regionTotal(counts, 'all', 'mchap'), 1);
+});
+
+test('las regiones y los museos del catálogo cubren las mismas piezas que el índice general', () => {
+  const catalog = snapshot.artworks.map(mapApiArtwork).filter((item) => item !== null);
+  assert.equal(catalog.length, 751);
+  const counts = atlasCounts(catalog);
+  const fullIndex = atlasIndex(catalog, 'all');
+  const regionalIndex = ATLAS_REGIONS.flatMap(({ id }) => {
+    const index = atlasIndex(catalog, id);
+    assert.equal(index.length, regionTotal(counts, id));
+    return index;
+  });
+  assert.equal(new Set(fullIndex.map((o) => o.id)).size, catalog.length);
+  assert.deepEqual(regionalIndex.map((o) => o.id).sort(), fullIndex.map((o) => o.id).sort());
+  assert.equal(regionTotal(counts, 'all'), catalog.length);
+  assert.equal(regionTotal(counts, 'andes'), 339);
+  assert.equal(regionTotal(counts, 'sin-registro'), 23);
+
+  const museums = atlasMuseums(catalog);
+  assert.equal(museums.length, 4);
+  assert.equal(museums.reduce((total, { id }) => total + regionTotal(counts, 'all', id), 0), catalog.length);
+  for (const { id, total } of museums) {
+    const totalByRegions = ATLAS_REGIONS.reduce((sum, r) => sum + regionTotal(counts, r.id, id), 0);
+    assert.equal(totalByRegions, regionTotal(counts, 'all', id));
+    assert.equal(totalByRegions, total);
+    assert.equal(atlasIndex(catalog, 'all', id).length, total);
+  }
 });
 
 test('los museos salen del catálogo; Santiago va en la carta y el resto fuera de escala', () => {
@@ -74,9 +106,14 @@ test('los puntos de referencia no se repiten y cuentan las piezas sin coordenada
   assert.equal(andes.points.length, 2);
   assert.equal(andes.withoutCoords, 0);
   assert.deepEqual(referencePoints(sample, 'andes', 'mchap').points, [projectLatLon(-16, -68)]);
-  const none = referencePoints(sample, 'sin-registro');
-  assert.equal(none.points.length, 0);
-  assert.equal(none.withoutCoords, 2);
+  const extended = [
+    ...sample,
+    piece('Región por definir', 'rietberg', 'Figura', { lat: -2, lon: -80 }),
+    piece('Andes', 'rietberg', 'Cuenco'),
+  ];
+  assert.deepEqual(referencePoints(extended, 'sin-registro'), { points: [], withoutCoords: 0 });
+  assert.equal(referencePoints(extended, 'all').points.length, 3);
+  assert.equal(referencePoints(extended, 'all').withoutCoords, 1);
 });
 
 test('el índice filtra por región y museo y ordena por título', () => {
@@ -87,8 +124,10 @@ test('el índice filtra por región y museo y ordena por título', () => {
 
 test('la región de la URL se valida y el arco es una curva finita', () => {
   assert.equal(parseAtlasRegion('caribe'), 'caribe');
-  assert.equal(parseAtlasRegion('<script>'), 'andes');
-  assert.equal(parseAtlasRegion(null), 'andes');
+  assert.equal(parseAtlasRegion('inválida'), 'all');
+  assert.equal(parseAtlasRegion(null), 'all');
+  assert.equal(parseAtlasRegion('all'), 'all');
+  assert.equal(parseAtlasRegion('Andes'), 'andes');
   assert.equal(parseAtlasRegion('Mesoamérica'), 'mesoamerica');
   assert.equal(parseAtlasRegion('Región por definir'), 'sin-registro');
   assert.match(atlasArc([346, 316], [730, 150]), /^M346 316 Q[\d.-]+ [\d.-]+ 730 150$/);

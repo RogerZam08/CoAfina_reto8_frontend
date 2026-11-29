@@ -2,18 +2,17 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '../context/LanguageContext';
 import { translateCity } from '../../lib/i18n-data';
 import { atlasCopy, fmt } from '../../lib/copy-atlas';
-import { ATLAS_REGIONS, ATLAS_VIEWBOX, ATLAS_VIEWBOX_COMPACT, atlasArc, projectLatLon, regionTotal, type AtlasCounts, type AtlasMuseum, type AtlasRegionId, type ReferencePoints } from '../../lib/atlas';
+import { ATLAS_REGIONS, ATLAS_VIEWBOX, ATLAS_VIEWBOX_COMPACT, atlasArc, projectLatLon, regionTotal, type AtlasCounts, type AtlasMuseum, type AtlasRegionId, type AtlasScope, type ReferencePoints } from '../../lib/atlas';
 import { AMERICAS_LAND_PATHS } from '../routes/map-data';
 import '../routes/atlas.css';
 
 const EASE_OSMO = [0.625, 0.05, 0, 1] as const;
 /** Rótulos de las regiones en la carta: [dx, dy, anclaje]. */
-const LABEL_OFFSET: Record<AtlasRegionId, [number, number, 'start' | 'end' | 'middle']> = {
+const LABEL_OFFSET: Record<Exclude<AtlasRegionId, 'sin-registro'>, [number, number, 'start' | 'end']> = {
   mesoamerica: [-16, -14, 'end'],
   caribe: [14, -12, 'start'],
   andes: [-16, 6, 'end'],
   amazonia: [16, 6, 'start'],
-  'sin-registro': [0, 38, 'middle'],
 };
 
 const GRATICULE_LON = [-110, -100, -90, -80, -70, -60, -50, -40];
@@ -31,7 +30,7 @@ const TROPIC_EN: Record<string, string> = {
 };
 
 interface AtlasDrawingProps {
-  region: AtlasRegionId;
+  region: AtlasScope;
   museum?: string | null;
   counts: AtlasCounts;
   refs: ReferencePoints;
@@ -46,10 +45,8 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
   const t = atlasCopy[lang];
   const reduce = useReducedMotion();
   const regionName = t.regions[region];
-  const total = regionTotal(counts, region, museum);
-  const regionConf = ATLAS_REGIONS.find((r) => r.id === region)!;
+  const origin = ATLAS_REGIONS.find((r) => r.id === region)?.anchor;
   const receiving = museums.filter((m) => (counts[region][m.id] ?? 0) > 0 && (!museum || museum === m.id));
-  const seatsText = receiving.map((m) => translateCity(m.city, lang)).join(', ');
   const vb = compact ? ATLAS_VIEWBOX_COMPACT : ATLAS_VIEWBOX;
   const offSeats = museums.filter((m) => m.offScale);
   const boxBottom = (offSeats.at(-1)?.seat[1] ?? 112) + 22;
@@ -67,7 +64,7 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
         className="atlas-svg"
         viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`}
         role="img"
-        aria-label={t.chartLabel(regionName, total, seatsText)}
+        aria-label={t.chartLabel(regionName)}
         data-region={region}
       >
         <defs>
@@ -128,7 +125,7 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
           </g>
         )}
 
-        {!initialLoad && (
+        {!initialLoad && origin && (
           <g className="atlas-arcs" key={`${region}-${museum ?? 'all'}`}>
             {receiving.map((m, i) => {
               const n = counts[region][m.id] ?? 0;
@@ -136,12 +133,11 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
               return (
                 <motion.path
                   key={m.id}
-                  d={atlasArc(regionConf.anchor, to)}
-                  className={region === 'sin-registro' ? 'atlas-arc is-uncertain' : 'atlas-arc'}
+                  d={atlasArc(origin, to)}
+                  className="atlas-arc"
                   strokeWidth={1 + Math.min(2.4, Math.sqrt(n) * 0.13)}
-                  // pathLength usa stroke-dasharray: el arco incierto (punteado) entra por opacidad.
-                  initial={reduce ? false : region === 'sin-registro' ? { opacity: 0 } : { pathLength: 0 }}
-                  animate={region === 'sin-registro' ? { opacity: 1 } : { pathLength: 1 }}
+                  initial={reduce ? false : { pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
                   transition={{ duration: 0.9, ease: EASE_OSMO, delay: 0.08 * i }}
                 />
               );
@@ -162,6 +158,7 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
         </g>
 
         {ATLAS_REGIONS.map((r) => {
+          if (r.id === 'sin-registro' || !r.anchor) return null;
           const active = r.id === region;
           const [x, y] = r.anchor;
           const [dx, dy, anchor] = LABEL_OFFSET[r.id];
@@ -170,28 +167,19 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
           return (
             <g
               key={r.id}
-              className={`atlas-region${active ? ' is-active' : ''}${r.id === 'sin-registro' ? ' is-unrecorded' : ''}`}
+              className={`atlas-region${active ? ' is-active' : ''}`}
               onClick={chooseRegion && (() => chooseRegion(r.id))}
             >
               <circle cx={x} cy={y} r={22} className="atlas-hit" />
               {active && <circle cx={x} cy={y} r={14} className="atlas-ring" />}
               <circle cx={x} cy={y} r={active ? 7 : 4.5} className="atlas-anchor" />
-              {r.id === 'sin-registro' ? (
-                <text x={x + dx} y={y + dy} textAnchor={anchor} className="atlas-label">
-                  {label.split(' ').slice(0, 1).join(' ')}
-                  <tspan x={x + dx} dy="1.1em">
-                    {label.split(' ').slice(1).join(' ')}
-                  </tspan>
-                </text>
-              ) : (
-                <text x={x + dx} y={y + dy} textAnchor={anchor} className="atlas-label">
-                  {label}
-                </text>
-              )}
+              <text x={x + dx} y={y + dy} textAnchor={anchor} className="atlas-label">
+                {label}
+              </text>
               {!initialLoad && (
                 <text
                   x={x + dx}
-                  y={y + dy + (r.id === 'sin-registro' ? (compact ? 62 : 38) : compact ? 26 : 18)}
+                  y={y + dy + (compact ? 26 : 18)}
                   textAnchor={anchor}
                   className="atlas-num"
                 >
@@ -226,7 +214,7 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
                     {translateCity(m.city, lang)}
                   </text>
                   <text x={textX} y={y + 23} textAnchor={anchor} className="atlas-num">
-                    {initialLoad ? '' : t.ofTotal(n, m.total).toUpperCase()}
+                    {initialLoad ? '' : fmt(n, lang)}
                   </text>
                 </>
               )}
@@ -234,7 +222,10 @@ export function AtlasDrawing({ region, museum, counts, refs, museums, compact, i
           );
         })}
       </svg>
-      <p className="atlas-caption atlas-foot">{t.chartFoot}</p>
+      <p className="atlas-caption atlas-foot">
+        {origin ? t.chartFoot : region === 'all' ? t.overviewFoot : t.unrecordedNote}
+        {refs.withoutCoords > 0 && <> {t.unplotted(refs.withoutCoords)}</>}
+      </p>
     </figure>
   );
 }

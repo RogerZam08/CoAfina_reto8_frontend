@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigationType, useSearchParams } from 'react-router';
+import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useReducedMotion } from 'motion/react';
 import { useCollection } from '../context/CollectionContext';
 import { useLanguage } from '../context/LanguageContext';
-import { translateCity, translateEraSuffix } from '../../lib/i18n-data';
+import { localizedTitle, translateCity, translateEraSuffix, translatePlace } from '../../lib/i18n-data';
 import { MUSEUMS, isMuseumId, museumPlaceLabel } from '../../lib/museums';
 import { usePassport } from '../components/Passport';
 import { useCompactAtlas } from '../components/useCompactAtlas';
@@ -11,13 +12,15 @@ import { AtlasDrawing } from '../components/AtlasDrawing';
 import { atlasCopy, fmt } from '../../lib/copy-atlas';
 import {
   ATLAS_REGIONS,
+  ATLAS_SCOPES,
   atlasCounts,
   atlasIndex,
   atlasMuseums,
+  atlasRegionOf,
   parseAtlasRegion,
   referencePoints,
   regionTotal,
-  type AtlasRegionId,
+  type AtlasScope,
 } from '../../lib/atlas';
 import './atlas.css';
 
@@ -48,12 +51,14 @@ export function MapPage() {
   const refs = useMemo(() => referencePoints(objects, region, museum), [objects, region, museum]);
   const index = useMemo(() => atlasIndex(objects, region, museum), [objects, region, museum]);
   const regionName = t.regions[region];
+  const scopeTotal = regionTotal(counts, region);
+  const catalogTotal = regionTotal(counts, 'all');
   const total = regionTotal(counts, region, museum);
   const currentMuseum = museums.find((m) => m.id === museum);
   const museumName = currentMuseum?.name ?? '';
   const initialLoad = loading && objects.length === 0;
 
-  const update = (patch: { region?: AtlasRegionId; museo?: string | null; n?: number | null }) => {
+  const update = (patch: { region?: AtlasScope; museo?: string | null; n?: number | null }) => {
     const next = {
       region: patch.region ?? view.region,
       museo: 'museo' in patch ? (patch.museo ?? null) : view.museo,
@@ -61,7 +66,8 @@ export function MapPage() {
     };
     setView(next);
     const query = new URLSearchParams(params);
-    query.set('region', next.region);
+    if (next.region === 'all') query.delete('region');
+    else query.set('region', next.region);
     if (next.museo) query.set('museo', next.museo);
     else query.delete('museo');
     if (next.n > PAGE) query.set('n', String(next.n));
@@ -69,7 +75,7 @@ export function MapPage() {
     setParams(query, { replace: true, preventScrollReset: true });
   };
 
-  const chooseRegion = (id: AtlasRegionId) => {
+  const chooseRegion = (id: AtlasScope) => {
     if (id === region) return;
     update({ region: id, n: null });
     const source = ATLAS_REGIONS.find((r) => r.id === id)?.source;
@@ -115,24 +121,6 @@ export function MapPage() {
     }
   };
 
-  const regionChoices = (
-    <div className="atlas-choices">
-      {ATLAS_REGIONS.map((r) => (
-        <label key={r.id} className="atlas-choice">
-          <input
-            type="radio"
-            name="atlas-region"
-            value={r.id}
-            checked={r.id === region}
-            onChange={() => chooseRegion(r.id)}
-          />
-          <span className="atlas-choice-name">{t.regions[r.id]}</span>
-          <span className="atlas-choice-num">{initialLoad ? '—' : fmt(regionTotal(counts, r.id), lang)}</span>
-        </label>
-      ))}
-    </div>
-  );
-
   return (
     <div className="atlas">
       <header className="atlas-intro">
@@ -146,7 +134,7 @@ export function MapPage() {
             t.loading
           ) : (
             <>
-              <span>{t.pieces(objects.length)}</span>
+              <span>{t.pieces(catalogTotal)}</span>
               <span>{t.museums(museums.length)}</span>
             </>
           )}
@@ -165,74 +153,67 @@ export function MapPage() {
       )}
 
       <section className="atlas-plate" aria-labelledby="atlas-region-name">
-        {compact && (
-          <details className="atlas-picker">
-            <summary>{t.changeRegion} · <strong>{regionName}</strong></summary>
-            <fieldset className="atlas-regions">
-              <legend className="sr-only">{t.regionKicker}</legend>
-              {regionChoices}
-            </fieldset>
-          </details>
-        )}
+        <div className="atlas-regions">
+          <p id="atlas-region-label" className="atlas-kicker">{t.regionKicker}</p>
+          <h2 id="atlas-region-name" className="atlas-region-name" aria-live="polite">
+            {regionName}
+            {!initialLoad && region !== 'all' && (
+              <span className="atlas-scope-count">{t.ofTotal(scopeTotal, catalogTotal)}</span>
+            )}
+          </h2>
+          <RadioGroup
+            className="atlas-choices"
+            aria-labelledby="atlas-region-label"
+            value={region}
+            onValueChange={(value) => chooseRegion(parseAtlasRegion(value))}
+          >
+            {ATLAS_SCOPES.map((scope) => (
+              <Radio
+                key={scope}
+                className="atlas-choice"
+                value={scope}
+                data-scope={scope}
+                aria-labelledby={`atlas-choice-${scope}`}
+                aria-describedby={initialLoad ? undefined : `atlas-choice-count-${scope}`}
+              >
+                <span id={`atlas-choice-${scope}`} className="atlas-choice-name">{t.regions[scope]}</span>
+                <span id={`atlas-choice-count-${scope}`} className="atlas-choice-num">
+                  {initialLoad ? '—' : fmt(regionTotal(counts, scope), lang)}
+                </span>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </div>
         <AtlasDrawing {...{ region, museum, counts, refs, museums, compact, initialLoad, chooseRegion }} />
 
-        <aside className="atlas-aside">
-          {compact ? (
-            <div>
-              <p className="atlas-kicker">{t.regionKicker}</p>
-              <h2 id="atlas-region-name" className="atlas-region-name">{regionName}</h2>
-            </div>
-          ) : (
-            <fieldset className="atlas-regions">
-              <legend className="atlas-kicker">{t.regionKicker}</legend>
-              <h2 id="atlas-region-name" className="atlas-region-name">
-                {regionName}
-              </h2>
-              {regionChoices}
-            </fieldset>
-          )}
-
-          <div className="atlas-where">
-            <p className="atlas-kicker">{t.whereKicker}</p>
-            <ul>
-              {museums.map((m) => {
-                const n = counts[region][m.id] ?? 0;
-                const share = total > 0 && (!museum || museum === m.id) ? n / regionTotal(counts, region) : 0;
-                return (
-                  <li key={m.id} className={n === 0 ? 'is-zero' : undefined}>
-                    <button
-                      type="button"
-                      aria-pressed={museum === m.id}
-                      data-atlas-museum={m.id}
-                      onClick={() => chooseMuseum(m.id)}
-                    >
-                      <span className="atlas-where-name">
-                        {m.name}
-                        <small>{translateCity(m.city, lang)}</small>
-                      </span>
-                      <b>{initialLoad ? '—' : fmt(n, lang)}</b>
-                      <span className="atlas-bar" aria-hidden="true">
-                        <span style={{ transform: `scaleX(${share})` }} />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {!initialLoad && (
-              <p className="atlas-note">
-                {region === 'sin-registro'
-                  ? t.unrecordedNote
-                  : [
-                      t.points(refs.points.length),
-                      refs.withoutCoords > 0 ? t.noCoords(refs.withoutCoords) : '',
-                    ]
-                      .filter(Boolean)
-                      .join('. ')}
-              </p>
-            )}
-          </div>
-        </aside>
+        <div className="atlas-where">
+          <h3 className="atlas-kicker">{t.whereKicker}</h3>
+          <ul>
+            {museums.map((m) => {
+              const n = regionTotal(counts, region, m.id);
+              const share = scopeTotal > 0 ? n / scopeTotal : 0;
+              return (
+                <li key={m.id} className={n === 0 ? 'is-zero' : undefined}>
+                  <button
+                    type="button"
+                    aria-pressed={museum === m.id}
+                    data-atlas-museum={m.id}
+                    onClick={() => chooseMuseum(m.id)}
+                  >
+                    <span className="atlas-where-name">
+                      {m.name}
+                      <small>{translateCity(m.city, lang)}</small>
+                    </span>
+                    <b>{initialLoad ? '—' : fmt(n, lang)}</b>
+                    <span className="atlas-bar" aria-hidden="true">
+                      <span style={{ transform: `scaleX(${share})` }} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </section>
 
       <section className="atlas-index" aria-labelledby="atlas-index-title">
@@ -247,7 +228,7 @@ export function MapPage() {
             <span>{t.museumFilter}</span>
             <select value={museum ?? ''} onChange={(e) => update({ museo: e.target.value || null, n: null })}>
               <option value="">
-                {t.allMuseums} ({fmt(regionTotal(counts, region), lang)})
+                {t.allMuseums} ({fmt(scopeTotal, lang)})
               </option>
               {museums.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -290,7 +271,7 @@ export function MapPage() {
           </ol>
         ) : index.length === 0 ? (
           <div className="atlas-empty">
-            <p>{t.empty(regionName, museumName || t.allMuseums)}</p>
+            <p>{t.empty}</p>
             {museum && (
               <button type="button" onClick={() => update({ museo: null })}>
                 {t.emptyAction}
@@ -300,13 +281,15 @@ export function MapPage() {
         ) : (
           <ol className="atlas-rows">
             {index.slice(0, limit).map((o, i) => {
+              const title = localizedTitle(o, lang);
               return (
                 <li key={o.id}>
                   <Link to={`/object/${encodeURIComponent(o.id)}`} data-atlas-row={o.id} onClick={() => rememberRow(o.id)}>
                     <span className="atlas-row-n">{String(i + 1).padStart(3, '0')}</span>
-                    <span className="atlas-row-title">{o.title_es}</span>
+                    <span className="atlas-row-title" lang={title.spanishFallback ? 'es' : undefined}>{title.text}</span>
                     <span className={o.place_of_origin ? 'atlas-row-place' : 'atlas-row-place is-missing'}>
-                      {o.place_of_origin || t.noPlace}
+                      {region === 'all' && <small className="atlas-row-region">{t.regions[atlasRegionOf(o)]}</small>}
+                      {o.place_of_origin ? translatePlace(o.place_of_origin, lang) : t.noPlace}
                     </span>
                     <span className="atlas-row-date">{o.date_label ? translateEraSuffix(o.date_label, lang) : t.noDate}</span>
                     <span className="atlas-row-museum">{o.museum.name}</span>

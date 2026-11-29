@@ -3,13 +3,14 @@ import type { ArtworkObject, RegionName } from './schema';
 /** Atlas de procedencias (T-046): agrupación por región de origen y sede actual. */
 
 export type AtlasRegionId = 'mesoamerica' | 'caribe' | 'andes' | 'amazonia' | 'sin-registro';
+export type AtlasScope = 'all' | AtlasRegionId;
 
 export interface AtlasRegion {
   id: AtlasRegionId;
   /** Valor de `region` en el catálogo; null = origen sin registrar. */
   source: RegionName | null;
-  /** Punto de referencia de la región en la carta (unidades del viewBox). */
-  anchor: [number, number];
+  /** Posición del rótulo regional en la carta (unidades del viewBox). */
+  anchor: [number, number] | null;
 }
 
 export const ATLAS_REGIONS: readonly AtlasRegion[] = [
@@ -17,15 +18,15 @@ export const ATLAS_REGIONS: readonly AtlasRegion[] = [
   { id: 'caribe', source: 'Caribe', anchor: [374, 142] },
   { id: 'andes', source: 'Andes', anchor: [346, 316] },
   { id: 'amazonia', source: 'Amazonía', anchor: [472, 312] },
-  // Fuera de la masa continental, en el Pacífico: no es un lugar, es la ausencia de uno.
-  { id: 'sin-registro', source: null, anchor: [150, 400] },
+  { id: 'sin-registro', source: null, anchor: null },
 ];
 
-export const DEFAULT_ATLAS_REGION: AtlasRegionId = 'andes';
+export const DEFAULT_ATLAS_REGION: AtlasScope = 'all';
+export const ATLAS_SCOPES: readonly AtlasScope[] = ['all', ...ATLAS_REGIONS.map((r) => r.id)];
 
-export function parseAtlasRegion(raw: string | null): AtlasRegionId {
+export function parseAtlasRegion(raw: string | null): AtlasScope {
   // Acepta también el nombre de región que usan los enlaces de Detalle (?region=Andes).
-  if (!raw) return DEFAULT_ATLAS_REGION;
+  if (!raw || raw === 'all') return DEFAULT_ATLAS_REGION;
   if (raw === 'Región por definir') return 'sin-registro';
   return ATLAS_REGIONS.find((r) => r.id === raw || r.source === raw)?.id ?? DEFAULT_ATLAS_REGION;
 }
@@ -103,18 +104,20 @@ export function atlasMuseums(
   });
 }
 
-export type AtlasCounts = Record<AtlasRegionId, Record<string, number>>;
+export type AtlasCounts = Record<AtlasScope, Record<string, number>>;
 
 export function atlasCounts(objects: readonly Pick<ArtworkObject, 'region' | 'museum'>[]): AtlasCounts {
-  const counts = Object.fromEntries(ATLAS_REGIONS.map((r) => [r.id, {}])) as AtlasCounts;
+  const counts = Object.fromEntries(ATLAS_SCOPES.map((scope) => [scope, {}])) as AtlasCounts;
   for (const o of objects) {
+    const id = o.museum.id;
     const row = counts[atlasRegionOf(o)];
-    row[o.museum.id] = (row[o.museum.id] ?? 0) + 1;
+    row[id] = (row[id] ?? 0) + 1;
+    counts.all[id] = (counts.all[id] ?? 0) + 1;
   }
   return counts;
 }
 
-export function regionTotal(counts: AtlasCounts, region: AtlasRegionId, museum?: string | null): number {
+export function regionTotal(counts: AtlasCounts, region: AtlasScope, museum?: string | null): number {
   const row = counts[region];
   if (museum) return row[museum] ?? 0;
   return Object.values(row).reduce((a, b) => a + b, 0);
@@ -122,22 +125,23 @@ export function regionTotal(counts: AtlasCounts, region: AtlasRegionId, museum?:
 
 export interface ReferencePoints {
   points: [number, number][];
-  /** Piezas de la región sin latitud/longitud de referencia. */
+  /** Piezas con región que carecen de un punto visible en la carta. */
   withoutCoords: number;
 }
 
 /** Puntos de referencia regionales sin repetir (varias piezas comparten punto). */
 export function referencePoints(
   objects: readonly Pick<ArtworkObject, 'region' | 'museum' | 'coordinates'>[],
-  region: AtlasRegionId,
+  region: AtlasScope,
   museum?: string | null,
 ): ReferencePoints {
   const seen = new Map<string, [number, number]>();
   let withoutCoords = 0;
   for (const o of objects) {
-    if (atlasRegionOf(o) !== region || (museum && o.museum.id !== museum)) continue;
+    const origin = atlasRegionOf(o);
+    if (origin === 'sin-registro' || (region !== 'all' && origin !== region) || (museum && o.museum.id !== museum)) continue;
     const c = o.coordinates;
-    if (!c) {
+    if (!c || !insideChart(c.lat, c.lon)) {
       withoutCoords += 1;
       continue;
     }
@@ -149,11 +153,11 @@ export function referencePoints(
 
 export function atlasIndex<T extends Pick<ArtworkObject, 'region' | 'museum' | 'title_es'>>(
   objects: readonly T[],
-  region: AtlasRegionId,
+  region: AtlasScope,
   museum?: string | null,
 ): T[] {
   return objects
-    .filter((o) => atlasRegionOf(o) === region && (!museum || o.museum.id === museum))
+    .filter((o) => (region === 'all' || atlasRegionOf(o) === region) && (!museum || o.museum.id === museum))
     .sort((a, b) => a.title_es.localeCompare(b.title_es, 'es'));
 }
 
