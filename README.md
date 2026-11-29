@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/amatohtli-sello.svg" alt="Logotipo de Amatohtli: una figurilla Valdivia dibujada en un sello bermellón" width="88" height="88" />
+  <img src="assets/amatohtli-sello.png" alt="Sello de Amatohtli: una figurilla de Chupícuaro del Museum Rietberg (foto CC0) dentro de un sello bermellón" width="120" height="120" />
 </p>
 
 <h1 align="center">Amatohtli</h1>
