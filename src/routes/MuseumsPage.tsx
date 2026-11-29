@@ -33,7 +33,7 @@ import {
 } from '../../lib/schema';
 import { runViewTransition } from '../../lib/view-transition';
 import { ArtworkImage } from '../components/ui/ArtworkImage';
-import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
+import { PassingBarTitle } from '../components/motion/ScrollPaintedText';
 import { CollectionValidator } from '../components/museums/CollectionValidator';
 import { MultiThemeShowcase } from '../components/museums/MultiThemeShowcase';
 import { cn } from '../../lib/utils';
@@ -404,20 +404,6 @@ export function MuseumsPage() {
     ];
   }, [leftPiece, rightPiece]);
 
-  const proofStats = useMemo(() => {
-    const amazoniaCount = objects.filter((o) => o.region === 'Amazonía').length;
-    const channelsCount = Array.isArray(readiness.overall.channels_covered)
-      ? readiness.overall.channels_covered.length
-      : readiness.overall.channels_covered;
-    return [
-      `${readiness.overall.total_artworks} obras verificadas`,
-      `${readiness.overall.total_museums} museos · ${channelsCount} vías de ingesta`,
-      `${amazoniaCount} Amazonía (vitrina honesta)`,
-      `${readiness.overall.avg_completeness}% completitud media`,
-      'Licencias abiertas CC0 / CC BY',
-    ];
-  }, [objects, readiness]);
-
   const handleExportDownload = async (format: 'json' | 'csv' | 'geojson') => {
     const fallback = buildLocalExportContent(format, objects);
     if (dataSource === 'live') {
@@ -479,25 +465,7 @@ export function MuseumsPage() {
 
   return (
     <div className="bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      <div
-        data-testid="museums-proof-strip"
-        className="overflow-hidden border-b border-[var(--color-border)] bg-[#141413] py-3.5 text-[#f7f6f2]"
-      >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 font-mono text-xs tracking-[0.1em]">
-          {proofStats.map((stat, idx) => (
-            <span key={stat} className="inline-flex items-center gap-4 whitespace-nowrap">
-              <span>{stat}</span>
-              {idx < proofStats.length - 1 && (
-                <span aria-hidden="true" className="text-[#f07465]">
-                  ●
-                </span>
-              )}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 space-y-12">
         <header className="grid gap-8 border-b border-[var(--color-border)] pb-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7 space-y-5">
             <p className="font-mono-label text-[var(--color-muted)]">
@@ -505,13 +473,17 @@ export function MuseumsPage() {
             </p>
             <PassingBarTitle
               as="h1"
-              className="font-display heading-hero font-medium leading-[0.96] tracking-[-0.04em] text-[var(--color-ink)]"
+              className="font-display heading-hero font-medium leading-[0.98] tracking-[-0.04em] text-[var(--color-ink)]"
             >
-              {tr.museums.title}
+              {lang === 'en'
+                ? 'Opening a collection also restores access.'
+                : 'Abrir una colección también es devolver acceso.'}
             </PassingBarTitle>
-            <ScrollPaintedText className="font-display text-xl leading-[1.45] sm:text-2xl">
-              No hace falta esperar diez años de tratados para abrir una vitrina. Cuando un museo publica fotos abiertas en anchos legibles, fechas con signo correcto y enlaces que no caducan, las comunidades recuperan acceso real a su patrimonio desde el primer día.
-            </ScrollPaintedText>
+            <p className="max-w-2xl text-base leading-relaxed text-[var(--color-ink-secondary)] sm:text-lg">
+              {lang === 'en'
+                ? 'Publishing public-domain images, consistent dates, and persistent links lets communities, educators, and researchers discover these pieces without barriers. Explore live metrics or test how your catalog would integrate.'
+                : 'Publicar imágenes en dominio público, fechas consistentes y enlaces permanentes permite que comunidades, docentes e investigadores encuentren estas piezas sin barreras. Explora las métricas en vivo o prueba cómo se integraría tu catálogo.'}
+            </p>
 
             <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px]">
               <button

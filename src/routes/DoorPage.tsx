@@ -343,25 +343,6 @@ export function DoorPage() {
     }
   };
 
-  const museumCountsSummary = useMemo(() => {
-    if (objects.length === 0) {
-      return 'Museum Rietberg · Cleveland Museum of Art · Birmingham Museum of Art · MCHAP Santiago · Sin registro';
-    }
-    const r = objects.filter((o) => o.museum.id === 'rietberg').length;
-    const c = objects.filter((o) => o.museum.id === 'cleveland').length;
-    const b = objects.filter((o) => o.museum.id === 'birmingham').length;
-    const m = objects.filter((o) => o.museum.id === 'mchap').length;
-    const parts = [`Museum Rietberg (${r})`, `Cleveland (${c})`];
-    if (b > 0) parts.push(`Birmingham (${b})`);
-    if (m > 0) parts.push(`MCHAP Santiago (${m})`);
-    return `${parts.join(' · ')} · Sin registro`;
-  }, [objects]);
-
-  const activeMuseumCount = useMemo(
-    () => new Set(objects.map((o) => o.museum.id)).size || 4,
-    [objects]
-  );
-
   const progressPct = Math.round(progress * 100);
   const subtitleHidden = progress > 0.1;
 
@@ -436,15 +417,9 @@ export function DoorPage() {
           <p className="font-mono-label text-[#f7f6f2]/88">
             [ SALA PRINCIPAL · {FEATURED_HERO_STATIC.museum.name} ]
           </p>
-          {doorOpened ? (
-            <h1 className="mt-3 max-w-3xl font-display text-3xl font-medium italic leading-[1.0] tracking-[-0.035em] text-[#f7f6f2] drop-shadow-[0_4px_24px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
-              ¿Qué quieres descubrir hoy?
-            </h1>
-          ) : (
-            <h2 className="mt-3 max-w-3xl font-display text-3xl font-medium italic leading-[1.0] tracking-[-0.035em] text-[#f7f6f2] drop-shadow-[0_4px_24px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
-              ¿Qué quieres descubrir hoy?
-            </h2>
-          )}
+          <h2 className="mt-3 max-w-3xl font-display text-3xl font-medium italic leading-[1.0] tracking-[-0.035em] text-[#f7f6f2] drop-shadow-[0_4px_24px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+            ¿Qué quieres descubrir hoy?
+          </h2>
           <p className="mt-3 max-w-md font-mono text-[11px] text-[#f7f6f2]/82">
             {FEATURED_HERO_STATIC.title_es} · {FEATURED_HERO_STATIC.culture} ·{' '}
             {FEATURED_HERO_STATIC.date_label}
@@ -637,15 +612,9 @@ export function DoorPage() {
             >
               [ SALA DE ENTRADA · ACCESO LIBRE ]
             </p>
-            {doorOpened ? (
-              <span className="mt-4 rounded-[10px] bg-[#f7f6f2]/84 px-5 py-1 font-display text-5xl font-medium tracking-[-0.04em] text-[#141413] backdrop-blur-[2px] sm:text-7xl lg:text-8xl">
-                AMATOHTLI
-              </span>
-            ) : (
-              <h1 className="mt-4 rounded-[10px] bg-[#f7f6f2]/84 px-5 py-1 font-display text-5xl font-medium tracking-[-0.04em] text-[#141413] backdrop-blur-[2px] sm:text-7xl lg:text-8xl">
-                AMATOHTLI
-              </h1>
-            )}
+            <h1 className="mt-4 rounded-[10px] bg-[#f7f6f2]/84 px-5 py-1 font-display text-5xl font-medium tracking-[-0.04em] text-[#141413] backdrop-blur-[2px] sm:text-7xl lg:text-8xl">
+              AMATOHTLI
+            </h1>
             <p
               data-testid="door-promise-left"
               className="door-text-fade mx-auto mt-4 max-w-xl rounded-[6px] bg-[#f7f6f2]/92 px-4 py-1.5 text-base leading-relaxed text-[#141413] border border-[#dbd7cc]/70 sm:text-xl"
@@ -654,9 +623,7 @@ export function DoorPage() {
                 transform: subtitleHidden ? 'translateY(6px)' : 'translateY(0)',
               }}
             >
-              {objects.length > 0
-                ? `${objects.length} piezas verificadas en ${activeMuseumCount} museos del mundo. Una sola exploración.`
-                : 'Obras precolombinas verificadas en museos del mundo. Una sola exploración.'}
+              Archivo abierto de arte precolombino en múltiples museos del mundo. Una sola exploración.
             </p>
             <div className="h-32 sm:h-36" aria-hidden="true" />
           </div>
@@ -714,9 +681,7 @@ export function DoorPage() {
                 transform: subtitleHidden ? 'translateY(6px)' : 'translateY(0)',
               }}
             >
-              {objects.length > 0
-                ? `${objects.length} piezas verificadas en ${activeMuseumCount} museos del mundo. Una sola exploración.`
-                : 'Obras precolombinas verificadas en museos del mundo. Una sola exploración.'}
+              Archivo abierto de arte precolombino en múltiples museos del mundo. Una sola exploración.
             </p>
             <div className="h-32 sm:h-36" aria-hidden="true" />
           </div>
@@ -793,7 +758,7 @@ export function DoorPage() {
       {/* Subtle archival footer */}
       <footer className="pointer-events-none absolute inset-x-0 bottom-4 z-30 px-6 text-center font-mono text-[11px] text-[#59564f]">
         <span className="rounded-[6px] bg-[#f7f6f2]/92 px-3 py-1 backdrop-blur-[2px] border border-[#dbd7cc]">
-          {museumCountsSummary}
+          Museum Rietberg · Cleveland Museum of Art · Birmingham Museum of Art · Acceso abierto
         </span>
       </footer>
 

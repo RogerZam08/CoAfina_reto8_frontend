@@ -1,12 +1,10 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
-import { RefreshCw } from 'lucide-react';
 import { SiteHeader } from './SiteHeader';
 import { RoomModeSwitcher } from '../RoomModeSwitcher';
 import { ExpeditionThread } from '../ExpeditionThread';
 import { useCollection } from '../../context/CollectionContext';
-import { useLanguage } from '../../context/LanguageContext';
 import {
   consumeRouteTransitionIntent,
   runViewTransition,
@@ -16,27 +14,14 @@ import {
 const CommandPalette = lazy(() =>
   import('../ui/CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
-const CuratorialGuide = lazy(() =>
-  import('../ui/CuratorialGuide').then((m) => ({ default: m.CuratorialGuide }))
-);
 
 const PARALLAX_EASE = [0.7, 0.05, 0.13, 1] as const;
 
+// In-memory scroll map keyed by pathname so genuine back navigations restore exact scrollY
 const routeScrollPositions = new Map<string, number>();
 
 export function AppShell() {
-  const { tr } = useLanguage();
-  const {
-    objects,
-    dataSource,
-    isSyncing,
-    retrySync,
-    commandOpen,
-    setCommandOpen,
-    guideOpen,
-    setGuideOpen,
-    ensureLoaded,
-  } = useCollection();
+  const { commandOpen, setCommandOpen, ensureLoaded } = useCollection();
   const location = useLocation();
   const navigate = useNavigate();
   const navigationType = useNavigationType();
@@ -47,6 +32,7 @@ export function AppShell() {
   const [veilVisible, setVeilVisible] = useState(false);
   const lastPathRef = useRef<string>(location.pathname);
 
+  // Continuously track current route's scroll position so leaving saves exact offset
   useEffect(() => {
     const onScroll = () => {
       routeScrollPositions.set(location.pathname, window.scrollY);
@@ -58,15 +44,28 @@ export function AppShell() {
     };
   }, [location.pathname]);
 
+  // Ensure verified 19-object dataset is loaded as soon as any interior route mounts
   useEffect(() => {
     ensureLoaded();
   }, [ensureLoaded]);
 
+  /**
+   * Explicit 4-rule scroll contract (v6 Fix 2):
+   *  1. Hash navigation (`#ficha-transparente`, `#guardian`) -> scroll to target element
+   *     (elements declare `scroll-margin-top` to clear the 64px sticky header).
+   *  2. Same-route navigation (filter/query change on `/collection`, `prevPath === pathname`) ->
+   *     keep current scroll position without jumping.
+   *  3. Genuine back navigation (native browser Back `navigationType === 'POP'` OR an explicit
+   *     "← Volver" button that set a one-shot `'back'` intent) -> restore saved `scrollY`.
+   *  4. Fresh navigation to a different route (nav link, logo, route sheet, search) ->
+   *     `window.scrollTo({ top: 0 })`, always. No exceptions.
+   */
   useEffect(() => {
     const prevPath = lastPathRef.current;
     const isSameRoute = prevPath === location.pathname;
     lastPathRef.current = location.pathname;
 
+    // One-shot read: resets intent back to 'forward' immediately after reading
     const intent = consumeRouteTransitionIntent();
     const isGenuineBack = !isSameRoute && (intent.direction === 'back' || navigationType === 'POP');
     setNavDirection(isGenuineBack ? 'back' : intent.direction);
@@ -80,13 +79,15 @@ export function AppShell() {
         }
       });
     } else if (isSameRoute) {
-      // Preserve scroll on query filter updates
+      // Rule 2: filter/query param change on the same route — preserve scroll
     } else if (isGenuineBack) {
+      // Rule 3: browser back or explicit one-shot "← Volver" — restore saved scrollY
       const savedY = routeScrollPositions.get(location.pathname) ?? 0;
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
       });
     } else {
+      // Rule 4: fresh navigation to a different route — always start at top (0)
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -103,7 +104,6 @@ export function AppShell() {
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash, navigationType, prefersReduced]);
 
-  // Single global Cmd+K / Ctrl+K handler
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -115,12 +115,6 @@ export function AppShell() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [commandOpen, ensureLoaded, setCommandOpen]);
-
-  const museumSummary = useMemo(() => {
-    const names = Array.from(new Set(objects.map((o) => o.museum.name)));
-    if (names.length === 0) return 'Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino';
-    return names.join(' · ');
-  }, [objects]);
 
   const sheetDuration = prefersReduced ? 0.2 : navDirection === 'back' ? 0.9 : 1.2;
 
@@ -152,10 +146,7 @@ export function AppShell() {
           Ir al contenido principal
         </a>
 
-        <SiteHeader
-          onOpenSearch={() => setCommandOpen(true)}
-          onOpenGuide={() => setGuideOpen(true)}
-        />
+        <SiteHeader onOpenSearch={() => setCommandOpen(true)} />
 
         <main
           id="main-content"
@@ -166,6 +157,7 @@ export function AppShell() {
           data-transition-duration={`${Math.round(sheetDuration * 1000)}ms`}
           className="relative z-30 flex-1 overflow-x-clip outline-none"
         >
+          {/* Scoped Polpharma directional veil under rising sheet (not a fixed fullscreen boot cover) */}
           <AnimatePresence>
             {veilVisible && !prefersReduced && (
               <motion.div
@@ -198,28 +190,17 @@ export function AppShell() {
           data-testid="site-footer"
           className="relative z-30 overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-canvas-elevated)]/96"
         >
+          {/* v6 Fix 9: crisp 2px dark ink thread line at top edge — zero pink wave */}
           <ExpeditionThread variant="footer" className="pt-2" />
 
           <div className="relative z-10 mx-auto flex max-w-7xl flex-col gap-5 px-4 pt-6 pb-10 text-xs text-[var(--color-muted)] sm:px-6 lg:px-8">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-1.5 max-w-2xl">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <p className="font-display text-2xl font-medium tracking-[-0.03em] text-[var(--color-ink)]">
-                    AMATOHTLI
-                  </p>
-                  {dataSource === 'curated-offline' && !isSyncing && (
-                    <button
-                      type="button"
-                      onClick={retrySync}
-                      className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--color-accent)] hover:underline cursor-pointer"
-                    >
-                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                      <span>{tr.nav.retrySync}</span>
-                    </button>
-                  )}
-                </div>
+              <div className="space-y-1 max-w-xl">
+                <p className="font-display text-2xl font-medium tracking-[-0.03em] text-[var(--color-ink)]">
+                  AMATOHTLI
+                </p>
                 <p>
-                  {tr.nav.footerExplorePrefix} {objects.length} {tr.nav.footerVerifiedSuffix} · {museumSummary} {tr.nav.footerLicenseSuffix}
+                  Archivo multimuseo de arte precolombino · Museum Rietberg (Zúrich), Cleveland Museum of Art y Birmingham Museum of Art (CC0 / CC BY-SA).
                 </p>
               </div>
               <div className="shrink-0">
@@ -229,7 +210,7 @@ export function AppShell() {
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-border)] pt-4">
               <span className="font-mono text-[11px]">
-                {tr.nav.footerColophon}
+                SIN REGISTRO · METADATOS VERIFICABLES · ENLACES PERMANENTES DE CATÁLOGO
               </span>
               <div className="flex flex-wrap items-center gap-4 text-[var(--color-ink-secondary)]">
                 <Link
@@ -240,7 +221,7 @@ export function AppShell() {
                   }}
                   className="hover:text-[var(--color-ink)] hover:underline"
                 >
-                  {tr.nav.footerBackDoor}
+                  Volver a la puerta
                 </Link>
                 <Link
                   to="/museums"
@@ -250,7 +231,7 @@ export function AppShell() {
                   }}
                   className="hover:text-[var(--color-ink)] hover:underline"
                 >
-                  {tr.nav.museums}
+                  Para los museos
                 </Link>
                 <Link
                   to="/collection"
@@ -260,48 +241,9 @@ export function AppShell() {
                   }}
                   className="hover:text-[var(--color-ink)] hover:underline"
                 >
-                  {tr.nav.collection}
+                  Explorar colección
                 </Link>
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)]/70 pt-3.5 text-[11px]">
-              <span className="text-[var(--color-muted)]">
-                {tr.nav.footerRightsNotice}
-              </span>
-              <nav
-                aria-label={tr.nav.footerLegalNavAria}
-                data-testid="footer-legal-nav"
-                className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[var(--color-ink-secondary)]"
-              >
-                {[
-                  { path: '/derechos-de-autor', label: tr.nav.footerCopyright },
-                  { path: '/privacidad', label: tr.nav.footerPrivacy },
-                  { path: '/aviso-legal', label: tr.nav.footerLegal },
-                ].map((item) => {
-                  const isActive = location.pathname === item.path;
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (!isActive) {
-                          runViewTransition(() => navigate(item.path), 'forward');
-                        }
-                      }}
-                      className={
-                        isActive
-                          ? 'font-medium text-[var(--color-ink)] underline underline-offset-4'
-                          : 'hover:text-[var(--color-ink)] hover:underline underline-offset-4'
-                      }
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </nav>
             </div>
           </div>
         </footer>
@@ -309,16 +251,6 @@ export function AppShell() {
         {commandOpen && (
           <Suspense fallback={null}>
             <CommandPalette />
-          </Suspense>
-        )}
-
-        {guideOpen && (
-          <Suspense fallback={null}>
-            <CuratorialGuide
-              variant="drawer"
-              open={guideOpen}
-              onClose={() => setGuideOpen(false)}
-            />
           </Suspense>
         )}
       </div>
