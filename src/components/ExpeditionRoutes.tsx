@@ -5,12 +5,16 @@ import type { ArtworkObject } from '../../lib/schema';
 import {
   EXPEDITION_ROUTES,
   getRouteObjectCount,
+  localizeRoute,
   type ExpeditionRouteSpec,
 } from '../../lib/routes-data';
 import { ArtworkImage } from './ui/ArtworkImage';
 import { RouteSheet } from './RouteSheet';
 import { runViewTransition } from '../../lib/view-transition';
 import { cn } from '../../lib/utils';
+import { useLanguage } from '../context/LanguageContext';
+import { expeditionCopy } from '../../lib/copy-expedition';
+import { localizedTitle } from '../../lib/i18n-data';
 
 interface ExpeditionRoutesProps {
   objects: readonly ArtworkObject[];
@@ -26,6 +30,8 @@ interface ExpeditionRoutesProps {
  */
 export function ExpeditionRoutes({ objects }: ExpeditionRoutesProps) {
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const t = expeditionCopy(lang).routes;
   const [selectedRoute, setSelectedRoute] = useState<ExpeditionRouteSpec | null>(null);
   const [mobileIdx, setMobileIdx] = useState(0);
   const carouselRef = useRef<HTMLDivElement | null>(null);
@@ -50,7 +56,8 @@ export function ExpeditionRoutes({ objects }: ExpeditionRoutesProps) {
     el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
   };
 
-  const renderRouteCard = (route: ExpeditionRouteSpec) => {
+  const renderRouteCard = (baseRoute: ExpeditionRouteSpec) => {
+    const route = localizeRoute(baseRoute, lang);
     const art = objectById.get(route.coverArtworkId);
     const imgThumb = art?.image_thumb_400 ?? route.fallbackImage;
     const imgFull = art?.image_full ?? route.fallbackFull;
@@ -66,15 +73,15 @@ export function ExpeditionRoutes({ objects }: ExpeditionRoutesProps) {
         {/* Fixed 4/3 artwork area across all 3 cards so image is never cropped to nothing */}
         <button
           type="button"
-          onClick={() => setSelectedRoute(route)}
-          aria-label={`Abrir hoja de ${route.title}`}
+          onClick={() => setSelectedRoute(baseRoute)}
+          aria-label={t.openSheetAria(route.title)}
           className="relative block w-full overflow-hidden text-left cursor-pointer"
         >
           <ArtworkImage
             src={imgThumb}
             fullSrc={imgFull}
             fallbackSrc={imgFallback}
-            alt={`${route.title} — ${art?.title_es ?? route.fallbackTitle}`}
+            alt={`${route.title} — ${art ? localizedTitle(art, lang).text : route.fallbackTitle}`}
             dominantTone={art?.dominant_tone ?? '#262b33'}
             variant="cover"
             aspectClassName="aspect-[4/3] w-full"
@@ -97,9 +104,7 @@ export function ExpeditionRoutes({ objects }: ExpeditionRoutesProps) {
 
           <div className="space-y-3 border-t border-white/12 pt-4">
             <div className="flex items-center justify-between font-mono text-[11px] text-[#b5bcc8]">
-              <span>
-                {count} {count === 1 ? 'obra verificada' : 'obras verificadas'}
-              </span>
+              <span>{t.verifiedWorks(count)}</span>
               <span className="truncate max-w-[55%] text-right">
                 {art?.museum.name ?? 'Rietberg · Cleveland'}
               </span>
@@ -108,10 +113,10 @@ export function ExpeditionRoutes({ objects }: ExpeditionRoutesProps) {
             <button
               type="button"
               data-testid={`open-route-sheet-${route.id}`}
-              onClick={() => setSelectedRoute(route)}
+              onClick={() => setSelectedRoute(baseRoute)}
               className="btn-journey-accent inline-flex h-10 w-full items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-medium cursor-pointer"
             >
-              <span>Abrir ruta y piezas</span>
+              <span>{t.openRoute}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
@@ -128,18 +133,16 @@ export function ExpeditionRoutes({ objects }: ExpeditionRoutesProps) {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
-          <p className="font-mono-label text-[#b5bcc8]">
-            [ ACTO 01 · TRES RUTAS DE EXPEDICIÓN ]
-          </p>
+          <p className="font-mono-label text-[#b5bcc8]">{t.kicker}</p>
           <h2
             id="expedition-routes-heading"
             className="font-display text-[clamp(2rem,4vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[#f4f3ee]"
           >
-            Tres puertas temáticas dentro del archivo
+            {t.heading}
           </h2>
         </div>
         <p className="max-w-sm text-xs leading-relaxed text-[#b5bcc8]">
-          Elige una ruta para leer su contexto y explorar tres piezas destacadas antes de abrir la colección filtrada.
+          {t.intro}
         </p>
       </div>
 
@@ -166,20 +169,41 @@ export function ExpeditionRoutes({ objects }: ExpeditionRoutesProps) {
           ))}
         </div>
 
-        <div className="flex items-center justify-center gap-2" role="tablist" aria-label="Selector de ruta móvil">
+        {/* T-061: cada pestaña mide 32×32 px y el punto es un hijo decorativo; la activa además se alarga. */}
+        <div className="flex items-center justify-center gap-1" role="tablist" aria-label={t.mobileTablistAria}>
           {EXPEDITION_ROUTES.map((route, idx) => (
             <button
               key={route.id}
               type="button"
               role="tab"
+              data-testid="route-dot"
               aria-selected={mobileIdx === idx}
-              aria-label={`Ver ${route.title}`}
+              aria-label={t.viewRouteAria(localizeRoute(route, lang).title)}
+              tabIndex={mobileIdx === idx ? 0 : -1}
               onClick={() => scrollToMobileSlide(idx)}
-              className={cn(
-                'h-2.5 rounded-full transition-all cursor-pointer',
-                mobileIdx === idx ? 'w-7 bg-[#f07465]' : 'w-2.5 bg-white/30'
-              )}
-            />
+              onKeyDown={(e) => {
+                const n = EXPEDITION_ROUTES.length;
+                const next =
+                  e.key === 'ArrowRight' ? (idx + 1) % n
+                  : e.key === 'ArrowLeft' ? (idx - 1 + n) % n
+                  : e.key === 'Home' ? 0
+                  : e.key === 'End' ? n - 1
+                  : null;
+                if (next === null) return;
+                e.preventDefault();
+                scrollToMobileSlide(next);
+                (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+              }}
+              className="group inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#f07465]"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'block h-2.5 rounded-full transition-all',
+                  mobileIdx === idx ? 'w-7 bg-[#f07465]' : 'w-2.5 bg-white/45 group-hover:bg-white/70'
+                )}
+              />
+            </button>
           ))}
         </div>
       </div>

@@ -1,4 +1,6 @@
 import type { ArtworkObject } from './schema';
+import type { AppLang } from './i18n';
+import { ROUTE_COPY } from './copy-expedition';
 
 export interface ExpeditionRouteSpec {
   id: 'mesoamerica' | 'oro-textil' | 'formativo';
@@ -84,6 +86,18 @@ export const EXPEDITION_ROUTES: readonly ExpeditionRouteSpec[] = [
       'https://upload.wikimedia.org/wikipedia/commons/9/98/Museum-Rietberg-Z%C3%BCrich-Inv.Nr.-2025.614-Figur.jpg',
   },
 ] as const;
+
+/**
+ * Devuelve la ruta con sus textos (título, subtítulo, historia, etiquetas) en el idioma pedido.
+ * El ES es idéntico al literal de `EXPEDITION_ROUTES`; datos, ids y filtros no cambian.
+ */
+export function localizeRoute(
+  route: ExpeditionRouteSpec,
+  lang: AppLang = 'es'
+): ExpeditionRouteSpec {
+  if (lang === 'es') return route;
+  return { ...route, ...ROUTE_COPY[lang][route.id] };
+}
 
 export function getRouteFeaturedArtworks(
   route: ExpeditionRouteSpec,

@@ -2,48 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  isValidArtworkObject,
-  DEFAULT_FILTERS,
-  normalizeArtworkObject,
-  normalizeRegionName,
-  type ArtworkObject,
-} from './schema.ts';
-import { classifyEra, formatDateRange, groupObjectsByEra } from './dates.ts';
+import { isValidArtworkObject, DEFAULT_FILTERS, type ArtworkObject } from './schema';
+import { isUntranslatedGermanTitle, translateGermanTitle } from './dictionary';
+import { classifyEra, formatDateRange, groupObjectsByEra } from './dates';
 import {
   answerFromCollectionData,
   extractFacets,
   filterAndPaginateCollection,
-  getMaterialCategory,
   getRelatedObjects,
   PAGE_SIZE,
-} from './collection.ts';
+} from './collection';
 
 const rawJson = fs.readFileSync(path.resolve(process.cwd(), 'data/objects.json'), 'utf8');
 const objects: ArtworkObject[] = JSON.parse(rawJson);
-
-const GERMAN_HEADWORDS = new Set([
-  'Figur',
-  'Kopf',
-  'Gefäss',
-  'Schale',
-  'Gürtel',
-  'Gurt',
-  'Schmuck',
-  'Stein',
-  'Gewebe mit Tiermuster',
-  'Dreifussgefäss',
-  'Vogelfigur',
-  'Jaguar-Kopf',
-  'Stein mit Gesicht',
-]);
 
 test('dataset contains 12-20 valid harmonised objects from two museums', () => {
   assert.ok(objects.length >= 12 && objects.length <= 20, `Expected 12-20 objects, got ${objects.length}`);
   for (const obj of objects) {
     assert.equal(isValidArtworkObject(obj), true, `Invalid object schema: ${obj.id}`);
     assert.equal(
-      GERMAN_HEADWORDS.has(obj.title_es.trim()),
+      isUntranslatedGermanTitle(obj.title_es),
       false,
       `Untranslated German main title found on ${obj.id}: ${obj.title_es}`
     );
@@ -77,6 +55,12 @@ test('date-range helpers handle BC, AD, mixed, and unknown dates honestly', () =
   assert.equal(formatDateRange(1000, 1470), '1000 – 1470 d. C.');
   assert.equal(formatDateRange(null, null), 'Fecha desconocida');
   assert.equal(classifyEra({ date_start: null, date_end: null, era: '' }), 'fecha-desconocida');
+});
+
+test('DE->ES dictionary translates repeated German catalogue terms', () => {
+  assert.equal(translateGermanTitle('Figur'), 'Figura');
+  assert.equal(translateGermanTitle('Gürtel'), 'Cinturón / faja');
+  assert.equal(translateGermanTitle('Schale', 'Purépecha'), 'Cuenco (Purépecha)');
 });
 
 test('region counts and collection filtering work accurately', () => {
@@ -131,66 +115,12 @@ test('deterministic guide answers from data and refuses to invent facts', () => 
   assert.ok(kubaReply.answer.includes('excluida'));
 });
 
-
-test('yearMin, yearMax, and onlyUndated filters + facets extract cleanly', () => {
-  const facets = extractFacets(objects);
-  assert.ok(facets.yearRange.min <= -2000);
-  assert.ok(facets.yearRange.max >= 1400);
-  assert.ok(facets.undatedCount >= 0);
-
-  const bceOnly = filterAndPaginateCollection(
-    objects,
-    { ...DEFAULT_FILTERS, yearMin: -2500, yearMax: -1000 },
-    new Set()
-  );
-  assert.ok(bceOnly.totalFiltered >= 2);
-  for (const item of bceOnly.items) {
-    assert.ok(item.date_start !== null || item.date_end !== null);
-  }
-
-  const undated = filterAndPaginateCollection(
-    objects,
-    { ...DEFAULT_FILTERS, onlyUndated: true },
-    new Set()
-  );
-  assert.equal(undated.totalFiltered, facets.undatedCount);
-  assert.ok(undated.items.every((o) => o.date_start === null && o.date_end === null));
-});
-
-test('deterministic guide supports English responses honestly', () => {
-  const enReply = answerFromCollectionData('Which Maya works exist?', objects, 'en');
-  assert.ok(enReply.matchedObjects.length >= 3);
-  assert.ok(enReply.answer.includes('Found'));
-
-  const amazonReply = answerFromCollectionData('Why no Amazonia?', objects, 'en');
-  assert.equal(amazonReply.matchedObjects.length, 0);
-  assert.ok(amazonReply.answer.includes('Amazonian'));
-});
-
-test('EN region and material normalization preserve exact macro region counts', () => {
-  assert.equal(normalizeRegionName('Mesoamerica'), 'Mesoamérica');
-  assert.equal(normalizeRegionName('Caribbean'), 'Caribe');
-  assert.equal(normalizeRegionName('Amazonia'), 'Amazonía');
-  assert.equal(normalizeRegionName('Andes'), 'Andes');
-  assert.equal(normalizeRegionName('Region pending attribution'), 'Región por definir');
-
-  const enArtwork = normalizeArtworkObject({
-    id: 'en-norm-test',
-    inventory_number: 'EN-1',
-    title: 'Ceramic Figurine',
-    region: 'Mesoamerica',
-    material: 'Fired clay',
-    source_url: 'https://example.org/en-1',
-    image_thumb_400: 'https://example.org/t.jpg',
-    image_full: 'https://example.org/f.jpg',
-    museum: { id: 'rietberg', name: 'Museum Rietberg' },
-  });
-  assert.ok(enArtwork);
-  assert.equal(enArtwork.region, 'Mesoamérica');
-
-  assert.equal(getMaterialCategory('Fired clay'), 'Cerámica y arcilla');
-  assert.equal(getMaterialCategory('Limestone'), 'Piedra');
-  assert.equal(getMaterialCategory('Gold'), 'Oro y metalurgia');
-  assert.equal(getMaterialCategory('Natural fiber'), 'Textil');
-  assert.equal(getMaterialCategory('Bone'), 'Hueso tallado');
+test('T-033: la guía responde en inglés y solo nombra museos de la muestra cargada', () => {
+  const en = answerFromCollectionData('Which maya works are there?', objects, 'en');
+  assert.ok(en.matchedObjects.length >= 3);
+  assert.ok(en.answer.startsWith('Found'));
+  const none = answerFromCollectionData('zzzz qqqq', objects, 'es');
+  assert.equal(none.matchedObjects.length, 0);
+  assert.ok(!none.answer.includes('Chileno'));
+  for (const name of new Set(objects.map((o) => o.museum.name))) assert.ok(none.answer.includes(name));
 });

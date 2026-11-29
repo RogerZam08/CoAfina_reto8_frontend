@@ -16,7 +16,7 @@ const objects: ArtworkObject[] = JSON.parse(rawJson);
 test('extractOriginCountry rejects unknown placeholders and maps canonical places', () => {
   assert.equal(extractOriginCountry('Origen sin especificar'), null);
   assert.equal(extractOriginCountry('Desconocida'), null);
-  assert.equal(extractOriginCountry('Región del río Usumacinta, Guatemala o México'), 'México');
+  assert.equal(extractOriginCountry('Región del río Usumacinta, Guatemala o México'), null);
   assert.equal(extractOriginCountry('Costa sur del Perú, Nasca'), 'Perú');
   assert.equal(extractOriginCountry('Península de Santa Elena, Ecuador'), 'Ecuador');
 });
@@ -67,4 +67,18 @@ test('EN placeholders like Origin not specified are rejected cleanly in WhereFro
   assert.equal(extractOriginCountry('Origin not specified'), null);
   assert.equal(extractOriginCountry('Region pending attribution'), null);
   assert.equal(extractOriginCountry('Greater Antilles, Caribbean'), 'Caribe / Antillas');
+});
+
+test('el origen no convierte estilos en países ni confunde El Perú con el país', () => {
+  assert.equal(extractOriginCountry('Central Andes, Wari style (600-1000)'), null);
+  assert.equal(extractOriginCountry('Guatemala, Department of the Petén, El Perú'), 'Guatemala');
+  assert.equal(extractOriginCountry('Isthmian Region, Panama-Costa Rica, Veraguas style'), null);
+});
+
+test('las variantes del nombre de una cultura no compiten en una ronda', () => {
+  const labels = ['Cultura Chupícuaro', 'Chupícuaro', 'Nasca', 'Cultura Nazca', 'Maya', 'Valdivia'];
+  const pieces = labels.map((culture, i) => ({ ...objects[0], culture, id: String(i) }));
+  for (const q of buildQuizQuestions(pieces, 'guess-culture')) {
+    assert.equal(new Set(q.options.map(s => s.replace('Cultura ', '').replace('Nazca', 'Nasca'))).size, 4);
+  }
 });

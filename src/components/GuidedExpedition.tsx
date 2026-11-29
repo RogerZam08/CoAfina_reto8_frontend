@@ -5,6 +5,9 @@ import { ArrowDown, ArrowRight, Compass, Map as MapIcon, X } from 'lucide-react'
 import type { ArtworkObject } from '../../lib/schema';
 import { ArtworkImage } from './ui/ArtworkImage';
 import { runViewTransition } from '../../lib/view-transition';
+import { useLanguage } from '../context/LanguageContext';
+import { expeditionCopy } from '../../lib/copy-expedition';
+import { localizedTitle, translateEraSuffix } from '../../lib/i18n-data';
 import {
   AMERICAS_LAND_PATHS,
   buildOriginToMuseumArc,
@@ -29,6 +32,8 @@ const GUIDED_STICKY_CLEARANCE_PX = 150;
 
 export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProps) {
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const t = expeditionCopy(lang).guided;
   const prefersReduced = useReducedMotion();
   const checkTimerRef = useRef<number | null>(null);
 
@@ -36,6 +41,10 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
   const valdivia = objects.find((o) => o.id === 'rietberg-2025-614');
   const chancay = objects.find((o) => o.id === 'rietberg-2025-1172');
 
+  const dateOf = (work: ArtworkObject) => translateEraSuffix(work.date_label, lang);
+  const titleOf = (work: ArtworkObject) => localizedTitle(work, lang);
+
+  const visitedWorks = [mayaPanel, valdivia, chancay].filter((work): work is ArtworkObject => Boolean(work));
   const scrollToStop = (id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -78,7 +87,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
           <div className="flex items-center gap-2.5">
             <Compass className="h-4 w-4 text-[#f07465]" aria-hidden="true" />
             <span className="font-mono-label text-[#f7f6f2]">
-              VISITA GUIADA · 5 PARADAS EN UN SOLO RECORRIDO
+              {t.bar}
             </span>
           </div>
           <button
@@ -87,7 +96,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
             className="pressable inline-flex items-center gap-1.5 rounded-[6px] border border-white/25 px-3 py-1.5 font-mono text-[11px] text-[#f7f6f2] hover:bg-white/10 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Salir a exploración libre</span>
+            <span>{t.exit}</span>
           </button>
         </div>
       </div>
@@ -100,12 +109,12 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
       >
         <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-5">
-            <p className="font-mono-label text-[#f07465]">[ PARADA 01 / 05 · EL ORIGEN ]</p>
+            <p className="font-mono-label text-[#f07465]">{t.stop1Kicker}</p>
             <h2 className="font-display text-4xl font-medium leading-[1.04] text-[#f4f3ee] sm:text-5xl">
-              Todo empieza en una región, pero la obra vive a miles de kilómetros.
+              {t.stop1Title}
             </h2>
             <p className="text-base leading-relaxed text-[#b5bcc8]">
-              Ocho piezas de esta muestra nacieron en Mesoamérica y hoy descansan entre Cleveland y Zúrich bajo licencias abiertas CC0.
+              {t.stop1Body}
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
@@ -114,7 +123,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                 onClick={() => scrollToStop('guided-stop-2')}
                 className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
               >
-                <span>Siguiente parada</span>
+                <span>{t.nextStop}</span>
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
@@ -124,7 +133,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                 }
                 className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-white/25 px-4 text-sm text-[#f4f3ee] hover:bg-white/10 cursor-pointer"
               >
-                <span>Abrir mapa completo</span>
+                <span>{t.openMap}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -137,7 +146,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
             <svg
               viewBox="80 35 650 280"
               role="img"
-              aria-label="Acercamiento cartográfico a Mesoamérica y su trayectoria hacia Cleveland"
+              aria-label={t.mapAria}
               className="w-full h-auto block"
             >
               <rect x="0" y="0" width={MAP_VIEWBOX.width} height={MAP_VIEWBOX.height} fill="#10141b" />
@@ -188,13 +197,13 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
           >
             <div className="space-y-4 lg:col-span-5">
               <p className="font-mono-label text-[#59564f]">
-                [ PARADA 02 / 05 · MESOAMÉRICA · {mayaPanel.date_label} ]
+                {t.stop2Kicker(dateOf(mayaPanel))}
               </p>
               <h2 className="font-display text-4xl font-medium leading-[1.06]">
-                {mayaPanel.title_es}
+                {titleOf(mayaPanel).text}
               </h2>
               <p className="text-base leading-relaxed text-[#3f3d39]">
-                Tallada en piedra caliza en la cuenca del Usumacinta, esta placa conserva glifos legibles que solo cobran sentido cuando la fotografía se entrega sin compresión borrosa y con catálogo verificable.
+                {t.stop2Body}
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <button
@@ -203,7 +212,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                   onClick={() => scrollToStop('guided-stop-3')}
                   className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
                 >
-                  <span>Siguiente parada</span>
+                  <span>{t.nextStop}</span>
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
@@ -213,7 +222,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                   }
                   className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#bdb8aa] px-4 text-sm font-medium text-[#141413] hover:bg-[#eeece5] cursor-pointer"
                 >
-                  <span>Abrir expediente</span>
+                  <span>{t.openFile}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -226,7 +235,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                 src={mayaPanel.image_thumb_400}
                 fullSrc={mayaPanel.image_full}
                 fallbackSrc={mayaPanel.image_fallback}
-                alt={mayaPanel.title_es}
+                alt={titleOf(mayaPanel).text}
                 dominantTone={mayaPanel.dominant_tone}
                 variant="cover"
                 aspectClassName="aspect-[16/10]"
@@ -252,13 +261,13 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
           >
             <div className="space-y-4 lg:col-span-5">
               <p className="font-mono-label text-[#744900]">
-                [ PARADA 03 / 05 · FORMATIVO TEMPRANO · {valdivia.date_label} ]
+                {t.stop3Kicker(dateOf(valdivia))}
               </p>
               <h2 className="font-display text-4xl font-medium leading-[1.06]">
-                {valdivia.title_es}
+                {titleOf(valdivia).text}
               </h2>
               <p className="text-base leading-relaxed text-[#3f3d39]">
-                Un error de signo en Wikidata la colocaba en el siglo XXI; mostrar la corrección ({valdivia.date_label}) dentro de la ficha convierte un fallo técnico en transparencia curatorial.
+                {t.stop3Body(dateOf(valdivia))}
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <button
@@ -267,7 +276,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                   onClick={() => scrollToStop('guided-stop-4')}
                   className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
                 >
-                  <span>Siguiente parada</span>
+                  <span>{t.nextStop}</span>
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
@@ -275,7 +284,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                   onClick={() => runViewTransition(() => navigate('/timeline'), 'forward')}
                   className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#bdb8aa] px-4 text-sm font-medium text-[#141413] hover:bg-black/5 cursor-pointer"
                 >
-                  <span>Ver línea de tiempo</span>
+                  <span>{t.viewTimeline}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -288,7 +297,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                 src={valdivia.image_thumb_400}
                 fullSrc={valdivia.image_full}
                 fallbackSrc={valdivia.image_fallback}
-                alt={valdivia.title_es}
+                alt={titleOf(valdivia).text}
                 dominantTone={valdivia.dominant_tone}
                 variant="cover"
                 aspectClassName="aspect-[16/10]"
@@ -314,13 +323,13 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
           >
             <div className="space-y-4 lg:col-span-5">
               <p className="font-mono-label text-[#b8b5ad]">
-                [ PARADA 04 / 05 · ANDES · {chancay.date_label} ]
+                {t.stop4Kicker(dateOf(chancay))}
               </p>
               <h2 className="font-display text-4xl font-medium leading-[1.06]">
-                {chancay.title_es}
+                {titleOf(chancay).text}
               </h2>
               <p className="text-base leading-relaxed text-[#b8b5ad]">
-                Tejido en la costa central del Perú y donado al Museum Rietberg en 2025: su catálogo original aparecía solo en alemán («Gewebe mit Tiermuster»). Aquí dialoga en español sin perder el dato original.
+                {t.stop4Body}
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <button
@@ -329,7 +338,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                   onClick={() => scrollToStop('guided-stop-5')}
                   className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
                 >
-                  <span>Parada final</span>
+                  <span>{t.lastStop}</span>
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
@@ -339,7 +348,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                   }
                   className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-white/25 px-4 text-sm text-[#f7f6f2] hover:bg-white/10 cursor-pointer"
                 >
-                  <span>Inspeccionar capas</span>
+                  <span>{t.inspectLayers}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -352,7 +361,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
                 src={chancay.image_thumb_400}
                 fullSrc={chancay.image_full}
                 fallbackSrc={chancay.image_fallback}
-                alt={chancay.title_es}
+                alt={titleOf(chancay).text}
                 dominantTone={chancay.dominant_tone}
                 variant="cover"
                 aspectClassName="aspect-[16/10]"
@@ -373,13 +382,14 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
           className="mx-auto max-w-5xl rounded-[14px] border border-white/15 bg-white/[0.03] p-6 sm:p-10 space-y-6 text-center"
         >
           <p className="font-mono-label text-[#f07465]">
-            [ PARADA 05 / 05 · RECORRIDO COMPLETO ]
+            {t.stop5Kicker}
           </p>
           <h2 className="font-display text-3xl font-medium leading-[1.06] sm:text-5xl">
-            Recorrido completo — 5 paradas, archivo multimuseo
+            {t.stop5Title}
           </h2>
           <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#b8b5ad]">
-            Has recorrido el mapa de origen, el relieve maya, la corrección cronológica de Valdivia y la traducción honesta del textil Chancay. Elige ahora cómo continuar:
+            {t.stop5Summary(visitedWorks.length, new Set(visitedWorks.map(work => work.museum.id)).size)}{' '}
+            {t.stop5Collection(objects.length, new Set(objects.map(work => work.museum.id)).size)}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
@@ -388,7 +398,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
               onClick={onExitGuided}
               className="pressable inline-flex h-12 items-center gap-2 rounded-[8px] bg-[#f7f6f2] px-5 text-sm font-medium text-[#141413] hover:bg-[#e3dfd4] cursor-pointer"
             >
-              <span>Volver a explorar libremente</span>
+              <span>{t.backToFree}</span>
             </button>
             <button
               type="button"
@@ -397,7 +407,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
               className="btn-journey-accent inline-flex h-12 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
             >
               <MapIcon className="h-4 w-4" aria-hidden="true" />
-              <span>Ir al mapa</span>
+              <span>{t.goMap}</span>
             </button>
             <button
               type="button"
@@ -405,7 +415,7 @@ export function GuidedExpedition({ objects, onExitGuided }: GuidedExpeditionProp
               onClick={() => runViewTransition(() => navigate('/museums'), 'forward')}
               className="inline-flex h-12 items-center gap-2 rounded-[8px] border border-white/25 px-5 text-sm font-medium text-[#f7f6f2] hover:bg-white/10 cursor-pointer"
             >
-              <span>Leer la guía para los museos</span>
+              <span>{t.readMuseums}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

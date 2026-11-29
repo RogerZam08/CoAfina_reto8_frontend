@@ -1,7 +1,27 @@
-import { hasRealDimensions, type ArtworkObject } from './schema';
+import type { ArtworkObject } from './schema';
+import { hasInventory } from './attribution';
+import type { AppLang } from './i18n';
+import {
+  detailCopy,
+  inventoryAbsentLang,
+  inventoryClauseLang,
+  inventoryTagLang,
+  licenseStatementLang,
+} from './copy-detail';
+import {
+  translateCountry,
+  translateEraName,
+  translateEraSuffix,
+  translateMaterial,
+  translateObjectType,
+  translatePlace,
+  translateCultureRegion,
+} from './i18n-data';
 
 export interface DetailJourneyProgress {
+  /** Strictly monotonic linear progress (0..1) for SVG pathLength */
   pathLength: number;
+  /** Active chapter index (0..3): Origen -> Viaje -> Museo -> Hoy */
   activeStep: 0 | 1 | 2 | 3;
 }
 
@@ -10,6 +30,7 @@ export interface DetailJourneyChapter {
   code: string;
   label: string;
   heading: string;
+  /** First-person factual line derived strictly from data/objects.json (Idea #2) */
   firstPersonLine: string;
   meta: string;
 }
@@ -19,11 +40,9 @@ export interface TransparentCardField {
   value: string;
 }
 
-export type TransparentStamp = 'SIN REGISTRO' | 'CORREGIDO' | 'INCOMPLETO';
-
 export interface TransparentRedaction {
   label: string;
-  stamp: TransparentStamp;
+  stamp: 'SIN REGISTRO' | 'CORREGIDO' | 'INCOMPLETO';
   reason: string;
 }
 
@@ -37,6 +56,11 @@ export function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+/**
+ * Fix 4 (v7): Computes strictly monotonic pathLength and active chapter step (0..3)
+ * from the journey section's scroll progress (`0..1`).
+ * Never hardcoded to 3; zero spring overshoot.
+ */
 export function computeDetailJourneyState(rawProgress: number): DetailJourneyProgress {
   const pathLength = clamp01(rawProgress);
   const rawStep = Math.floor(pathLength * 4);
@@ -45,114 +69,71 @@ export function computeDetailJourneyState(rawProgress: number): DetailJourneyPro
 }
 
 /**
- * First-person factual 4-chapter journey derived exclusively from verified artwork metadata
- * across all four participating museums (zero fabricated narrative).
+ * Idea #2 (v7): First-person factual 4-chapter journey lines built strictly
+ * from verified fields in data/objects.json — zero invented narrative.
+ * T-053: `lang` opcional (ES por defecto). En EN solo se traduce vocabulario controlado
+ * (región, país, época, material, sufijo a. C./d. C.); los datos de museo van tal cual.
  */
 export function buildFirstPersonDetailChapters(
   obj: ArtworkObject,
-  lang: 'es' | 'en' = 'es'
+  lang: AppLang = 'es'
 ): DetailJourneyChapter[] {
+  const c = detailCopy(lang).chapters;
   const prov = obj.provenance ?? [];
   const firstProv = prov[0];
   const lastProv = prov[prov.length - 1];
-  const isEn = lang === 'en';
-  const dimText = hasRealDimensions(obj.dimensions)
-    ? obj.dimensions
-    : isEn
-      ? 'Dimensions not published'
-      : 'Medidas no publicadas';
 
-  if (isEn) {
-    const viajeLine = firstProv
-      ? `My documented trail begins at «${firstProv.event}» (${firstProv.period}) toward ${obj.museum.country}.`
-      : `I traveled from ${obj.region} to ${obj.museum.country} with no published excavation chain.`;
-    const museoLine = lastProv
-      ? `Entered ${obj.museum.name} (${lastProv.period}) under inventory ${obj.inventory_number}.`
-      : `Cared for at ${obj.museum.name} under inventory number ${obj.inventory_number}.`;
-    const hoyLine = obj.wikidata_qid
-      ? `Circulating today under open license (${obj.license}) with Wikidata ${obj.wikidata_qid} and a permanent link.`
-      : `Circulating today under open license (${obj.license}) with an open catalog record; Wikidata QID still pending.`;
-
-    return [
-      {
-        index: 0,
-        code: '01',
-        label: 'Origin',
-        heading: obj.place_of_origin,
-        firstPersonLine: `Created in ${obj.place_of_origin} (${obj.culture}), ${obj.date_label}.`,
-        meta: `${obj.region} · ${obj.era}`,
-      },
-      {
-        index: 1,
-        code: '02',
-        label: 'Journey',
-        heading: `${obj.region} → ${obj.museum.country}`,
-        firstPersonLine: viajeLine,
-        meta: `${obj.material} · ${dimText}`,
-      },
-      {
-        index: 2,
-        code: '03',
-        label: 'Museum',
-        heading: obj.museum.name,
-        firstPersonLine: museoLine,
-        meta: `Inv. ${obj.inventory_number}`,
-      },
-      {
-        index: 3,
-        code: '04',
-        label: 'Today',
-        heading: `Digital repatriation · ${obj.license}`,
-        firstPersonLine: hoyLine,
-        meta: obj.wikidata_qid ? `Wikidata ${obj.wikidata_qid}` : 'Wikidata QID pending',
-      },
-    ];
-  }
+  const region = translateCultureRegion(obj.region, lang);
+  const place = translatePlace(obj.place_of_origin, lang);
+  const country = translateCountry(obj.museum.country, lang);
+  const date = translateEraSuffix(obj.date_label, lang);
+  const clause = inventoryClauseLang(obj, lang);
+  const statement = licenseStatementLang(obj, lang);
 
   const viajeLine = firstProv
-    ? `Mi rastro documental parte de «${firstProv.event}» (${firstProv.period}) rumbo a ${obj.museum.country}.`
-    : `Crucé desde ${obj.region} hasta ${obj.museum.country} sin registro publicado de excavación.`;
+    ? c.travelLineProv(firstProv.event, translateEraSuffix(firstProv.period, lang), country)
+    : c.travelLineNoProv(region, country);
 
   const museoLine = lastProv
-    ? `Ingresé al catálogo de ${obj.museum.name} (${lastProv.period}) con inventario ${obj.inventory_number}.`
-    : `Me conservo en ${obj.museum.name} bajo el número de inventario ${obj.inventory_number}.`;
+    ? c.museumLineProv(obj.museum.name, translateEraSuffix(lastProv.period, lang), clause)
+    : c.museumLineNoProv(obj.museum.name, clause);
 
   const hoyLine = obj.wikidata_qid
-    ? `Hoy circulo en acceso abierto (${obj.license}) con identificador ${obj.wikidata_qid} y catálogo permanente.`
-    : `Hoy circulo en acceso abierto (${obj.license}) con catálogo verificable; aún falta vincular mi Wikidata QID.`;
+    ? c.todayLineQid(statement, obj.wikidata_qid)
+    : c.todayLineNoQid(statement);
 
   return [
     {
       index: 0,
       code: '01',
-      label: 'Origen',
-      heading: obj.place_of_origin,
-      firstPersonLine: `Nací en ${obj.place_of_origin} (${obj.culture}), ${obj.date_label}.`,
-      meta: `${obj.region} · ${obj.era}`,
+      label: c.labels[0],
+      heading: place,
+      firstPersonLine: c.originLine(place, obj.culture, date),
+      meta: `${region} · ${translateEraName(obj.era, lang)}`,
     },
     {
       index: 1,
       code: '02',
-      label: 'Viaje',
-      heading: `${obj.region} → ${obj.museum.country}`,
+      label: c.labels[1],
+      heading: `${region} → ${country}`,
       firstPersonLine: viajeLine,
-      meta: `${obj.material} · ${dimText}`,
+      meta: `${translateMaterial(obj.material, lang)} · ${obj.dimensions}`,
     },
     {
       index: 2,
       code: '03',
-      label: 'Museo',
+      label: c.labels[2],
       heading: obj.museum.name,
       firstPersonLine: museoLine,
-      meta: `Inv. ${obj.inventory_number}`,
+      meta: inventoryTagLang(obj, lang),
     },
     {
       index: 3,
       code: '04',
-      label: 'Hoy',
-      heading: `Repatriación digital · ${obj.license}`,
+      label: c.labels[3],
+      heading: c.todayHeading(obj.license),
       firstPersonLine: hoyLine,
-      meta: obj.wikidata_qid ? `Wikidata ${obj.wikidata_qid}` : 'Sin Wikidata QID aún',
+      meta: obj.wikidata_qid ? c.wikidata(obj.wikidata_qid) : c.noQid,
     },
   ];
 }
@@ -164,133 +145,85 @@ const DATE_CORRECTED_IDS = new Set([
 ]);
 
 /**
- * Builds both the verified front face (`known`) and honest documentation stamps (`redactions`)
- * for the reversible Ficha Transparente panel.
+ * Idea #4 (v7): Builds front (known verified facts) & back (redacted gaps)
+ * for the interactive "Ficha transparente" flip card strictly from data/objects.json.
+ * T-053: `lang` opcional. `stamp` conserva su clave semántica en español (la lógica y los
+ * tests la usan); el rótulo visible sale de `detailCopy(lang).card.stamps[stamp]`.
  */
 export function buildTransparentCardData(
   obj: ArtworkObject,
-  lang: 'es' | 'en' = 'es'
+  lang: AppLang = 'es'
 ): TransparentCardData {
-  const isEn = lang === 'en';
-  const originalTitle = obj.title_original ?? '';
-  const hasRealDim = hasRealDimensions(obj.dimensions);
-
+  const k = detailCopy(lang).card;
+  const r = k.redactions;
   const known: TransparentCardField[] = [
-    { label: isEn ? 'Active title' : 'Título armonizado', value: obj.title_es },
-    ...(originalTitle
-      ? [
-          {
-            label: isEn
-              ? `Original title (${obj.title_original_lang.toUpperCase()})`
-              : `Título original (${obj.title_original_lang.toUpperCase()})`,
-            value: originalTitle,
-          },
-        ]
-      : []),
+    { label: k.fields.titleEs, value: obj.title_es },
     {
-      label: isEn ? 'Culture & region' : 'Cultura y región',
-      value: `${obj.culture} · ${obj.region}`,
-    },
-    { label: isEn ? 'Verified dating' : 'Datación verificada', value: obj.date_label },
-    {
-      label: isEn ? 'Material & type' : 'Material y soporte',
-      value: `${obj.material} (${obj.object_type})`,
+      label: k.fields.titleOriginal(obj.title_original_lang.toUpperCase()),
+      value: obj.title_original,
     },
     {
-      label: isEn ? 'Dimensions' : 'Dimensiones',
-      value: hasRealDim
-        ? obj.dimensions
-        : isEn
-          ? 'Not published in open record'
-          : 'No publicadas en el registro abierto',
+      label: k.fields.cultureRegion,
+      value: `${obj.culture} · ${translateCultureRegion(obj.region, lang)}`,
     },
+    { label: k.fields.dating, value: translateEraSuffix(obj.date_label, lang) },
     {
-      label: isEn ? 'Museum & inventory' : 'Museo e inventario',
-      value: `${obj.museum.name} · ${obj.inventory_number}`,
+      label: k.fields.materialSupport,
+      value: `${translateMaterial(obj.material, lang)} (${translateObjectType(obj.object_type, lang)})`,
     },
-    { label: isEn ? 'Open license' : 'Licencia abierta', value: obj.license },
+    { label: k.fields.dimensions, value: obj.dimensions },
+    {
+      label: k.fields.museumInventory,
+      value: `${obj.museum.name} · ${hasInventory(obj) ? obj.inventory_number : inventoryAbsentLang(lang)}`,
+    },
+    { label: k.fields.license, value: obj.license },
   ];
 
   const redactions: TransparentRedaction[] = [
     {
-      label: isEn ? 'Exact excavation coordinates' : 'Coordenadas exactas de excavación',
+      label: r.coordinatesLabel,
       stamp: 'SIN REGISTRO',
-      reason: isEn
-        ? 'Deliberately withheld in open sources to prevent looting; only cultural region or museum centroid is published.'
-        : 'Omitidas deliberadamente en fuentes abiertas para evitar saqueo; se publica únicamente la región cultural o centroide de referencia.',
+      reason: r.coordinatesReason,
     },
   ];
 
   if (!obj.wikidata_qid) {
     redactions.push({
-      label: isEn ? 'Wikidata persistent ID (QID)' : 'Identificador Wikidata (QID)',
+      label: r.qidLabel,
       stamp: 'SIN REGISTRO',
-      reason: isEn
-        ? `Not yet linked in Wikidata for ${obj.museum.name} (inv. ${obj.inventory_number}).`
-        : `Aún no vinculado en Wikidata para ${obj.museum.name} (inv. ${obj.inventory_number}).`,
+      reason: r.qidReason(obj.museum.name, hasInventory(obj) ? obj.inventory_number : null),
     });
   }
 
   if (DATE_CORRECTED_IDS.has(obj.id)) {
     redactions.push({
-      label: isEn ? 'Source chronology normalization' : 'Datación en fuente original',
+      label: r.datingLabel,
       stamp: 'CORREGIDO',
-      reason:
-        obj.culture === 'Valdivia'
-          ? isEn
-            ? 'Source record lacked a minus sign (BCE) and projected the piece into the 21st century; restored to c. 2300–2000 BCE.'
-            : 'El registro original omitía el signo negativo (a. C.) y la proyectaba al siglo XXI; corregida a c. 2300–2000 a. C.'
-          : isEn
-            ? 'Chronological bracket normalized to the Chimú horizon (900–1470 CE) following source audit.'
-            : 'Horquilla cronológica depurada al horizonte Chimú (900–1470 d. C.) según auditoría documental.',
+      reason: obj.culture === 'Valdivia' ? r.datingValdivia : r.datingChimu,
     });
   }
 
-  if (originalTitle.includes('?')) {
+  if (obj.title_original.includes('?')) {
     redactions.push({
-      label: isEn ? 'Catalog cultural attribution' : 'Filiación cultural en catálogo',
+      label: r.cultureLabel,
       stamp: 'INCOMPLETO',
-      reason: isEn
-        ? `Original title («${originalTitle}») retains an attribution question mark in the museum record.`
-        : `El título original («${originalTitle}») mantiene interrogación de atribución en el museo.`,
+      reason: r.cultureReason(obj.title_original),
     });
   }
 
-  if (!hasRealDim) {
+  if (obj.id === 'rietberg-2025-1172' || /de ancho$/i.test(obj.dimensions)) {
     redactions.push({
-      label: isEn ? 'Metric measurements' : 'Medidas métricas',
+      label: r.heightLabel,
       stamp: 'INCOMPLETO',
-      reason: isEn
-        ? 'The custodial institution has not published complete metric dimensions in the open feed.'
-        : 'La institución custodia no ha publicado dimensiones métricas completas en el flujo abierto.',
-    });
-  } else if (obj.id === 'rietberg-2025-1172' || /de ancho$/i.test(obj.dimensions ?? '')) {
-    redactions.push({
-      label: isEn ? 'Textile height' : 'Altura del textil',
-      stamp: 'INCOMPLETO',
-      reason: isEn
-        ? `Catalog only reports width («${obj.dimensions}»); full height is missing in open data.`
-        : `El catálogo solo publica el ancho («${obj.dimensions}»); la altura no figura en el registro abierto.`,
-    });
-  }
-
-  if (obj.title_original_lang === 'de' && originalTitle && originalTitle !== obj.title_es) {
-    redactions.push({
-      label: isEn ? 'German catalog title normalization' : 'Traducción curatorial desde alemán',
-      stamp: 'CORREGIDO',
-      reason: isEn
-        ? `Original German catalog entry («${originalTitle}») is harmonized while preserving source terminology.`
-        : `El registro original en alemán («${originalTitle}») se traduce al español conservando el título original visible.`,
+      reason: r.heightReason(obj.dimensions),
     });
   }
 
   if ((obj.provenance ?? []).length < 2) {
     redactions.push({
-      label: isEn ? 'Pre-museum provenance chain' : 'Cadena de procedencia previa al museo',
+      label: r.provenanceLabel,
       stamp: 'SIN REGISTRO',
-      reason: isEn
-        ? 'Only custodial intake or credit line is published; pre-collection trajectory is undocumented.'
-        : 'Solo consta el ingreso o crédito institucional; no se publica el recorrido previo entre excavación y colección.',
+      reason: r.provenanceReason,
     });
   }
 

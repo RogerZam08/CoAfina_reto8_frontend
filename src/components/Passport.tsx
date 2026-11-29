@@ -1,8 +1,11 @@
+import { useCollection } from '../context/CollectionContext';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Compass } from 'lucide-react';
 import { ALL_REGIONS, type RegionName } from '../../lib/schema';
 import { cn } from '../../lib/utils';
-import { useCollection } from '../context/CollectionContext';
+import { useLanguage } from '../context/LanguageContext';
+import { translateRegionLabel } from '../../lib/i18n';
+import { COPY_GAMES } from '../../lib/copy-games';
 
 const PASSPORT_KEY = 'amatohtli_passport_v1';
 const PASSPORT_EVENT = 'amatohtli:passport-change';
@@ -53,7 +56,7 @@ function writePassport(state: PassportState): void {
 
 export function stampRegion(region: RegionName): boolean {
   const current = readPassport();
-  if (current.visitedRegions.includes(region)) return false;
+  if (!ALL_REGIONS.includes(region) || current.visitedRegions.includes(region)) return false;
   const next: PassportState = {
     ...current,
     visitedRegions: [...current.visitedRegions, region],
@@ -66,7 +69,7 @@ export function stampRegion(region: RegionName): boolean {
 export function stampObject(objectId: string, region?: RegionName): boolean {
   const current = readPassport();
   const hasObj = current.viewedObjects.includes(objectId);
-  const hasReg = !region || current.visitedRegions.includes(region);
+  const hasReg = !region || !ALL_REGIONS.includes(region) || current.visitedRegions.includes(region);
   if (hasObj && hasReg) return false;
   const next: PassportState = {
     visitedRegions: region && !hasReg ? [...current.visitedRegions, region] : current.visitedRegions,
@@ -104,7 +107,7 @@ export function usePassport() {
     recordRegion,
     recordObject,
     totalRegions: ALL_REGIONS.length,
-    totalObjects: objects.length || 19,
+    totalObjects: objects.length,
     allRegionsComplete: state.visitedRegions.length >= ALL_REGIONS.length,
   };
 }
@@ -126,6 +129,8 @@ export function Passport({
 }: PassportProps) {
   const { visitedRegions, viewedObjects, totalRegions, totalObjects, allRegionsComplete, lastStampedKey } =
     usePassport();
+  const { lang } = useLanguage();
+  const t = COPY_GAMES[lang].passport;
 
   if (variant === 'detail' && currentRegion) {
     const objectNumber = currentObjectId
@@ -138,7 +143,7 @@ export function Passport({
 
     return (
       <div
-        aria-label="Sello de pasaporte de expedición"
+        aria-label={t.detailAria}
         className={cn(
           'inline-flex flex-wrap items-center gap-3 rounded-[10px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 py-2 text-xs',
           className
@@ -150,16 +155,18 @@ export function Passport({
             animateStamp ? 'stamp-earned' : '-rotate-2'
           )}
         >
-          SELLO
+          {t.stamp}
         </span>
         <span className="font-medium text-[var(--color-ink)]">
-          Sello: {currentRegion} ✓
+          {currentRegion === 'Región por definir'
+            ? t.visited
+            : t.regionStamp(translateRegionLabel(currentRegion, lang))}
         </span>
         <span aria-hidden="true" className="text-[var(--color-border-strong)]">
           ·
         </span>
         <span className="tabular-nums text-[var(--color-muted)]">
-          Obra {Math.min(objectNumber || viewedObjects.length, totalObjects)} de {totalObjects}
+          {t.objectProgress(Math.min(objectNumber || viewedObjects.length, totalObjects), totalObjects)}
         </span>
       </div>
     );
@@ -167,7 +174,7 @@ export function Passport({
 
   return (
     <aside
-      aria-label="Pasaporte de expedición"
+      aria-label={t.asideAria}
       className={cn(
         'rounded-[12px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-4 py-3.5 shadow-[var(--shadow-card)]',
         className
@@ -177,15 +184,14 @@ export function Passport({
         <div className="flex items-center gap-2.5">
           <Compass className="h-4 w-4 shrink-0 text-[var(--color-accent)]" aria-hidden="true" />
           <div className="text-xs sm:text-sm">
-            <span className="font-semibold text-[var(--color-ink)]">Expedición: </span>
+            <span className="font-semibold text-[var(--color-ink)]">{t.label}</span>
             <span className="tabular-nums text-[var(--color-ink-secondary)]">
-              {visitedRegions.length} de {totalRegions} regiones visitadas · {viewedObjects.length} de{' '}
-              {totalObjects} obras vistas
+              {t.progress(visitedRegions.length, totalRegions, viewedObjects.length, totalObjects)}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="Sellos regionales">
+        <div className="flex flex-wrap items-center gap-1.5" aria-label={t.regionalStampsAria}>
           {ALL_REGIONS.map((region) => {
             const stamped = visitedRegions.includes(region);
             const isRecent = lastStampedKey === `region:${region}`;
@@ -201,7 +207,7 @@ export function Passport({
                 )}
               >
                 {stamped && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
-                <span>{region}</span>
+                <span>{translateRegionLabel(region, lang)}</span>
               </span>
             );
           })}
@@ -210,7 +216,7 @@ export function Passport({
 
       {allRegionsComplete && (
         <p className="mt-2 border-t border-[var(--color-border)] pt-2 text-xs font-medium text-[var(--color-primary)]">
-          Expedición completa en esta muestra — la próxima, con más museos.
+          {t.complete}
         </p>
       )}
     </aside>

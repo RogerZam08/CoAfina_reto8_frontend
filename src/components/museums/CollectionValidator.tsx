@@ -6,9 +6,12 @@ import {
   SAMPLE_MUSEUM_JSON,
   buildValidatorReportMarkdown,
   evaluateMuseumCollectionInput,
+  validationTierLabel,
 } from '../../../lib/museum-validator';
 import { cn } from '../../../lib/utils';
 import { useLanguage } from '../../context/LanguageContext';
+
+// T-033 · validador abierto de Anghelo (daa612b), integrado en /museums#aportar-museos.
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 
@@ -26,8 +29,8 @@ export function CollectionValidator() {
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const { report, error } = useMemo(
-    () => evaluateMuseumCollectionInput(rawInput),
-    [rawInput]
+    () => evaluateMuseumCollectionInput(rawInput, lang),
+    [rawInput, lang]
   );
   const displayError = uploadError ?? error;
 
@@ -64,9 +67,9 @@ export function CollectionValidator() {
           <p className="font-mono-label text-[var(--color-accent)]">
             [ {tr.validator.eyebrow} ]
           </p>
-          <h2 id="validator-heading" className="font-display text-3xl font-medium text-[var(--color-ink)]">
+          <h3 id="validator-heading" className="font-display text-2xl font-medium text-[var(--color-ink)]">
             {tr.validator.title}
-          </h2>
+          </h3>
           <p className="text-xs leading-relaxed text-[var(--color-muted)]">
             {tr.validator.subtitle}
           </p>
@@ -182,11 +185,11 @@ export function CollectionValidator() {
                         ? 'border-amber-600/40 bg-amber-500/15 text-amber-800 dark:text-amber-300'
                         : report.tier === 'Plata'
                           ? 'border-slate-500/40 bg-slate-500/15 text-[var(--color-ink)]'
-                          : 'border-[#9c4a1a]/40 bg-[#9c4a1a]/15 text-[#9c4a1a] dark:text-[#f0a57c]'
+                          : 'border-[var(--color-accent)]/40 bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
                     )}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{report.tier}</span>
+                    <span>{validationTierLabel(report.tier, lang)}</span>
                   </span>
                 </div>
                 <div>
@@ -244,7 +247,7 @@ export function CollectionValidator() {
                     downloadBlob(
                       JSON.stringify(report.harmonizedRecords, null, 2),
                       'application/json;charset=utf-8',
-                      'amatohtli-armonizado.json'
+                      lang === 'en' ? 'amatohtli-harmonized.json' : 'amatohtli-armonizado.json'
                     )
                   }
                   className="btn-journey-accent coarse-target inline-flex h-10 items-center gap-1.5 rounded-[7px] px-4 text-xs font-medium cursor-pointer"
@@ -259,7 +262,7 @@ export function CollectionValidator() {
                     downloadBlob(
                       buildValidatorReportMarkdown(report, lang),
                       'text/markdown;charset=utf-8',
-                      'amatohtli-validacion.md'
+                      lang === 'en' ? 'amatohtli-validation.md' : 'amatohtli-validacion.md'
                     )
                   }
                   className="pressable coarse-target inline-flex h-10 items-center gap-1.5 rounded-[7px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 font-mono text-xs text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"

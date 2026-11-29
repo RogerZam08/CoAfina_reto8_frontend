@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { cn } from '../../../lib/utils';
+import { latchPaint } from '../../../lib/timeline-boom';
 
 interface ScrollPaintedTextProps {
   children: React.ReactNode;
   className?: string;
   as?: 'p' | 'div';
-  dark?: boolean;
+  /** T-017: once painted, scrolling back up never un-paints (paint only moves forward). */
+  once?: boolean;
 }
 
 /**
  * Signature Gesture 3 (197 Historias Ilustradas):
- * Text begins in mist grey and fills top-to-bottom with solid ink as the
- * visitor scrolls (--paint: 0% -> 100%, background-clip: text, 0.8em soft edge).
+ * Text fills top-to-bottom with solid ink as the visitor scrolls.
  * Under prefers-reduced-motion, renders immediately at 100% solid ink.
  */
 export function ScrollPaintedText({
   children,
   className,
   as: Tag = 'p',
-  dark = false,
+  once = false,
 }: ScrollPaintedTextProps) {
   const ref = useRef<HTMLParagraphElement & HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -41,7 +42,7 @@ export function ScrollPaintedText({
       const end = vh * 0.28;
       const raw = (start - rect.top) / Math.max(start - end, 120);
       const pct = Math.min(100, Math.max(18, Math.round(raw * 100)));
-      setPaint(pct);
+      setPaint((prev) => (once ? latchPaint(prev, pct) : pct));
     };
 
     const onScroll = () => {
@@ -60,28 +61,14 @@ export function ScrollPaintedText({
       window.removeEventListener('resize', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [reduced]);
+  }, [reduced, once]);
 
-  const style: React.CSSProperties | undefined = reduced
-    ? undefined
-    : dark
-      ? ({
-          '--paint': `${paint}%`,
-          backgroundImage: `linear-gradient(180deg, #f4f3ee 0%, #f4f3ee calc(var(--paint, 100%) - 0.8em), rgba(244, 243, 238, 0.36) calc(var(--paint, 100%) + 0.8em), rgba(244, 243, 238, 0.36) 100%)`,
-        } as React.CSSProperties)
-      : ({ '--paint': `${paint}%` } as React.CSSProperties);
+  const style = reduced ? undefined : ({ '--paint': `${paint}%` } as React.CSSProperties);
 
   return (
     <Tag
       ref={ref}
-      className={cn(
-        reduced
-          ? dark
-            ? 'text-[#f4f3ee]'
-            : 'text-[var(--color-ink)]'
-          : 'scroll-paint-text',
-        className
-      )}
+      className={cn('scroll-paint-text', className)}
       style={style}
     >
       {children}
@@ -92,6 +79,7 @@ export function ScrollPaintedText({
 interface PassingBarTitleProps {
   children: React.ReactNode;
   className?: string;
+  id?: string;
   as?: 'h1' | 'h2' | 'h3';
 }
 
@@ -101,11 +89,12 @@ interface PassingBarTitleProps {
 export function PassingBarTitle({
   children,
   className,
+  id,
   as: Tag = 'h2',
 }: PassingBarTitleProps) {
   const reduced = useReducedMotion();
   return (
-    <Tag className={cn('passing-bar-wrap', className)}>
+    <Tag id={id} className={cn('passing-bar-wrap', className)}>
       <span>{children}</span>
       {!reduced && <span aria-hidden="true" className="passing-bar-sweep" />}
     </Tag>

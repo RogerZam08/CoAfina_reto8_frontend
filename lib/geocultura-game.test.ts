@@ -23,31 +23,31 @@ test('computeMuseumDistanceKm handles all 4 museums including MCHAP Chile and Re
     museum: {
       id: 'mchap',
       name: 'Museo Chileno de Arte Precolombino',
-      city: 'Santiago',
       country: 'Chile',
     },
     culture: 'Mapuche',
     place_of_origin: 'Araucanía / Centro-Sur de Chile',
     region: 'Región por definir',
-    coordinates: undefined,
+    coordinates: { lat: -33.5, lon: -70.7 },
   };
 
+  assert.equal(computeMuseumDistanceKm({ ...mchapPiece, coordinates: null }), null);
   const origin = getOriginCoords(mchapPiece);
   assert.deepEqual(origin, [-33.5, -70.7]);
   const kmLocal = computeMuseumDistanceKm(mchapPiece);
-  assert.ok(kmLocal >= 0 && kmLocal < 150, `Expected Chilean piece near MCHAP (<150 km), got ${kmLocal}`);
+  assert.ok(kmLocal !== null && kmLocal >= 0 && kmLocal < 150, `Expected Chilean piece near MCHAP (<150 km), got ${kmLocal}`);
 
   const zurichPiece = objects.find((o) => o.museum.id === 'rietberg');
   assert.ok(zurichPiece);
   const kmAtlantic = computeMuseumDistanceKm(zurichPiece);
-  assert.ok(kmAtlantic > 7000, `Expected transatlantic distance to Zürich (>7000 km), got ${kmAtlantic}`);
+  assert.ok(kmAtlantic !== null && kmAtlantic > 7000, `Expected transatlantic distance to Zürich (>7000 km), got ${kmAtlantic}`);
 });
 
 test('buildGeoCulturaRounds builds up to 5 multi-museum rounds with 4 distinct options each', () => {
   const mchapExtra: ArtworkObject = {
     ...objects[0],
     id: 'mchap-93192695',
-    museum: { id: 'mchap', name: 'MCHAP', city: 'Santiago', country: 'Chile' },
+    museum: { id: 'mchap', name: 'MCHAP', country: 'Chile' },
     culture: 'Mapuche',
     place_of_origin: 'Araucanía, Chile',
     region: 'Andes',
@@ -55,7 +55,7 @@ test('buildGeoCulturaRounds builds up to 5 multi-museum rounds with 4 distinct o
   const bmaExtra: ArtworkObject = {
     ...objects[0],
     id: 'birmingham-bma-1962-cocijo',
-    museum: { id: 'birmingham', name: 'Birmingham Museum of Art', city: 'Birmingham', country: 'EE. UU.' },
+    museum: { id: 'birmingham', name: 'Birmingham Museum of Art', country: 'EE. UU.' },
     culture: 'Zapoteca',
     place_of_origin: 'Oaxaca, México',
     region: 'Mesoamérica',
@@ -74,6 +74,6 @@ test('buildGeoCulturaRounds builds up to 5 multi-museum rounds with 4 distinct o
     assert.equal(r.options.length, 4);
     assert.equal(new Set(r.options).size, 4);
     assert.equal(r.options.includes(r.artwork.culture), true);
-    assert.ok(Number.isFinite(r.km) && r.km >= 0);
+    assert.ok(r.km !== null && Number.isFinite(r.km) && r.km >= 0);
   }
 });

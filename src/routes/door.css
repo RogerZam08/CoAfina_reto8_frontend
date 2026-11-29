@@ -1,0 +1,196 @@
+/* Portada «A · Procesión» (T-042, boceto aprobado docs/artifacts/T-035, dirección A). */
+.door-a {
+  --door-ink: #141413;
+  --door-ink-2: #55534d;
+  --door-paper: #f7f6f2;
+  --door-ver: #b52f21;
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  min-height: 520px;
+  overflow: hidden;
+  container-type: size;
+  background: var(--door-paper);
+  color: var(--door-ink);
+}
+
+.door-copy {
+  position: absolute;
+  inset-inline-start: 5cqw;
+  top: 9cqh;
+  width: 60cqw;
+  transition: transform 0.45s var(--ease-osmo), opacity 0.3s linear;
+}
+.door-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin: 0 0 2.6cqh;
+  font: 500 max(11px, 0.84cqw) / 1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.door-kicker::before {
+  content: '';
+  width: 2.2em;
+  height: 1.5px;
+  background: var(--door-ver);
+}
+.door-title {
+  margin: 0 0 0 -0.045em;
+  font: 400 12.4cqw / 0.92 var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.035em;
+  font-kerning: normal;
+}
+.door-sub {
+  max-width: 34ch;
+  margin: 2.8cqh 0 0;
+  font: 400 max(16px, 1.42cqw) / 1.45 var(--font-sans);
+  color: var(--door-ink);
+  text-wrap: pretty;
+}
+.door-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  min-height: 48px;
+  margin-top: 4.2cqh;
+  padding: 0.85em 1.25em 0.85em 1.5em;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--door-ink);
+  color: var(--door-paper);
+  font: 600 max(15px, 1.1cqw) / 1 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-magic);
+}
+.door-cta svg { width: 1.15em; height: 1.15em; transition: transform 0.35s var(--ease-osmo); }
+@media (hover: hover) {
+  .door-cta:hover { background: var(--door-ver); }
+  .door-cta:hover svg { transform: translateX(3px); }
+}
+.door-cta:focus-visible { outline: 2px solid var(--door-ver); outline-offset: 3px; }
+.door-cta:disabled { cursor: default; }
+
+.door-stats {
+  position: absolute;
+  inset-inline-end: 5cqw;
+  top: 10.5cqh;
+  width: 21cqw;
+  margin: 0;
+  font: 400 max(13px, 0.95cqw) / 1.5 var(--font-sans);
+  color: var(--door-ink-2);
+  transition: transform 0.45s var(--ease-osmo), opacity 0.3s linear;
+}
+.door-stats > div { padding-top: 1.2cqh; border-top: 1px solid var(--door-ink); }
+.door-stats > div + div { margin-top: 3.4cqh; }
+.door-stats dd { margin: 0; text-wrap: pretty; }
+.door-stats b {
+  display: block;
+  margin-bottom: 0.7cqh;
+  font: 400 3.6cqw / 1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+  color: var(--door-ink);
+}
+
+.door-band {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 46cqh;
+  transition: transform 0.72s var(--ease-parallax);
+}
+.door-ground,
+.door-lane { position: absolute; inset-inline: 0; bottom: var(--door-gy); }
+.door-ground { height: 1.5px; background: var(--door-ink); }
+.door-lane { height: 0; }
+.door-legend {
+  position: absolute;
+  inset-inline: 5cqw;
+  bottom: calc(var(--door-gy) - 4.4cqh);
+  margin: 0;
+  font: 400 max(11px, 0.78cqw) / 1.4 var(--font-mono);
+  color: var(--door-ink-2);
+  transition: opacity 0.2s linear;
+}
+/* T-057: selector ES / EN, mismo trazo que el del pie, abajo a la derecha. */
+.door-lang {
+  position: absolute;
+  inset-inline-end: 5cqw;
+  bottom: max(10px, 1.4cqh);
+  z-index: 2;
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--door-ink-2);
+  border-radius: 7px;
+  background: var(--door-paper);
+  transition: opacity 0.2s linear;
+}
+.door-lang button {
+  min-width: 40px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--door-ink-2);
+  font: 600 11px / 1 var(--font-mono);
+  cursor: pointer;
+}
+.door-lang button:hover { color: var(--door-ink); }
+.door-lang button[aria-pressed='true'] { background: var(--door-ink); color: var(--door-paper); }
+.door-lang button:focus-visible { outline: 2px solid var(--door-ver); outline-offset: 2px; }
+.door-a[data-leaving='true'] .door-lang { opacity: 0; pointer-events: none; }
+/* T-061: pausa del desfile, abajo a la izquierda, mismo trazo y misma fila que el selector de idioma. */
+.door-pause {
+  position: absolute;
+  inset-inline-start: 5cqw;
+  bottom: max(10px, 1.4cqh);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--door-ink-2);
+  border-radius: 7px;
+  background: var(--door-paper);
+  color: var(--door-ink);
+  font: 600 11px / 1 var(--font-mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: opacity 0.2s linear, background-color 0.2s var(--ease-magic);
+}
+.door-pause svg { width: 14px; height: 14px; flex: none; }
+@media (hover: hover) { .door-pause:hover { border-color: var(--door-ink); } }
+.door-pause[aria-pressed='true'] { background: var(--door-ink); border-color: var(--door-ink); color: var(--door-paper); }
+.door-pause:focus-visible { outline: 2px solid var(--door-ver); outline-offset: 2px; }
+.door-a[data-leaving='true'] .door-pause { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .door-pause { display: none; } }
+.door-lane .pz-fig { transform-origin: 50% calc(100% - var(--sink, 0px)); transition: transform 0.72s var(--ease-parallax); }
+
+.door-a[data-leaving='true'] .door-copy,
+.door-a[data-leaving='true'] .door-stats { transform: translateY(-6cqh); opacity: 0; }
+.door-a[data-leaving='true'] .door-legend { opacity: 0; }
+.door-a[data-leaving='true'] .door-band { transform: translateY(var(--door-lift)); }
+.door-a[data-leaving='true'] .door-lane .pz-fig { transform: scale(var(--door-shrink)); }
+
+@container (max-width: 600px) {
+  .door-copy { inset-inline-start: 6cqw; top: 7cqh; width: 88cqw; }
+  .door-kicker { font-size: 11px; }
+  .door-title { font-size: 19cqw; }
+  .door-sub { font-size: 16px; }
+  .door-stats { inset-inline: 6cqw auto; top: auto; bottom: 37cqh; width: 88cqw; font-size: 13px; }
+  .door-stats > div { display: grid; grid-template-columns: 20cqw minmax(0, 1fr); align-items: baseline; gap: 3cqw; padding-top: 1.4cqh; }
+  .door-stats > div + div { margin-top: 1.8cqh; }
+  .door-stats b { margin: 0; font-size: 8.6cqw; }
+  .door-stats dd { display: contents; }
+  .door-legend { display: none; }
+  .door-band { height: 40cqh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-a * { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

@@ -1,4 +1,12 @@
+import type { AppLang } from './i18n';
+
 export type ValidationTier = 'Bronce' | 'Plata' | 'Oro';
+
+/** Nivel mostrado al lector: «Oro/Plata/Bronce» en ES, «Gold/Silver/Bronze» en EN. El valor interno no cambia. */
+export function validationTierLabel(tier: ValidationTier, lang: AppLang = 'es'): string {
+  if (lang !== 'en') return tier;
+  return tier === 'Oro' ? 'Gold' : tier === 'Plata' ? 'Silver' : 'Bronze';
+}
 
 export interface PillarEvaluation {
   id: 'identification' | 'chronology' | 'geography' | 'media_license' | 'multilingual';
@@ -57,6 +65,45 @@ export const SAMPLE_MUSEUM_JSON = JSON.stringify(
   null,
   2
 );
+
+const VALIDATOR_MSG = {
+  es: {
+    tooLarge: 'El archivo o texto supera el límite seguro de 2 MB en navegador.',
+    badShape: 'El JSON debe ser un arreglo de objetos o contener `items` / `artworks`.',
+    tooMany: (max: number) => `El validador admite hasta ${max} obras por lote.`,
+    badJson: 'JSON inválido: verifica llaves y comillas.',
+    badCsv: 'El CSV necesita una fila de encabezados y al menos una obra.',
+    missingId: (row: string) => `${row}: falta inventory_number, title o source_url con http(s)://.`,
+    noId: 'sin ID',
+    inverted: (row: string, id: string, a: number, b: number) =>
+      `${row} (${id}): date_start (${a}) > date_end (${b}); posible error de signo a. C.`,
+    noLicense: (row: string, id: string) => `${row} (${id}): declara una licencia abierta (CC0 / CC BY).`,
+    complete: 'Completo',
+    gapId: (n: number) => `${n} sin ID/título/URL`,
+    gapChrono: (n: number) => `${n} sin fecha válida`,
+    gapGeo: (n: number) => `${n} sin cultura/región`,
+    gapMedia: (n: number) => `${n} incompletas en media/licencia`,
+    gapMulti: (n: number) => `${n} sin título original ni QID`,
+  },
+  en: {
+    tooLarge: 'The file or text exceeds the safe 2 MB browser limit.',
+    badShape: 'The JSON must be an array of objects or contain `items` / `artworks`.',
+    tooMany: (max: number) => `The validator accepts up to ${max} works per batch.`,
+    badJson: 'Invalid JSON: check braces and quotation marks.',
+    badCsv: 'The CSV needs a header row and at least one work.',
+    missingId: (row: string) => `${row}: inventory_number, title or source_url with http(s):// is missing.`,
+    noId: 'no ID',
+    inverted: (row: string, id: string, a: number, b: number) =>
+      `${row} (${id}): date_start (${a}) > date_end (${b}); possible BCE sign error.`,
+    noLicense: (row: string, id: string) => `${row} (${id}): declare an open license (CC0 / CC BY).`,
+    complete: 'Complete',
+    gapId: (n: number) => `${n} missing ID/title/URL`,
+    gapChrono: (n: number) => `${n} without a valid date`,
+    gapGeo: (n: number) => `${n} missing culture/region`,
+    gapMedia: (n: number) => `${n} incomplete in media/license`,
+    gapMulti: (n: number) => `${n} without original title or QID`,
+  },
+} as const;
 
 const MAX_VALIDATOR_INPUT_BYTES = 2 * 1024 * 1024; // 2 MB
 const MAX_VALIDATOR_RECORDS = 5000;
@@ -127,11 +174,12 @@ export function parseCsvRfc4180(raw: string): Record<string, string>[] {
   });
 }
 
-function parseInputRecords(rawText: string): { records: Record<string, unknown>[]; parseError: string | null } {
+function parseInputRecords(rawText: string, lang: AppLang): { records: Record<string, unknown>[]; parseError: string | null } {
+  const m = VALIDATOR_MSG[lang];
   if (rawText.length > MAX_VALIDATOR_INPUT_BYTES) {
     return {
       records: [],
-      parseError: 'El archivo o texto supera el límite seguro de 2 MB en navegador.',
+      parseError: m.tooLarge,
     };
   }
   const trimmed = rawText.trim();
@@ -150,13 +198,13 @@ function parseInputRecords(rawText: string): { records: Record<string, unknown>[
       if (!list) {
         return {
           records: [],
-          parseError: 'El JSON debe ser un arreglo de objetos o contener `items` / `artworks`.',
+          parseError: m.badShape,
         };
       }
       if (list.length > MAX_VALIDATOR_RECORDS) {
         return {
           records: [],
-          parseError: `El validador admite hasta ${MAX_VALIDATOR_RECORDS} obras por lote.`,
+          parseError: m.tooMany(MAX_VALIDATOR_RECORDS),
         };
       }
       return {
@@ -164,18 +212,18 @@ function parseInputRecords(rawText: string): { records: Record<string, unknown>[
         parseError: null,
       };
     } catch {
-      return { records: [], parseError: 'JSON inválido: verifica llaves y comillas.' };
+      return { records: [], parseError: m.badJson };
     }
   }
 
   const csvRows = parseCsvRfc4180(trimmed);
   if (csvRows.length === 0) {
-    return { records: [], parseError: 'El CSV necesita una fila de encabezados y al menos una obra.' };
+    return { records: [], parseError: m.badCsv };
   }
   if (csvRows.length > MAX_VALIDATOR_RECORDS) {
     return {
       records: [],
-      parseError: `El validador admite hasta ${MAX_VALIDATOR_RECORDS} obras por lote.`,
+      parseError: m.tooMany(MAX_VALIDATOR_RECORDS),
     };
   }
   return { records: csvRows, parseError: null };
@@ -199,11 +247,12 @@ function parseIntOrNull(v: unknown): number | null {
   return null;
 }
 
-export function evaluateMuseumCollectionInput(rawText: string): {
+export function evaluateMuseumCollectionInput(rawText: string, lang: AppLang = 'es'): {
   report: ValidationReport | null;
   error: string | null;
 } {
-  const { records, parseError } = parseInputRecords(rawText);
+  const { records, parseError } = parseInputRecords(rawText, lang);
+  const m = VALIDATOR_MSG[lang];
   if (parseError) return { report: null, error: parseError };
   if (records.length === 0) return { report: null, error: null };
 
@@ -238,7 +287,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
 
     const idOk = Boolean(inv && title && /^https?:\/\//i.test(sourceUrl));
     if (idOk) idHits += 1;
-    else warnings.push(`${rowLabel}: falta inventory_number, title o source_url con http(s)://.`);
+    else warnings.push(m.missingId(rowLabel));
 
     const chronoValid =
       dateStart !== null &&
@@ -246,7 +295,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
       dateStart >= -10000 &&
       (dateEnd ?? dateStart) <= currentYear;
     if (dateStart !== null && dateEnd !== null && dateStart > dateEnd) {
-      warnings.push(`${rowLabel} (${inv || title || 'sin ID'}): date_start (${dateStart}) > date_end (${dateEnd}); posible error de signo a. C.`);
+      warnings.push(m.inverted(rowLabel, inv || title || m.noId, dateStart, dateEnd));
     }
     if (chronoValid) chronoHits += 1;
 
@@ -255,7 +304,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
 
     const mediaOk = Boolean(/^https?:\/\//i.test(imageUrl) && license && material);
     if (mediaOk) mediaHits += 1;
-    else if (!license) warnings.push(`${rowLabel} (${inv || title || 'sin ID'}): declara una licencia abierta (CC0 / CC BY).`);
+    else if (!license) warnings.push(m.noLicense(rowLabel, inv || title || m.noId));
 
     const multiOk = Boolean(titleOrig || qid);
     if (multiOk) multiHits += 1;
@@ -290,7 +339,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
       score: pct(idHits),
       passedCount: idHits,
       totalCount: total,
-      gapSummary: idHits === total ? 'Completo' : `${total - idHits} sin ID/título/URL`,
+      gapSummary: idHits === total ? m.complete : m.gapId(total - idHits),
     },
     {
       id: 'chronology',
@@ -299,7 +348,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
       score: pct(chronoHits),
       passedCount: chronoHits,
       totalCount: total,
-      gapSummary: chronoHits === total ? 'Completo' : `${total - chronoHits} sin fecha válida`,
+      gapSummary: chronoHits === total ? m.complete : m.gapChrono(total - chronoHits),
     },
     {
       id: 'geography',
@@ -308,7 +357,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
       score: pct(geoHits),
       passedCount: geoHits,
       totalCount: total,
-      gapSummary: geoHits === total ? 'Completo' : `${total - geoHits} sin cultura/región`,
+      gapSummary: geoHits === total ? m.complete : m.gapGeo(total - geoHits),
     },
     {
       id: 'media_license',
@@ -317,7 +366,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
       score: pct(mediaHits),
       passedCount: mediaHits,
       totalCount: total,
-      gapSummary: mediaHits === total ? 'Completo' : `${total - mediaHits} incompletas en media/licencia`,
+      gapSummary: mediaHits === total ? m.complete : m.gapMedia(total - mediaHits),
     },
     {
       id: 'multilingual',
@@ -326,7 +375,7 @@ export function evaluateMuseumCollectionInput(rawText: string): {
       score: pct(multiHits),
       passedCount: multiHits,
       totalCount: total,
-      gapSummary: multiHits === total ? 'Completo' : `${total - multiHits} sin título original ni QID`,
+      gapSummary: multiHits === total ? m.complete : m.gapMulti(total - multiHits),
     },
   ];
 
@@ -354,7 +403,7 @@ export function buildValidatorReportMarkdown(report: ValidationReport, lang: 'es
       : '# Informe de Validación de Datos Abiertos — Amatohtli',
     '',
     `- **${isEn ? 'Evaluated records' : 'Registros evaluados'}:** ${report.totalRecords}`,
-    `- **${isEn ? 'Overall score' : 'Puntaje global'}:** ${report.score}/100 (**${report.tier}**)`,
+    `- **${isEn ? 'Overall score' : 'Puntaje global'}:** ${report.score}/100 (**${validationTierLabel(report.tier, lang)}**)`,
     '',
     isEn ? '## 5 Editorial Pillars' : '## 5 Pilares Editoriales',
     '',

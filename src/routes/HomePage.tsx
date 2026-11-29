@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Compass, Layers, Map, Search, Sparkles } from 'lucide-react';
 import { FEATURED_HERO_STATIC, useCollection } from '../context/CollectionContext';
 import { ArtworkCard } from '../components/ArtworkCard';
+import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { ExpeditionRoutes } from '../components/ExpeditionRoutes';
 import { GuidedExpedition } from '../components/GuidedExpedition';
@@ -12,7 +13,11 @@ import { RoomModeSwitcher } from '../components/RoomModeSwitcher';
 import { ExpeditionThread } from '../components/ExpeditionThread';
 import { buildResponsiveImageSources } from '../../lib/images';
 import { runViewTransition } from '../../lib/view-transition';
-import { DOOR_OPENED_EVENT, shouldWaitForDoorSignal } from '../../lib/door-events';
+import { useLanguage } from '../context/LanguageContext';
+import { catalogStats } from '../../lib/catalog-stats';
+import { copyHome } from '../../lib/copy-home';
+import { localizedTitle, translateCulture, translateEraSuffix } from '../../lib/i18n-data';
+import './home-hero.css';
 import type { ArtworkObject } from '../../lib/schema';
 
 const HERO_CROSSFADE_IDS = [
@@ -21,29 +26,7 @@ const HERO_CROSSFADE_IDS = [
   'rietberg-2025-1172',
 ] as const;
 
-const BRAND_LETTERS = 'AMATOHTLI'.split('');
 const QUICK_CULTURES = ['Maya', 'Valdivia', 'Chancay', 'Nasca', 'Taíno', 'Chupícuaro'] as const;
-
-const SPLIT_WORD_STEPS = [
-  {
-    num: '01',
-    top: 'Elige',
-    bottom: 'tu ruta',
-    body: 'Empieza por región, por el recorrido cartográfico o por una de las tres puertas temáticas de la muestra.',
-  },
-  {
-    num: '02',
-    top: 'Sigue',
-    bottom: 'el mapa',
-    body: 'Observa el arco que une la región de origen en las Américas con el museo que hoy conserva la pieza.',
-  },
-  {
-    num: '03',
-    top: 'Abre',
-    bottom: 'el expediente',
-    body: 'Inspecciona capas fotográficas, ficha transparente de lo conocido y desconocido, y enlace permanente al catálogo.',
-  },
-] as const;
 
 const OSMO_EASE = [0.625, 0.05, 0, 1] as const;
 const MAGIC_EASE = [0.33, 0, 0, 1] as const;
@@ -52,31 +35,13 @@ export function HomePage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const { objects, loading } = useCollection();
+  const { tr, lang } = useLanguage();
+  const copy = copyHome(lang);
 
   const [mode, setMode] = useState<'free' | 'guided'>('free');
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroQuery, setHeroQuery] = useState('');
   const [quickViewItem, setQuickViewItem] = useState<ArtworkObject | null>(null);
-  const [doorReady, setDoorReady] = useState<boolean>(() => !shouldWaitForDoorSignal());
-
-  useEffect(() => {
-    if (doorReady) return;
-    const onOpened = () => setDoorReady(true);
-    window.addEventListener(DOOR_OPENED_EVENT, onOpened, { once: true });
-    return () => window.removeEventListener(DOOR_OPENED_EVENT, onOpened);
-  }, [doorReady]);
-
-  const heroSectionRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress: heroScrollProgress } = useScroll({
-    target: heroSectionRef,
-    offset: ['start start', 'end start'],
-  });
-
-  // Agrumea / Phase 3: Hero parallax 0.2x scroll, capped at 40px
-  const heroImageY = useTransform(heroScrollProgress, [0, 1], [0, prefersReduced ? 0 : 40]);
-  // Polpharma: Hero question subtle scale/label transition on scroll
-  const pinnedLabelOpacity = useTransform(heroScrollProgress, [0.18, 0.42], [0, 1]);
-
   // 3 real artworks for Huxley hero crossfade (1280w desktop / 960w mobile)
   const heroArtworks = useMemo(() => {
     const resolved = HERO_CROSSFADE_IDS.map((id) => objects.find((o) => o.id === id)).filter(
@@ -86,13 +51,7 @@ export function HomePage() {
     return resolved;
   }, [objects]);
 
-  useEffect(() => {
-    if (prefersReduced || mode !== 'free' || heroArtworks.length < 2) return;
-    const timer = window.setInterval(() => {
-      setHeroIndex((i) => (i + 1) % heroArtworks.length);
-    }, 6500);
-    return () => window.clearInterval(timer);
-  }, [prefersReduced, mode, heroArtworks.length]);
+  // Sin pase automático: la pieza cambia solo cuando la persona elige otra pestaña (T-051).
 
   const activeHero = heroArtworks[heroIndex % heroArtworks.length] ?? FEATURED_HERO_STATIC;
   const activeHeroSpec = useMemo(
@@ -131,246 +90,49 @@ export function HomePage() {
 
   return (
     <div className="bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      {/* =====================================================================
-          ACT 0 (OBSIDIAN CHAPTER): HUXLEY TITLE SEQUENCE + AUGE LOW-ANCHORED
-          GIANT ITALIC + AGRUMEA PARALLAX HERO (NO STATS STRIP ABOVE THE FOLD)
-         ===================================================================== */}
-      <section
-        ref={heroSectionRef}
-        aria-label="Sala principal"
-        className="relative min-h-[calc(100svh-4rem)] w-full overflow-hidden bg-[#141413] text-[#f7f6f2]"
-      >
-        {/* Fix 6: Blurred darkened copy of same artwork behind sharp scale-1.0 protagonist (no 1.04 upscale, no black bars) */}
-        <motion.div
-          style={{ y: heroImageY }}
-          className="absolute inset-0 overflow-hidden"
-        >
-          <img
-            key={`blur-${activeHero.id}`}
-            src={activeHeroSpec.src}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            className="artwork-blurred-matte pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-          />
-          <img
-            key={activeHero.id}
-            data-testid="home-hero-img"
-            src={activeHeroSpec.src}
-            srcSet={activeHeroSpec.srcSet}
-            sizes={activeHeroSpec.sizes}
-            fetchPriority="high"
-            loading="eager"
-            decoding="sync"
-            onError={(e) => {
-              if (activeHeroSpec.fallbackSrc && e.currentTarget.src !== activeHeroSpec.fallbackSrc) {
-                e.currentTarget.src = activeHeroSpec.fallbackSrc;
-                e.currentTarget.removeAttribute('srcset');
-              }
-            }}
-            alt={`${activeHero.title_es} — ${activeHero.culture}, ${activeHero.museum.name}`}
-            referrerPolicy="no-referrer"
-            className="relative z-[1] h-full w-full object-cover object-center transition-opacity duration-700"
-          />
-          <div className="absolute inset-0 z-[2] bg-gradient-to-t from-[#141413] via-[#141413]/42 to-[#141413]/34" />
-        </motion.div>
-
-        <div className="relative z-10 mx-auto flex min-h-[calc(100svh-4rem)] max-w-7xl flex-col justify-between px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-          {/* Top row: Huxley letter-by-letter AMATOHTLI + Lumen Guided/Free mode toggle */}
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <div
-                aria-label="Amatohtli"
-                className="flex items-baseline gap-[0.06em] font-mono text-xs font-medium tracking-[0.26em] text-[#f7f6f2]/88 sm:text-sm"
-              >
-                {BRAND_LETTERS.map((ch, idx) => (
-                  <motion.span
-                    key={`${ch}-${idx}`}
-                    initial={prefersReduced ? false : { opacity: 0, y: -8 }}
-                    animate={doorReady ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }}
-                    transition={{
-                      duration: 0.35,
-                      delay: prefersReduced ? 0 : idx * 0.06,
-                      ease: MAGIC_EASE,
-                    }}
-                  >
-                    {ch}
-                  </motion.span>
-                ))}
-              </div>
-              <motion.p
-                style={{ opacity: prefersReduced ? 0 : pinnedLabelOpacity }}
-                className="font-mono text-[10px] tracking-[0.18em] text-[#f07465] uppercase"
-              >
-                [ 00 · SALA PRINCIPAL ]
-              </motion.p>
-            </div>
-
-            {/* Lumen Artspace literal dual-mode toggle */}
-            <div
-              role="group"
-              aria-label="Modo de recorrido"
-              className="inline-flex items-center rounded-[8px] border border-white/20 bg-black/50 p-1 backdrop-blur-md"
-            >
-              <button
-                type="button"
-                onClick={() => setMode('free')}
-                aria-pressed={mode === 'free'}
-                className="rounded-[6px] bg-[#f7f6f2] px-3 py-1.5 font-mono text-[11px] font-medium text-[#141413] cursor-pointer"
-              >
-                Exploración libre
-              </button>
-              <button
-                type="button"
-                data-testid="toggle-guided-mode"
-                onClick={() => setMode('guided')}
-                aria-pressed={false}
-                className="rounded-[6px] px-3 py-1.5 font-mono text-[11px] font-medium text-[#f7f6f2] hover:bg-white/12 cursor-pointer"
-              >
-                Visita guiada (5 paradas)
-              </button>
-            </div>
-          </div>
-
-          {/* Bottom-anchored AUGE giant display italic + Prägen single focus CTA */}
-          <div className="space-y-6 pb-2 pt-16 sm:pt-24">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-4xl space-y-4">
-                <p className="font-mono-label text-[#b8b5ad]">
-                  [ {activeHero.culture} · {activeHero.date_label} · {activeHero.museum.name} ]
-                </p>
-                <motion.h1
-                  initial={prefersReduced ? false : { opacity: 0, y: 22 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.65, ease: OSMO_EASE }}
-                  className="font-display heading-hero font-medium italic leading-[0.94] tracking-[-0.04em] text-[#f7f6f2]"
-                >
-                  ¿Qué quieres descubrir hoy?
-                </motion.h1>
-                <motion.p
-                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.08, ease: OSMO_EASE }}
-                  className="max-w-xl text-sm leading-relaxed text-[#f7f6f2]/82 sm:text-base"
-                >
-                  Obras precolombinas verificadas del Museum Rietberg y el Cleveland Museum of Art, reunidas en una sola exploración con metadatos honestos y enlaces de catálogo.
-                </motion.p>
-              </div>
-
-              {/* Single clear primary CTA + secondary link */}
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.16, ease: OSMO_EASE }}
-                className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end"
-              >
-                <button
-                  type="button"
-                  onClick={() => runViewTransition(() => navigate('/map'), 'forward')}
-                  className="btn-journey-accent inline-flex h-12 items-center gap-2.5 rounded-[8px] px-6 text-sm font-medium shadow-[var(--shadow-overlay)] cursor-pointer"
-                >
-                  <Map className="h-4 w-4" aria-hidden="true" />
-                  <span>Ver el viaje en el mapa</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <Link
-                  to={`/object/${encodeURIComponent(activeHero.id)}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    runViewTransition(
-                      () => navigate(`/object/${encodeURIComponent(activeHero.id)}`),
-                      'forward'
-                    );
-                  }}
-                  className="font-mono text-[11px] text-[#f7f6f2]/80 hover:text-[#f7f6f2] hover:underline"
-                >
-                  Abrir ficha: {activeHero.title_es} →
-                </Link>
-              </motion.div>
-            </div>
-
-            {/* Bottom bar: 3-artwork crossfade switcher + Two26 tiny looping scribe/potter motif */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-4">
-              <div className="flex items-center gap-2" role="tablist" aria-label="Obras en portada">
-                {heroArtworks.map((art, i) => (
-                  <button
-                    key={art.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={i === heroIndex}
-                    onClick={() => setHeroIndex(i)}
-                    className={`pressable rounded-[4px] px-2.5 py-1 font-mono text-[11px] cursor-pointer ${
-                      i === heroIndex
-                        ? 'bg-[#f7f6f2] text-[#141413]'
-                        : 'bg-white/8 text-[#b8b5ad] hover:bg-white/16 hover:text-[#f7f6f2]'
-                    }`}
-                  >
-                    0{i + 1} · {art.culture}
-                  </button>
-                ))}
-              </div>
-
-              {/* Two26 subtle looping line-drawn museum figures motif (small, below headline) */}
-              <div
-                aria-hidden="true"
-                className="hidden md:flex items-center gap-4 text-[#b8b5ad]/85"
-              >
-                <div className="walking-figure flex items-center gap-1.5">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-                    <circle cx="9" cy="5" r="2.2" />
-                    <path d="M9 7.5v7m0-4 5-1.5M9 14.5 6.5 21M9 14.5l2.5 6.5" strokeLinecap="round" />
-                    <rect x="14" y="4" width="8" height="6" rx="1" />
-                  </svg>
-                  <span className="font-mono text-[10px] tracking-[0.14em]">RIETBERG</span>
-                </div>
-                <div className="walking-figure flex items-center gap-1.5" style={{ animationDelay: '0.35s' }}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-                    <circle cx="9" cy="5" r="2.2" />
-                    <path d="M9 7.5v7m0-4 5-1.5M9 14.5 6.5 21M9 14.5l2.5 6.5" strokeLinecap="round" />
-                    <rect x="14" y="4" width="8" height="6" rx="1" />
-                  </svg>
-                  <span className="font-mono text-[10px] tracking-[0.14em]">CLEVELAND</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomeHeroSection
+        activeHero={activeHero}
+        activeHeroSpec={activeHeroSpec}
+        heroArtworks={heroArtworks}
+        heroIndex={heroIndex}
+        onSelectHero={setHeroIndex}
+        onNavigate={(target) => runViewTransition(() => navigate(target), 'forward')}
+      />
 
       {/* =====================================================================
           SECOND ROW (PRÄGEN DISCIPLINE): DEMOTED SEARCH + QUICK CULTURE CHIPS
          ===================================================================== */}
       <section
-        aria-label="Búsqueda rápida"
+        aria-label={copy.search.rowAria}
         className="border-b border-[var(--color-border)] bg-[var(--color-canvas)] py-6"
       >
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <form
             onSubmit={handleHeroSearch}
             role="search"
-            aria-label="Buscar en el catálogo"
-            className="flex w-full max-w-xl items-center gap-2 rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] p-1.5"
+            aria-label={copy.search.formAria}
+            className="flex w-full max-w-xl items-center gap-2 rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] p-1.5 transition-colors focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/30"
           >
             <Search className="ml-2.5 h-4 w-4 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
             <input
               type="search"
               value={heroQuery}
               onChange={(e) => setHeroQuery(e.target.value)}
-              placeholder="Busca cultura, material, museo o inventario (p. ej. Valdivia, oro, 1962.32)…"
-              aria-label="Buscar obras"
+              placeholder={copy.search.placeholder}
+              aria-label={copy.search.inputAria}
               className="h-9 w-full bg-transparent text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none"
             />
             <button
               type="submit"
               className="pressable h-9 shrink-0 rounded-[6px] bg-[var(--color-ink)] px-4 text-xs font-medium text-[var(--color-canvas)] hover:bg-[var(--color-primary-hover)] cursor-pointer"
             >
-              Buscar
+              {copy.search.submit}
             </button>
           </form>
 
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-mono-label text-[10px] text-[var(--color-muted)] mr-1">
-              Accesos:
+              {copy.search.quickAccess}
             </span>
             {QUICK_CULTURES.map((culture) => (
               <button
@@ -384,7 +146,7 @@ export function HomePage() {
                 }
                 className="pressable rounded-[6px] border border-[var(--color-border)] bg-[var(--color-canvas-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--color-ink-secondary)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] cursor-pointer"
               >
-                {culture}
+                {translateCulture(culture, lang)}
               </button>
             ))}
           </div>
@@ -401,9 +163,115 @@ export function HomePage() {
          ===================================================================== */}
       <div className="bg-[#171c24] py-12 text-[#f4f3ee] sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 flex justify-end">
+            <button
+              type="button"
+              data-testid="toggle-guided-mode"
+              onClick={() => setMode('guided')}
+              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-[#f4f3ee]/40 px-5 text-sm font-semibold text-[#f4f3ee] hover:border-[#f4f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f07465] cursor-pointer"
+            >
+              {tr.homeHero.guided}
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
           <ExpeditionRoutes objects={objects} />
         </div>
       </div>
+
+      {/* =====================================================================
+          FIX 6 (v8): "VOCES DEL ARCHIVO" — QUIET READING-ROOM SECTION (PAPER)
+          3 objects speaking in verified first person (1 per route: Maya, Valdivia, Textil)
+         ===================================================================== */}
+      <section
+        aria-labelledby="voces-archivo-heading"
+        data-testid="home-voces-section"
+        className="border-b border-[var(--color-border)] bg-[var(--color-canvas)] py-16 sm:py-22 text-[var(--color-ink)]"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono-label text-[var(--color-muted)]">
+                {copy.voices.kicker}
+              </p>
+              <h2
+                id="voces-archivo-heading"
+                className="mt-2 font-display heading-chapter font-medium leading-[1.02] text-[var(--color-ink)]"
+              >
+                {copy.voices.heading}
+              </h2>
+            </div>
+            <p className="max-w-md text-sm text-[var(--color-muted)]">
+              {copy.voices.intro}
+            </p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {copy.voices.items.map((entry, idx) => {
+              const art = objects.find((o) => o.id === entry.id);
+              if (!art) return null;
+              const title = localizedTitle(art, lang).text;
+              const date = translateEraSuffix(art.date_label, lang);
+              return (
+                <motion.article
+                  key={entry.id}
+                  data-testid={`voces-card-${entry.id}`}
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: prefersReduced ? 0.15 : 0.45,
+                    delay: prefersReduced ? 0 : idx * 0.32,
+                    ease: MAGIC_EASE,
+                  }}
+                  className="card-surface flex flex-col overflow-hidden"
+                >
+                  <ArtworkImage
+                    src={art.image_thumb_400}
+                    fullSrc={art.image_full}
+                    fallbackSrc={art.image_fallback}
+                    alt={title}
+                    dominantTone={art.dominant_tone}
+                    variant="card"
+                    aspectClassName="aspect-[4/3]"
+                  />
+                  <div className="flex flex-1 flex-col justify-between p-5 space-y-4">
+                    <div className="space-y-2.5">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--color-accent)]">
+                        {entry.routeLabel}
+                      </p>
+                      <blockquote className="font-display text-lg italic leading-snug text-[var(--color-ink)]">
+                        {entry.voice}
+                      </blockquote>
+                    </div>
+
+                    <div className="space-y-3 border-t border-[var(--color-border)] pt-3">
+                      <p className="font-mono text-[11px] leading-snug text-[var(--color-muted)]">
+                        <strong className="font-semibold text-[var(--color-ink)]">
+                          {title}
+                        </strong>{' '}
+                        · {date} · {art.museum.name}
+                      </p>
+                      <Link
+                        to={`/object/${encodeURIComponent(art.id)}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          runViewTransition(
+                            () => navigate(`/object/${encodeURIComponent(art.id)}`),
+                            'forward'
+                          );
+                        }}
+                        className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--color-ink)] hover:text-[var(--color-accent)] hover:underline"
+                      >
+                        <span>{copy.voices.openRecord}</span>
+                      </Link>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* =====================================================================
           ACT 2 (CALIZA CHAPTER): TWO26 SPLIT-WORD STEPS
@@ -416,22 +284,22 @@ export function HomePage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="font-mono-label text-[var(--color-muted)]">
-                [ ACTO 02 · CÓMO FUNCIONA LA EXPEDICIÓN ]
+                {copy.steps.kicker}
               </p>
               <h2
                 id="how-expedition-works"
                 className="mt-2 font-display heading-chapter font-medium leading-[1.02] text-[var(--color-ink)]"
               >
-                Tres pasos sin barreras
+                {copy.steps.heading}
               </h2>
             </div>
             <p className="max-w-md text-sm text-[var(--color-muted)]">
-              Sin cuentas, sin muros de registro y con cada pieza enlazada a su catálogo institucional original.
+              {copy.steps.intro}
             </p>
           </div>
 
           <div className="grid gap-8 border-t border-[var(--color-border)] pt-10 md:grid-cols-3">
-            {SPLIT_WORD_STEPS.map((step, idx) => (
+            {copy.steps.items.map((step, idx) => (
               <motion.div
                 key={step.num}
                 initial={prefersReduced ? false : { opacity: 0, y: 16 }}
@@ -470,17 +338,17 @@ export function HomePage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="font-mono-label text-[#524b42]">
-                  [ ACTO 03 · SELECCIÓN CURATORIAL ]
+                  {copy.curation.kicker}
                 </p>
                 <h2
                   id="featured-six-heading"
                   className="mt-2 font-display heading-chapter font-medium leading-[1.04] text-[#141413]"
                 >
-                  Seis piezas para abrir la conversación
+                  {copy.curation.heading}
                 </h2>
               </div>
               <span className="font-mono text-xs text-[#524b42]">
-                6 DE {objects.length} OBRAS DEL ARCHIVO
+                {copy.curation.counter(featuredSix.length, objects.length)}
               </span>
             </div>
 
@@ -519,7 +387,7 @@ export function HomePage() {
                 }}
                 className="group inline-flex items-center gap-2 font-display text-2xl font-medium italic text-[#141413] underline decoration-[#141413]/35 underline-offset-8 transition-colors hover:decoration-[#b52f21] sm:text-3xl"
               >
-                <span>Podríamos seguir, pero hay una colección entera para eso</span>
+                <span>{copy.curation.teasingLine}</span>
                 <ArrowRight
                   className="h-6 w-6 transition-transform duration-300 group-hover:translate-x-1"
                   aria-hidden="true"
@@ -532,7 +400,7 @@ export function HomePage() {
           <div className="space-y-5 border-t border-[#141413]/15 pt-10">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="font-mono-label text-[#524b42]">
-                [ KIT DEL EXPLORADOR · HERRAMIENTAS DE SALA ]
+                {copy.curation.kitKicker}
               </p>
               <RoomModeSwitcher compact />
             </div>
@@ -540,16 +408,16 @@ export function HomePage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <button
                 type="button"
-                onClick={() => runViewTransition(() => navigate('/games#guardian'), 'forward')}
+                onClick={() => runViewTransition(() => navigate('/games#geografia'), 'forward')}
                 className="pressable flex flex-col justify-between gap-4 rounded-[10px] border border-[#b52f21]/35 bg-[#f7f6f2] p-5 text-left hover:border-[#b52f21] cursor-pointer"
               >
                 <Sparkles className="h-5 w-5 text-[#b52f21]" aria-hidden="true" />
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[#b52f21]">
-                    NUEVO · 90 SEGUNDOS
+                    {copy.curation.cards.expedition.tag}
                   </p>
                   <p className="mt-1 font-display text-lg font-medium text-[#141413]">
-                    Guardián de la colección
+                    {copy.curation.cards.expedition.title}
                   </p>
                 </div>
               </button>
@@ -562,10 +430,10 @@ export function HomePage() {
                 <Compass className="h-5 w-5 text-[#141413]" aria-hidden="true" />
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[#524b42]">
-                    RETO GEOGRÁFICO + PERFIL
+                    {copy.curation.cards.challenge.tag}
                   </p>
                   <p className="mt-1 font-display text-lg font-medium text-[#141413]">
-                    ¿De dónde viene? ¿Dónde está hoy?
+                    {copy.curation.cards.challenge.title}
                   </p>
                 </div>
               </button>
@@ -578,10 +446,10 @@ export function HomePage() {
                 <Layers className="h-5 w-5 text-[#141413]" aria-hidden="true" />
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[#524b42]">
-                    CURADURÍA PROPIA
+                    {copy.curation.cards.curation.tag}
                   </p>
                   <p className="mt-1 font-display text-lg font-medium text-[#141413]">
-                    Crea y comparte tu galería
+                    {copy.curation.cards.curation.title}
                   </p>
                 </div>
               </button>
@@ -594,10 +462,10 @@ export function HomePage() {
                 <Map className="h-5 w-5 text-[#141413]" aria-hidden="true" />
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[#524b42]">
-                    4 000 AÑOS EN CAPÍTULOS
+                    {copy.curation.cards.timeline.tag}
                   </p>
                   <p className="mt-1 font-display text-lg font-medium text-[#141413]">
-                    Línea de tiempo viva
+                    {copy.curation.cards.timeline.title}
                   </p>
                 </div>
               </button>
@@ -615,13 +483,13 @@ export function HomePage() {
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
           <div className="max-w-2xl space-y-3">
             <p className="font-mono-label text-[#b8b5ad]">
-              [ ACTO 04 · PARA LOS MUSEOS ]
+              {copy.museums.kicker}
             </p>
             <h2 className="font-display heading-chapter font-medium leading-[1.04]">
-              La repatriación digital empieza con metadatos legibles.
+              {copy.museums.heading}
             </h2>
             <p className="text-sm leading-relaxed text-[#b8b5ad] sm:text-base">
-              {objects.length} obras integradas · 3 museos · datos abiertos y enlaces verificables. Consulta la tabla de equivalencias y las recomendaciones técnicas.
+              {copy.museums.summary(objects.length, new Set(objects.map(o => o.museum.id)).size)}
             </p>
           </div>
 
@@ -633,7 +501,7 @@ export function HomePage() {
             }}
             className="pressable inline-flex h-12 shrink-0 items-center gap-2 rounded-[8px] bg-[#f7f6f2] px-6 text-sm font-medium text-[#141413] hover:bg-[#e3dfd4]"
           >
-            <span>Abrir Para los museos</span>
+            <span>{copy.museums.cta}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
@@ -641,5 +509,163 @@ export function HomePage() {
 
       <QuickViewDrawer artwork={quickViewItem} onClose={() => setQuickViewItem(null)} />
     </div>
+  );
+}
+
+interface HomeHeroSectionProps {
+  activeHero: ArtworkObject;
+  activeHeroSpec: ReturnType<typeof buildResponsiveImageSources>;
+  heroArtworks: ArtworkObject[];
+  heroIndex: number;
+  onSelectHero: (index: number) => void;
+  onNavigate: (target: string) => void;
+}
+
+/**
+ * Héroe del Inicio (T-051): mismo lenguaje que la portada (papel, Newsreader, rótulos en mono).
+ * Una sola acción primaria; la pieza en portada con su cartela; cifras que salen de los datos y no
+ * cambian de sitio mientras se sincroniza el catálogo.
+ */
+function HomeHeroSection({ activeHero, activeHeroSpec, heroArtworks, heroIndex, onSelectHero, onNavigate }: HomeHeroSectionProps) {
+  const location = useLocation();
+  const { tr, lang } = useLanguage();
+  const t = tr.homeHero;
+  const copy = copyHome(lang);
+  const heroNumber = useMemo(() => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'es-MX'), [lang]);
+  const { objects, curatedObjects, syncing, syncFailed } = useCollection();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  useEffect(() => {
+    if (location.state?.fromDoor) titleRef.current?.focus({ preventScroll: true });
+  }, [location.key, location.state]);
+
+  const curatedCount = curatedObjects?.length ?? 0;
+  // El catálogo solo se cuenta cuando la API respondió: mientras tanto la cifra no salta de 19 a 751.
+  const catalogReady = Boolean(curatedObjects) && !syncing && !syncFailed && objects !== curatedObjects;
+  const catalog = useMemo(() => catalogStats(objects), [objects]);
+
+  const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const n = heroArtworks.length;
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % n
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i - 1 + n) % n
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? n - 1
+      : null;
+    if (next === null) return;
+    e.preventDefault();
+    onSelectHero(next);
+    tabRefs.current[next]?.focus();
+  };
+
+  const activeHeroTitle = localizedTitle(activeHero, lang).text;
+  const activeHeroCulture = translateCulture(activeHero.culture, lang);
+  const activeHeroDate = translateEraSuffix(activeHero.date_label, lang);
+  const place = [activeHeroCulture, activeHeroDate].filter(Boolean).join(' · ');
+
+  return (
+    <section aria-labelledby="home-hero-title" className="home-hero">
+      <div className="home-hero__copy">
+        <p className="home-hero__kicker">{t.kicker}</p>
+        <h1 id="home-hero-title" ref={titleRef} tabIndex={-1} className="home-hero__title">
+          {t.title}
+        </h1>
+        <p className="home-hero__sub">{t.subtitle}</p>
+        <button type="button" className="home-hero__cta" onClick={() => onNavigate('/map')}>
+          {t.cta}
+          <ArrowRight size={18} aria-hidden="true" />
+        </button>
+
+      </div>
+
+      <div className="home-hero__work">
+        <figure
+          className="home-hero__plate"
+          id="home-hero-panel"
+          role={heroArtworks.length > 1 ? 'tabpanel' : undefined}
+          aria-labelledby={heroArtworks.length > 1 ? `home-hero-tab-${heroIndex}` : undefined}
+        >
+          <div className="home-hero__frame">
+            <img
+              key={activeHero.id}
+              data-testid="home-hero-img"
+              src={activeHeroSpec.src}
+              srcSet={activeHeroSpec.srcSet}
+              sizes="(max-width: 899px) 92vw, 40vw"
+              fetchPriority="high"
+              loading="eager"
+              decoding="async"
+              onError={(e) => {
+                if (activeHeroSpec.fallbackSrc && e.currentTarget.src !== activeHeroSpec.fallbackSrc) {
+                  e.currentTarget.src = activeHeroSpec.fallbackSrc;
+                  e.currentTarget.removeAttribute('srcset');
+                }
+              }}
+              alt={copy.hero.artworkAlt(activeHeroTitle, activeHeroCulture, activeHero.museum.name)}
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <figcaption className="home-hero__label">
+            <span className="home-hero__label-place">{place}</span>
+            <span className="home-hero__label-title">{activeHeroTitle}</span>
+            <span className="home-hero__label-museum">{activeHero.museum.name}</span>
+            <Link className="home-hero__record" to={`/object/${activeHero.id}`}>
+              {t.openRecord}
+              <span className="sr-only">{copy.hero.openRecordAria(activeHeroTitle)}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </figcaption>
+        </figure>
+
+        {heroArtworks.length > 1 && (
+          <div className="home-hero__tabs" role="tablist" aria-label={t.selectorLabel}>
+            {heroArtworks.map((art, i) => (
+              <button
+                key={art.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                id={`home-hero-tab-${i}`}
+                type="button"
+                role="tab"
+                aria-selected={i === heroIndex}
+                aria-controls="home-hero-panel"
+                tabIndex={i === heroIndex ? 0 : -1}
+                onClick={() => onSelectHero(i)}
+                onKeyDown={(e) => onTabKeyDown(e, i)}
+                className="home-hero__tab"
+              >
+                <span className="home-hero__tab-num">0{i + 1}</span>
+                <span>{translateCulture(art.culture, lang)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* T-061: después de la lámina en el DOM; en móvil la obra y su cartela llegan antes que las cifras. */}
+      <dl className="home-hero__stats" aria-busy={syncing || !curatedObjects}>
+        <div>
+          <dt>{t.curated}</dt>
+          <dd>
+            <b>{curatedCount ? heroNumber.format(curatedCount) : '—'}</b>
+            <span>{curatedCount ? t.pieces(curatedCount) : t.syncing}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>{t.catalog}</dt>
+          <dd>
+            <b>{catalogReady ? heroNumber.format(catalog.total) : '—'}</b>
+            <span>
+              {catalogReady
+                ? `${t.pieces(catalog.total)} ${t.fromMuseums(catalog.museums)}`
+                : syncFailed
+                  ? t.syncFailed
+                  : t.syncing}
+            </span>
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }

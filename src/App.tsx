@@ -1,43 +1,50 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { CollectionProvider } from './context/CollectionContext';
-import { LanguageProvider } from './context/LanguageContext';
 import { DoorPage } from './routes/DoorPage';
+import { preloadRoute, routeModules } from './routes/route-modules';
+import { AppShellRoute, HomeRoute, preloadShell } from './routes/interior';
 
 // Lazy-load AppShell + every interior route so the Door entrance downloads zero interior JS/JSON
-const AppShell = lazy(() =>
-  import('./components/layout/AppShell').then((m) => ({ default: m.AppShell }))
-);
-const HomePage = lazy(() =>
-  import('./routes/HomePage').then((m) => ({ default: m.HomePage }))
-);
-const MapPage = lazy(() =>
-  import('./routes/MapPage').then((m) => ({ default: m.MapPage }))
-);
-const CollectionPage = lazy(() =>
-  import('./routes/CollectionPage').then((m) => ({ default: m.CollectionPage }))
-);
-const ObjectDetailPage = lazy(() =>
-  import('./routes/ObjectDetailPage').then((m) => ({ default: m.ObjectDetailPage }))
-);
-const TimelinePage = lazy(() =>
-  import('./routes/TimelinePage').then((m) => ({ default: m.TimelinePage }))
-);
-const GamesPage = lazy(() =>
-  import('./routes/GamesPage').then((m) => ({ default: m.GamesPage }))
-);
-const MuseumsPage = lazy(() =>
-  import('./routes/MuseumsPage').then((m) => ({ default: m.MuseumsPage }))
-);
-const LegalPage = lazy(() =>
-  import('./routes/LegalPage').then((m) => ({ default: m.LegalPage }))
-);
+// AppShell e Inicio se precargan desde la portada y no suspenden al llegar (T-051, routes/interior.ts).
+const AppShell = AppShellRoute;
+const HomePage = HomeRoute;
+const MapPage = lazy(routeModules.map);
+const CollectionPage = lazy(routeModules.collection);
+const ObjectDetailPage = lazy(routeModules.object);
+const TimelinePage = lazy(routeModules.timeline);
+const GamesPage = lazy(routeModules.games);
+const MuseumsPage = lazy(routeModules.museums);
+const ColophonPage = lazy(routeModules.colofon);
+const LegalPage = lazy(routeModules.legal);
+
+// T-052: en un enlace directo a una sala interior, el chunk de la sala se pedía recién cuando AppShell
+// terminaba de cargar y pintar (dos viajes en cadena). Se piden a la vez; la Puerta (/) sigue sin bajar nada interior.
+if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+  preloadShell();
+  preloadRoute(window.location.pathname);
+}
+
+const LEGAL_ROUTES = [
+  { path: '/derechos-de-autor', section: 'copyright' },
+  { path: '/privacidad', section: 'privacy' },
+  { path: '/aviso-legal', section: 'legal' },
+] as const;
+
+/** Lee el idioma sin cargar lib/i18n (el peso de la portada importa). */
+function storedLangIsEnglish(): boolean {
+  try {
+    return window.localStorage.getItem('amatohtli-lang') === 'en';
+  } catch {
+    return false;
+  }
+}
 
 function RouteLoadingFallback() {
   return (
     <div
       role="status"
-      aria-label="Cargando sección"
+      aria-label={storedLangIsEnglish() ? 'Loading section' : 'Cargando sección'}
       className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-6"
     >
       <div className="h-8 w-64 animate-pulse rounded bg-[var(--color-surface)]" />
@@ -56,8 +63,7 @@ function RouteLoadingFallback() {
 export default function App() {
   return (
     <BrowserRouter>
-      <LanguageProvider>
-        <CollectionProvider>
+      <CollectionProvider>
         <Routes>
           <Route path="/" element={<DoorPage />} />
           <Route
@@ -124,34 +130,28 @@ export default function App() {
               }
             />
             <Route
-              path="/derechos-de-autor"
+              path="/colofon"
               element={
                 <Suspense fallback={<RouteLoadingFallback />}>
-                  <LegalPage section="copyright" />
+                  <ColophonPage />
                 </Suspense>
               }
             />
-            <Route
-              path="/privacidad"
-              element={
-                <Suspense fallback={<RouteLoadingFallback />}>
-                  <LegalPage section="privacy" />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/aviso-legal"
-              element={
-                <Suspense fallback={<RouteLoadingFallback />}>
-                  <LegalPage section="legal" />
-                </Suspense>
-              }
-            />
+            {LEGAL_ROUTES.map((route) => (
+              <Route
+                key={route.path}
+                path={route.path}
+                element={
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <LegalPage section={route.section} />
+                  </Suspense>
+                }
+              />
+            ))}
           </Route>
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
-        </CollectionProvider>
-      </LanguageProvider>
+      </CollectionProvider>
     </BrowserRouter>
   );
 }

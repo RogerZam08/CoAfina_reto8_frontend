@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/crowd-walk.css";
 
 /*
  * AMATOHTLI v4 — "Caliza y Obsidiana" Design System
@@ -79,9 +80,6 @@
 
 /* Guarantee runtime availability of typography & motion tokens on :root */
 :root {
-  color-scheme: light;
-  accent-color: var(--color-accent);
-  scrollbar-color: var(--color-muted) var(--color-surface);
   --text-hero: clamp(3rem, 7.6vw, 6.25rem);
   --text-chapter: clamp(2.1rem, 4.4vw, 3.75rem);
   --text-section: clamp(1.6rem, 2.8vw, 2.5rem);
@@ -91,12 +89,43 @@
   --ease-parallax: cubic-bezier(0.7, 0.05, 0.13, 1);
 }
 
-.heading-hero {
-  font-size: clamp(2.75rem, 7.2vw, 6rem);
+/*
+ * T-055 · Escala tipográfica común: dos roles de título y nada más.
+ *   display  → umbral y relato (Inicio, Línea de tiempo): 44 px a 390, 88 px a 1440.
+ *   section  → explorar y consultar (Mapa, Colección, Expedición, Museos, Colofón): 32 / 56 px.
+ * Mismo peso (500) y tracking por rol. Detalle no usa estos roles (decisión de Kepler).
+ * Lectura móvil: 16 px (--type-read). Etiqueta operativa: 12–13 px (--type-label).
+ */
+:root {
+  --type-display-size: clamp(2.75rem, 6.1vw, 5.5rem);
+  --type-display-leading: 0.96;
+  --type-display-tracking: -0.04em;
+  --type-section-size: clamp(2rem, 3.9vw, 3.5rem);
+  --type-section-leading: 1.02;
+  --type-section-tracking: -0.03em;
+  --type-title-weight: 500;
+  --type-read: 1rem;
+  --type-label: 0.75rem;
 }
 
+.type-display,
+.heading-hero {
+  font-family: var(--font-display);
+  font-size: var(--type-display-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-display-leading);
+  letter-spacing: var(--type-display-tracking);
+  text-wrap: balance;
+}
+
+.type-section,
 .heading-chapter {
-  font-size: clamp(2rem, 4.2vw, 3.5rem);
+  font-family: var(--font-display);
+  font-size: var(--type-section-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-section-leading);
+  letter-spacing: var(--type-section-tracking);
+  text-wrap: balance;
 }
 
 .heading-section {
@@ -107,7 +136,6 @@
    MODO DE SALA — Night Drive 6 Lighting Grades (CSS-only token re-grading)
    ========================================================================== */
 :root[data-room-mode="noche"] {
-  color-scheme: dark;
   --color-canvas: #121211;
   --color-canvas-elevated: #1b1b19;
   --color-surface: #252421;
@@ -120,12 +148,10 @@
   --color-primary: #f4f2ec;
   --color-primary-hover: #dcd9d0;
   --color-primary-soft: #262522;
-  --color-accent: #c83b2b;
-  --color-accent-hover: #b52f21;
+  --color-accent: #e55847;
+  --color-accent-hover: #f07465;
   --color-accent-soft: #381d19;
   --color-ochre-text: #e2b25c;
-  accent-color: var(--color-accent);
-  scrollbar-color: var(--color-muted) var(--color-surface);
 }
 
 :root[data-room-mode="jade"] {
@@ -218,7 +244,7 @@
 
   .font-mono-label {
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: var(--type-label, 0.75rem);
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
@@ -251,6 +277,14 @@
     box-shadow 400ms var(--ease-magic),
     border-color 300ms var(--ease-magic),
     background-color 300ms var(--ease-magic);
+}
+
+.journey-chapter[data-chapter-reached="true"] {
+  border-color: var(--color-border-strong);
+}
+
+.journey-chapter[aria-current="step"] {
+  border-color: var(--color-accent);
 }
 
 .card-surface-interactive:hover {
@@ -311,22 +345,24 @@
 
 /* ==========================================================================
    SIGNATURE GESTURE 3 (197 Historias Ilustradas) — Scroll-Painted Text
-   Paragraphs start muted mist and fill with solid ink via --paint (0% -> 100%)
+   Paragraphs start with readable ink and gain intensity via --paint.
    ========================================================================== */
-.scroll-paint-text {
-  --paint: 0%;
-  --paint-ink: var(--color-ink);
-  --paint-muted: color-mix(in srgb, var(--color-ink) 26%, transparent);
-  background-image: linear-gradient(
-    to bottom,
-    var(--paint-ink) 0%,
-    var(--paint-ink) var(--paint),
-    var(--paint-muted) calc(var(--paint) + 0.8em),
-    var(--paint-muted) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) and (color: color-mix(in srgb, black 72%, transparent)) {
+    .scroll-paint-text {
+      --paint: 18%;
+      --paint-muted: color-mix(in srgb, currentColor 72%, transparent);
+      background-image: linear-gradient(
+        to bottom,
+        currentColor 0%,
+        currentColor var(--paint),
+        var(--paint-muted) calc(var(--paint) + 0.8em),
+        var(--paint-muted) 100%
+      );
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  }
 }
 
 /* Passing-bar title reveal (197) */
@@ -370,7 +406,7 @@
 }
 
 .shutter-card-closing .shutter-card-overlay {
-  animation: shutter-close 350ms var(--ease-magic) var(--shutter-delay, 0ms) forwards;
+  animation: shutter-close 90ms var(--ease-magic) var(--shutter-delay, 0ms) forwards;
 }
 
 @keyframes shutter-close {
@@ -571,14 +607,6 @@
     scroll-behavior: auto;
   }
 
-  .scroll-paint-text {
-    --paint: 100% !important;
-    background-image: none !important;
-    -webkit-background-clip: border-box !important;
-    background-clip: border-box !important;
-    color: var(--color-ink) !important;
-  }
-
   .marquee-track,
   .marquee-track-slow,
   .map-fragment-drift,
@@ -622,8 +650,38 @@
 
 .door-route-rise {
   transition:
-    opacity 520ms var(--ease-magic),
-    transform 520ms var(--ease-magic);
+    opacity 280ms var(--ease-magic),
+    transform 280ms var(--ease-magic);
+}
+
+/* v7 Idea #4: Ficha transparente tactile flip card (respects prefers-reduced-motion) */
+.ficha-flip-scene {
+  perspective: 1200px;
+}
+
+.ficha-flip-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 520ms var(--ease-magic);
+}
+
+.ficha-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.ficha-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ficha-flip-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-flip-inner {
+    transition: none !important;
+  }
 }
 
 .zoom-lens-ring {
@@ -638,24 +696,7 @@
   backdrop-filter: blur(6px);
 }
 
-@keyframes crowd-step {
-  0%,
-  100% {
-    transform: translateY(0px) rotate(-2deg);
-  }
-  50% {
-    transform: translateY(-2.5px) rotate(2deg);
-  }
-}
-
-.crowd-figure-walk {
-  animation: crowd-step 1.15s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center bottom;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .crowd-figure-walk,
   .crowd-bob-2frame,
   .ribbon-marquee-track,
   .challenge-card-shake,
@@ -775,141 +816,183 @@
 }
 
 /* ==========================================================================
-   MODERN WEB GUIDANCE: Accessibility, Native Dialogs, Tables, Validation
+   V9 FINAL PASS — 240px Living Damask, 2-Frame Crafted Walk Cycle (500ms/650ms),
+   Left-to-Right Seamless Footer Procession (36s), & Geography Museum Pulse
    ========================================================================== */
-
-.visually-hidden:where(:not(:focus-within, :active)) {
-  position: absolute !important;
-  clip-path: inset(50%) !important;
-  overflow: hidden !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: -1px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  white-space: nowrap !important;
-}
-
-/* Prevent underlying page scrolling over ::backdrop or inside modal <dialog> */
-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  background-color: rgb(20 20 19 / 0.55);
-  backdrop-filter: blur(2px);
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-/* Defer off-screen heavy layout work strictly below the fold */
-.deferred-section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 380px;
-}
-
-/* Post-interaction form validation (excluding range sliders) */
-:is(input, select, textarea):not(input[type="range"]):is(:user-invalid, .user-invalid-fallback) {
-  border-color: var(--color-accent) !important;
-}
-
-:is(input, select, textarea):not(input[type="range"]):user-valid {
-  border-color: #188038;
-}
-
-/* Container-responsive accessible data tables */
-.table-wrapper {
-  overflow: auto;
-  max-inline-size: 100%;
-  container-type: inline-size;
-}
-
-.responsive-data-table {
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.responsive-data-table tbody th[scope="row"] {
-  position: sticky;
-  inset-inline-start: 0;
-  background-color: var(--color-canvas-elevated);
-  z-index: 1;
-}
-
-@container (width < 580px) {
-  .responsive-data-table,
-  .responsive-data-table thead,
-  .responsive-data-table tbody,
-  .responsive-data-table tr,
-  .responsive-data-table th,
-  .responsive-data-table td {
-    display: block;
-    width: 100%;
+@keyframes damask-diagonal-drift {
+  from {
+    transform: translate3d(0, 0, 0);
   }
-
-  .responsive-data-table {
-    min-width: 0 !important;
+  to {
+    transform: translate3d(240px, 240px, 0);
   }
+}
 
-  .responsive-data-table thead {
+.damask-drift-layer {
+  animation: damask-diagonal-drift 72s linear infinite;
+  will-change: transform;
+}
+
+/* T-015: cruce de la sala; --cross-from/--cross-to y la duración los calcula LivingDamask. */
+@keyframes walker-cross {
+  from {
+    transform: translate3d(var(--cross-from), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--cross-to), 0, 0);
+  }
+}
+
+/* Fix 2: Footer infinite LEFT -> RIGHT walking procession (duración real en SiteFooter, T-015) */
+@keyframes footer-crowd-loop-ltr {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.footer-crowd-track {
+  display: flex;
+  width: max-content;
+  animation: footer-crowd-loop-ltr 36s linear infinite;
+  will-change: transform;
+}
+
+.footer-crowd-strip:hover .footer-crowd-track,
+.footer-crowd-strip[data-paused='true'] .footer-crowd-track,
+.footer-crowd-strip[data-paused='true'] .pz-fig .j,
+.footer-crowd-strip:hover [class*='cw-j-'] {
+  /* Pausar solo el desfile dejaría a las figuras caminando en el sitio (patinando). */
+  animation-play-state: paused;
+}
+
+/* T-055: con movimiento reducido, pose estática (pista quieta, figuras sin paso) y sin botón de pausa. */
+@media (prefers-reduced-motion: reduce) {
+  .footer-crowd-track,
+  .footer-crowd-strip .pz-fig .j {
+    animation: none !important;
+  }
+  .footer-crowd-pause {
     display: none;
   }
+}
 
-  .responsive-data-table tr {
-    margin-block-end: 0.75rem;
-    border-bottom: 1px solid var(--color-border);
-    padding-block-end: 0.5rem;
+/* Fix 4: Single 600ms --ease-osmo pulse on the 2 museum drop targets once origin is pinned */
+@keyframes geo-museum-pulse-once {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    box-shadow: 0 0 0 0 rgba(240, 116, 101, 0.72);
   }
-
-  .responsive-data-table tbody th[scope="row"] {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 2;
-    background-color: var(--color-surface);
+  45% {
+    transform: translate(-50%, -50%) scale(1.07);
+    box-shadow: 0 0 0 14px rgba(240, 116, 101, 0);
   }
-
-  .responsive-data-table td[data-label]::before {
-    content: attr(data-label) ": ";
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    margin-block-end: 0.2rem;
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    box-shadow: 0 0 0 0 rgba(240, 116, 101, 0);
   }
 }
 
-/* Non-color border indicator for [aria-selected="true"] tabs */
-[role="tab"][aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  border-block-end: 3px solid currentColor;
+.geo-museum-pulse {
+  animation: geo-museum-pulse-once 600ms var(--ease-osmo) 1;
 }
 
-@media (pointer: coarse) {
-  .coarse-target {
-    min-block-size: 44px;
-    min-inline-size: 44px;
+@media (prefers-reduced-motion: reduce) {
+  .damask-drift-layer,
+  .footer-crowd-track,
+  .geo-museum-pulse {
+    animation: none !important;
   }
-}
-
-@media (forced-colors: active) {
-  .card-surface,
-  dialog:modal {
-    border: 1px solid CanvasText;
-  }
-
-  :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 3px solid Highlight;
-    outline-offset: 2px;
-  }
-
-  [aria-pressed="true"],
-  [aria-selected="true"] {
-    outline: 2px solid Highlight;
+  .footer-crowd-track {
+    transform: translate3d(0, 0, 0) !important;
   }
 }
 
+/* T-028 · Díptico de la sala oscura */
+.entry-room { position:relative; isolation:isolate; height:100dvh; min-height:430px; overflow:hidden; background:#141413; color:#f7f6f2; }
+.entry-mast,.entry-foot { position:absolute; inset-inline:4%; display:flex; align-items:center; justify-content:space-between; gap:1rem; z-index:2; }
+.entry-mast { top:2%; }
+.entry-mast span,.entry-type p,.entry-kicker,.entry-foot,.entry-panels small { font:500 .75rem/1.5 var(--font-mono), monospace; letter-spacing:.09em; }
+.entry-mast span,.entry-type p,.entry-kicker { text-transform:uppercase; }
+.entry-mast a,.entry-grip,.entry-actions button { display:inline-flex; align-items:center; justify-content:center; gap:.75rem; min-height:44px; padding:.65rem 1.25rem; border:1px solid #f7f6f282; border-radius:4rem; cursor:pointer; }
+.entry-mast a { background:#141413; }
+.entry-panels { position:absolute; inset:12% 10% 17%; display:flex; gap:3px; pointer-events:none; }
+.entry-panels figure { flex:1; min-width:0; position:relative; background:#282522; overflow:hidden; transition:transform 260ms var(--ease-osmo); }
+.entry-panels img { width:100%; height:100%; object-fit:cover; }
+.entry-panels figure::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,#141413dd,transparent 30%,#14141399 52%,transparent 90%); }
+.entry-panels figcaption { position:absolute; bottom:4%; left:6%; z-index:1; font:500 clamp(18px,2.1vw,32px)/1.15 var(--font-display); }
+.entry-panels small { display:block; margin-top:.3rem; letter-spacing:.03em; }
+.entry-type,.entry-grip { position:absolute; left:50%; translate:-50% -50%; text-align:center; }
+.entry-type { top:44%; pointer-events:none; text-shadow:0 2px 20px #141413; }
+.entry-type h1 { margin:.18em 0 0; font:500 clamp(60px,11vw,144px)/.86 var(--font-display); letter-spacing:-.04em; }
+.entry-grip { top:62%; background:#b52f21; color:white; white-space:nowrap; touch-action:none; }
+.entry-room :focus-visible,.entry-actions button:focus-visible { outline:3px solid #f7f6f2; outline-offset:4px; }
+.entry-foot { bottom:1.2%; justify-content:center; font-size:.75rem; }
+.entry-statement { font:500 clamp(44px,6.6vw,98px)/.96 var(--font-display); letter-spacing:-.04em; }
+.entry-statement span { display:block; }
+.entry-actions { display:flex; flex-wrap:wrap; gap:.65rem; }
+.entry-actions button:last-child { background:#141413bf; color:#f7f6f2; }
+@media(prefers-reduced-motion:no-preference) {
+  .entry-type p,.entry-type h1,.entry-statement span { animation:entry-line 800ms var(--ease-osmo) both; }
+  .entry-type h1,.entry-statement span+span { animation-delay:100ms; }
+  @keyframes entry-line { from { transform:translateY(.35em); clip-path:inset(0 0 100%); } to { transform:none; clip-path:inset(-.2em); } }
+}
+@media(max-width:639px) {
+  .entry-panels { inset:13% 4% 18%; }
+  .entry-mast span,.entry-foot { font-size:.6875rem; }
+  .entry-foot { text-align:center; justify-content:center; flex-wrap:wrap; gap:.2rem .75rem; }
+}
 
+@keyframes shell-sheet-in {
+  from {
+    transform: translateY(var(--sheet-offset));
+    opacity: 0.92;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes shell-veil-out {
+  from { opacity: 0.35; }
+  to { opacity: 0; }
+}
+
+.shell-sheet {
+  --sheet-offset: 8vh;
+  animation: shell-sheet-in 450ms var(--ease-osmo);
+}
+
+[data-transition-dir="back"] > .shell-sheet {
+  --sheet-offset: -8vh;
+  animation-duration: 300ms;
+}
+
+.shell-veil {
+  opacity: 0;
+  animation: shell-veil-out 250ms var(--ease-osmo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-sheet,
+  [data-transition-dir="back"] > .shell-sheet,
+  .shell-veil {
+    animation: none;
+  }
+}
+
+/* T-028 + T-029: al entrar desde la puerta, Inicio no repite la animación de hoja */
+.shell-sheet--from-door,
+.shell-veil--from-door {
+  animation: none;
+}
+
+/* T-057: el h1 (o <main>) al que AppShell lleva el foco al cambiar de ruta no es un control:
+   no necesita anillo, solo ser el punto de partida del teclado y del lector de pantalla. */
+[data-route-focus]:focus,
+[data-route-focus]:focus-visible {
+  outline: none;
+}

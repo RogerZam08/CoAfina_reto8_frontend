@@ -8,16 +8,26 @@ import {
   DrawerTitle,
 } from '@ui-sdk/react/drawer';
 import { ArrowRight, Bookmark, ExternalLink, X } from 'lucide-react';
-import { INGESTION_CHANNEL_LABELS, hasRealDimensions, inferIngestionChannel, type ArtworkObject } from '../../lib/schema';
-import { safeExternalUrl } from '../../lib/url-safety';
+import type { ArtworkObject } from '../../lib/schema';
 import { useCollection } from '../context/CollectionContext';
 import { runViewTransition } from '../../lib/view-transition';
 import { ArtworkImage } from './ui/ArtworkImage';
 import { Button } from './ui/Button';
+import { useLanguage } from '../context/LanguageContext';
+import { getCollectionCopy, inventoryTagLang } from '../../lib/copy-collection';
+import { translateCulture,
+  descriptionLangNote,
+  localizedTitle,
+  translateEraSuffix,
+  translateMaterial,
+  translatePlace,
+} from '../../lib/i18n-data';
+import { translateRegionLabel } from '../../lib/i18n';
 
 interface QuickViewDrawerProps {
   artwork: ArtworkObject | null;
   onClose: () => void;
+  onOpenDetail?: (artwork: ArtworkObject) => void;
 }
 
 /**
@@ -25,16 +35,24 @@ interface QuickViewDrawerProps {
  * Displays the complete piece with object-contain framing without leaving the
  * grid; Escape closes the sheet and UI SDK restores focus to the trigger.
  */
-export function QuickViewDrawer({ artwork, onClose }: QuickViewDrawerProps) {
+export function QuickViewDrawer({ artwork, onClose, onOpenDetail }: QuickViewDrawerProps) {
   const navigate = useNavigate();
   const { isSaved, toggleSave } = useCollection();
+  const { lang } = useLanguage();
+  const copy = getCollectionCopy(lang).drawer;
+  const title = artwork ? localizedTitle(artwork, lang) : null;
+  const descNote = descriptionLangNote(lang);
 
   const saved = artwork ? isSaved(artwork.id) : false;
 
   const openFullExpediente = () => {
     if (!artwork) return;
-    const id = artwork.id;
     onClose();
+    if (onOpenDetail) {
+      onOpenDetail(artwork);
+      return;
+    }
+    const id = artwork.id;
     runViewTransition(() => navigate(`/object/${id}`), 'forward', { sourceArtworkId: id });
   };
 
@@ -53,19 +71,18 @@ export function QuickViewDrawer({ artwork, onClose }: QuickViewDrawerProps) {
             <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] px-6 py-4">
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-medium text-[var(--color-primary)]">
-                  {artwork.museum.name} · Inv. {artwork.inventory_number}
+                  {artwork.museum.name} · {inventoryTagLang(artwork, lang)}
                 </p>
                 <DrawerTitle className="font-display text-xl font-semibold leading-snug text-[var(--color-ink)]">
-                  {artwork.title_es}
+                  {title?.text}
                 </DrawerTitle>
                 <DrawerDescription className="text-xs text-[var(--color-muted)]">
-                  {artwork.title_original
-                    ? `Título original (${artwork.title_original_lang.toUpperCase()}): «${artwork.title_original}»`
-                    : INGESTION_CHANNEL_LABELS[artwork.ingestion_channel ?? inferIngestionChannel(artwork.museum.id)]}
+                  {title?.spanishFallback ? `${copy.spanishTitleMark}. ` : ''}
+                  {copy.originalTitle(artwork.title_original_lang.toUpperCase(), artwork.title_original)}
                 </DrawerDescription>
               </div>
               <DrawerClose
-                aria-label="Cerrar vista rápida"
+                aria-label={copy.closeAria}
                 className="pressable inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--color-border)] bg-[var(--color-canvas-elevated)] text-[var(--color-ink)] hover:bg-[var(--color-surface)] cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -78,7 +95,7 @@ export function QuickViewDrawer({ artwork, onClose }: QuickViewDrawerProps) {
                 src={artwork.image_thumb_400}
                 fullSrc={artwork.image_full}
                 fallbackSrc={artwork.image_fallback}
-                alt={`${artwork.title_es} — ${artwork.culture}, ${artwork.museum.name}`}
+                alt={getCollectionCopy(lang).card.imageAlt(title?.text ?? artwork.title_es, translateCulture(artwork.culture, lang), artwork.museum.name)}
                 dominantTone={artwork.dominant_tone}
                 variant="detail"
                 className="h-72 w-full rounded-[12px] p-3"
@@ -88,44 +105,46 @@ export function QuickViewDrawer({ artwork, onClose }: QuickViewDrawerProps) {
               <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
                 {artwork.description_es}
               </p>
+              {descNote && (
+                <p lang="en" className="-mt-3 text-xs italic text-[var(--color-muted)]">
+                  {descNote}
+                </p>
+              )}
 
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--color-border)] pt-4 text-sm">
                 <div>
-                  <dt className="text-xs text-[var(--color-muted)]">Cultura</dt>
-                  <dd className="font-medium text-[var(--color-ink)]">{artwork.culture}</dd>
+                  <dt className="text-xs text-[var(--color-muted)]">{copy.culture}</dt>
+                  <dd className="font-medium text-[var(--color-ink)]">{translateCulture(artwork.culture, lang)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[var(--color-muted)]">Datación</dt>
+                  <dt className="text-xs text-[var(--color-muted)]">{copy.dating}</dt>
                   <dd className="tabular-nums font-medium text-[var(--color-ink)]">
-                    {artwork.date_label}
+                    {translateEraSuffix(artwork.date_label, lang)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[var(--color-muted)]">Lugar de origen (región)</dt>
+                  <dt className="text-xs text-[var(--color-muted)]">{copy.origin}</dt>
                   <dd className="font-medium text-[var(--color-ink)]">
-                    {artwork.place_of_origin} ({artwork.region})
+                    {translatePlace(artwork.place_of_origin, lang)} ({translateRegionLabel(artwork.region, lang)})
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[var(--color-muted)]">Material y dimensiones</dt>
+                  <dt className="text-xs text-[var(--color-muted)]">{copy.materialDims}</dt>
                   <dd className="font-medium text-[var(--color-ink)]">
-                    {artwork.material}
-                    {hasRealDimensions(artwork.dimensions) ? ` · ${artwork.dimensions}` : ''}
+                    {translateMaterial(artwork.material, lang)} · {artwork.dimensions}
                   </dd>
                 </div>
               </dl>
 
-              {safeExternalUrl(artwork.source_url) && (
-                <a
-                  href={safeExternalUrl(artwork.source_url)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-primary)] hover:underline"
-                >
-                  <span>Ver registro permanente en el museo</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              )}
+              <a
+                href={artwork.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-primary)] hover:underline"
+              >
+                <span>{copy.permanentRecord}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
             </div>
 
             <div className="flex items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-canvas-elevated)] px-6 py-4">
@@ -135,10 +154,10 @@ export function QuickViewDrawer({ artwork, onClose }: QuickViewDrawerProps) {
                 className="flex-1"
               >
                 <Bookmark className={saved ? 'h-4 w-4 fill-current' : 'h-4 w-4'} aria-hidden="true" />
-                <span>{saved ? 'Guardada' : 'Guardar'}</span>
+                <span>{saved ? copy.saved : copy.save}</span>
               </Button>
               <Button variant="primary" onClick={openFullExpediente} className="flex-1">
-                <span>Abrir expediente</span>
+                <span>{copy.openRecord}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>

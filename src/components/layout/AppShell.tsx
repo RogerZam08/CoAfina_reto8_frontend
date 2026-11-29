@@ -1,13 +1,17 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router';
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigationType, useOutlet } from 'react-router';
+import { MotionConfig } from 'motion/react';
 import { SiteHeader } from './SiteHeader';
-import { RoomModeSwitcher } from '../RoomModeSwitcher';
-import { ExpeditionThread } from '../ExpeditionThread';
+import { SiteFooter } from './SiteFooter';
+import { LanguageProvider, useLanguage } from '../../context/LanguageContext';
+import '../procession/procession.css';
+import { JurorModeBar } from '../JurorModeBar';
 import { useCollection } from '../../context/CollectionContext';
+import { preloadRoute } from '../../routes/route-modules';
+import { routeTitle } from '../../../lib/route-titles';
+import { localizedTitle } from '../../../lib/i18n-data';
 import {
   consumeRouteTransitionIntent,
-  runViewTransition,
   type NavigationDirection,
 } from '../../../lib/view-transition';
 
@@ -15,94 +19,235 @@ const CommandPalette = lazy(() =>
   import('../ui/CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
 
-const PARALLAX_EASE = [0.7, 0.05, 0.13, 1] as const;
+function preloadLink(target: EventTarget | null, pathname: string, previousTarget?: EventTarget | null) {
+  const link = target instanceof Element ? target.closest<HTMLAnchorElement>('a[href]') : null;
+  if (!link || link.origin !== window.location.origin || link.pathname === pathname) return;
+  if (previousTarget instanceof Node && link.contains(previousTarget)) return;
+  preloadRoute(link.pathname);
+}
 
-// In-memory scroll map keyed by pathname so genuine back navigations restore exact scrollY
+// Browser traversal restores individual entries. Explicit «Volver» uses the last position of the route.
+const entryScrollPositions = new Map<string, number>();
 const routeScrollPositions = new Map<string, number>();
 
+/**
+ * T-033: el idioma ES/EN (trabajo de Anghelo) vive solo en el interior; la Puerta no carga
+ * el diccionario y su presupuesto de peso no cambia.
+ */
 export function AppShell() {
-  const { commandOpen, setCommandOpen, ensureLoaded } = useCollection();
+  return (
+    <LanguageProvider>
+      <AppShellFrame />
+    </LanguageProvider>
+  );
+}
+
+function AppShellFrame() {
+  const { commandOpen, setCommandOpen, ensureLoaded, loading, syncing, objects } = useCollection();
   const location = useLocation();
-  const navigate = useNavigate();
   const navigationType = useNavigationType();
   const outlet = useOutlet();
-  const prefersReduced = useReducedMotion();
+  const { lang } = useLanguage();
+  const skipLabel = lang === 'en' ? 'Skip to main content' : 'Ir al contenido principal';
 
   const [navDirection, setNavDirection] = useState<NavigationDirection>('forward');
-  const [veilVisible, setVeilVisible] = useState(false);
-  const lastPathRef = useRef<string>(location.pathname);
+  const activeEntry = useRef(location);
+  const entryIndex = useRef<number | undefined>(window.history.state?.idx);
+  const restoredScroll = useRef(false);
+  const waitingForMuseumCatalog = location.pathname === '/museums' && (loading || syncing);
+  // T-057: la restauración de foco Colección→Detalle→Atrás (T-032 Q08) manda sobre el foco de ruta.
+  const restoringFocus = useRef(false);
+  const lastFocusedPath = useRef(location.pathname);
+  const [routeAnnouncement, setRouteAnnouncement] = useState('');
 
-  // Continuously track current route's scroll position so leaving saves exact offset
+  // T-057 (WCAG 2.4.2): el título de la pestaña sigue a la ruta, al idioma y, en Detalle, a la pieza.
+  const objectId = useMemo(() => {
+    if (!location.pathname.startsWith('/object/')) return null;
+    const raw = location.pathname.slice('/object/'.length);
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw; // URL mal formada: el título cae a «Obra», sin romper la ruta.
+    }
+  }, [location.pathname]);
+  const objectTitle = useMemo(() => {
+    const artwork = objectId ? objects.find((o) => o.id === objectId) : undefined;
+    return artwork ? localizedTitle(artwork, lang).text : null;
+  }, [objectId, objects, lang]);
+  const documentTitle = routeTitle(location.pathname, lang, objectTitle);
   useEffect(() => {
-    const onScroll = () => {
-      routeScrollPositions.set(location.pathname, window.scrollY);
+    document.title = documentTitle;
+  }, [documentTitle]);
+
+  useLayoutEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+
+    const saveScroll = () => {
+      const { key, pathname } = activeEntry.current;
+      entryScrollPositions.set(key, window.scrollY);
+      routeScrollPositions.set(pathname, window.scrollY);
     };
+    const onScroll = () => {
+      // A scroll caused by DOM replacement must not overwrite the outgoing entry.
+      if ((window.history.state?.key ?? 'default') === activeEntry.current.key) saveScroll();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+        event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (link?.origin === window.location.origin && !link.hasAttribute('download') &&
+        (!link.target || link.target === '_self')) saveScroll();
+    };
+    // popstate already exposes the destination URL. Save under the last committed entry.
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('popstate', saveScroll, true);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      routeScrollPositions.set(location.pathname, window.scrollY);
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('popstate', saveScroll, true);
       window.removeEventListener('scroll', onScroll);
+      window.history.scrollRestoration = previousRestoration;
     };
-  }, [location.pathname]);
+  }, []);
 
-  // Ensure verified 19-object dataset is loaded as soon as any interior route mounts
   useEffect(() => {
     ensureLoaded();
   }, [ensureLoaded]);
 
-  /**
-   * Explicit 4-rule scroll contract (v6 Fix 2):
-   *  1. Hash navigation (`#ficha-transparente`, `#guardian`) -> scroll to target element
-   *     (elements declare `scroll-margin-top` to clear the 64px sticky header).
-   *  2. Same-route navigation (filter/query change on `/collection`, `prevPath === pathname`) ->
-   *     keep current scroll position without jumping.
-   *  3. Genuine back navigation (native browser Back `navigationType === 'POP'` OR an explicit
-   *     "← Volver" button that set a one-shot `'back'` intent) -> restore saved `scrollY`.
-   *  4. Fresh navigation to a different route (nav link, logo, route sheet, search) ->
-   *     `window.scrollTo({ top: 0 })`, always. No exceptions.
-   */
+  useLayoutEffect(() => {
+    const previous = activeEntry.current;
+    const previousIndex = entryIndex.current;
+    const nextIndex = Number(window.history.state?.idx);
+    const changesRoute = previous.pathname !== location.pathname;
+    const traversesHistory = navigationType === 'POP';
+    activeEntry.current = location;
+    entryIndex.current = nextIndex;
+
+    const { direction } = consumeRouteTransitionIntent();
+    if (changesRoute) {
+      setNavDirection(traversesHistory && previousIndex !== undefined && nextIndex < previousIndex
+        ? 'back'
+        : direction);
+    }
+
+    const savedY = traversesHistory
+      ? entryScrollPositions.get(location.key)
+      : direction === 'back' && changesRoute
+        ? routeScrollPositions.get(location.pathname)
+        : undefined;
+
+    restoredScroll.current = savedY !== undefined;
+    if (savedY !== undefined || (!location.hash && changesRoute)) {
+      window.scrollTo({ top: savedY ?? 0, behavior: 'instant' });
+    }
+
+    const origin = previous.state?.fromCollection;
+    const focusTarget = typeof origin?.focusTarget === 'string' ? origin.focusTarget : null;
+    restoringFocus.current = Boolean(traversesHistory && location.pathname === '/collection' &&
+      previous.pathname.startsWith('/object/') && origin?.key === location.key && focusTarget !== null);
+    if (!restoringFocus.current || focusTarget === null) return;
+
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    const selector = `[data-collection-focus="${CSS.escape(focusTarget)}"]`;
+    const restoreFocus = () => {
+      const trigger = main.querySelector<HTMLElement>(selector);
+      if (!trigger) return false;
+      if (document.activeElement === document.body) trigger.focus({ preventScroll: true });
+      return true;
+    };
+    if (restoreFocus()) return;
+
+    const observer = new MutationObserver(() => {
+      if (restoreFocus()) observer.disconnect();
+    });
+    observer.observe(main, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [location, navigationType]);
+
+  useLayoutEffect(() => {
+    if (!location.hash || restoredScroll.current || waitingForMuseumCatalog) return;
+
+    const targetId = location.hash.slice(1);
+    let cancelled = false;
+    let frame = 0;
+    const findAnchor = () => {
+      const target = document.getElementById(targetId);
+      if (!target) return false;
+      frame = requestAnimationFrame(() => {
+        // Wait for the route transform and font metrics before computing the anchor offset.
+        const animations = target.closest('.shell-sheet')?.getAnimations() ?? [];
+        void Promise.allSettled([
+          document.fonts.ready,
+          ...animations.map((animation) => animation.finished),
+        ]).then(() => {
+          if (cancelled || !target.isConnected) return;
+          if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true });
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          target.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
+        });
+      });
+      return true;
+    };
+
+    const observer = new MutationObserver(() => {
+      if (findAnchor()) observer.disconnect();
+    });
+    if (!findAnchor()) {
+      const main = document.getElementById('main-content');
+      if (main) observer.observe(main, { childList: true, subtree: true });
+    }
+    const timeout = window.setTimeout(() => observer.disconnect(), 8000);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [location, waitingForMuseumCatalog]);
+
+  // T-057 (WCAG 2.4.3): al cambiar de ruta el foco pasa al h1 de la vista nueva (o a <main> si no
+  // tiene). No actúa en la carga inicial, en Puerta→Inicio (Inicio enfoca su h1), con ancla (#hash)
+  // ni cuando se restaura el foco del disparador al volver a la Colección.
   useEffect(() => {
-    const prevPath = lastPathRef.current;
-    const isSameRoute = prevPath === location.pathname;
-    lastPathRef.current = location.pathname;
+    if (lastFocusedPath.current === location.pathname) return;
+    lastFocusedPath.current = location.pathname;
+    setRouteAnnouncement('');
+    if (location.hash || location.state?.fromDoor || restoringFocus.current) return;
+    const main = document.getElementById('main-content');
+    if (!main) return;
 
-    // One-shot read: resets intent back to 'forward' immediately after reading
-    const intent = consumeRouteTransitionIntent();
-    const isGenuineBack = !isSameRoute && (intent.direction === 'back' || navigationType === 'POP');
-    setNavDirection(isGenuineBack ? 'back' : intent.direction);
+    const focusRoute = (fallback: boolean) => {
+      const active = document.activeElement;
+      // Si la vista ya enfocó algo propio dentro de <main>, se respeta.
+      if (active && active !== main && main.contains(active)) return true;
+      const heading = main.querySelector<HTMLElement>('h1');
+      const target = heading ?? (fallback ? main : null);
+      if (!target) return false;
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.setAttribute('data-route-focus', '');
+      target.focus({ preventScroll: true });
+      // <main> no tiene nombre: sin h1 se anuncia el título de la vista.
+      if (!heading) setRouteAnnouncement(document.title);
+      return true;
+    };
 
-    if (location.hash) {
-      const targetId = location.hash.replace(/^#/, '');
-      window.requestAnimationFrame(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
-        }
-      });
-    } else if (isSameRoute) {
-      // Rule 2: filter/query param change on the same route — preserve scroll
-    } else if (isGenuineBack) {
-      // Rule 3: browser back or explicit one-shot "← Volver" — restore saved scrollY
-      const savedY = routeScrollPositions.get(location.pathname) ?? 0;
-      window.requestAnimationFrame(() => {
-        window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
-      });
-    } else {
-      // Rule 4: fresh navigation to a different route — always start at top (0)
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      window.requestAnimationFrame(() => {
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      });
-    }
-
-    if (prefersReduced || isSameRoute) {
-      setVeilVisible(false);
-      return;
-    }
-
-    setVeilVisible(true);
-    const timer = window.setTimeout(() => setVeilVisible(false), 1200);
-    return () => window.clearTimeout(timer);
-  }, [location.pathname, location.hash, navigationType, prefersReduced]);
+    if (focusRoute(false)) return;
+    // La vista carga por partes (Suspense / datos): se espera su h1 hasta 4 s y luego <main>.
+    const observer = new MutationObserver(() => {
+      if (focusRoute(false)) observer.disconnect();
+    });
+    observer.observe(main, { childList: true, subtree: true });
+    const timeout = window.setTimeout(() => {
+      observer.disconnect();
+      focusRoute(true);
+    }, 4000);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+    };
+  }, [location]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -116,34 +261,22 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [commandOpen, ensureLoaded, setCommandOpen]);
 
-  const sheetDuration = prefersReduced ? 0.2 : navDirection === 'back' ? 0.9 : 1.2;
-
-  const sheetInitial = prefersReduced
-    ? { opacity: 0 }
-    : {
-        y: navDirection === 'forward' ? '28vh' : '-16vh',
-        opacity: 0.92,
-      };
-
-  const sheetAnimate = prefersReduced
-    ? { opacity: 1, transition: { duration: 0.2 } }
-    : {
-        y: 0,
-        opacity: 1,
-        transition: {
-          duration: sheetDuration,
-          ease: PARALLAX_EASE,
-        },
-      };
+  const fromDoorToHome = Boolean(location.state?.fromDoor) && location.pathname === '/home';
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-[var(--color-canvas)] text-[var(--color-ink)]">
+      <div
+        className="flex min-h-screen flex-col bg-[var(--color-canvas)] text-[var(--color-ink)]"
+        onPointerOver={(event) => {
+          if (event.pointerType !== 'touch') preloadLink(event.target, location.pathname, event.relatedTarget);
+        }}
+        onFocus={(event) => preloadLink(event.target, location.pathname)}
+      >
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[8px] focus:bg-[var(--color-ink)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--color-canvas)]"
         >
-          Ir al contenido principal
+          {skipLabel}
         </a>
 
         <SiteHeader onOpenSearch={() => setCommandOpen(true)} />
@@ -153,100 +286,33 @@ export function AppShell() {
           tabIndex={-1}
           data-transition-system="polpharma-sheet"
           data-transition-dir={navDirection}
-          data-transition-curve="cubic-bezier(0.7, 0.05, 0.13, 1)"
-          data-transition-duration={`${Math.round(sheetDuration * 1000)}ms`}
+          data-transition-curve="var(--ease-osmo)"
+          data-transition-duration={navDirection === 'back' ? '300ms' : '450ms'}
           className="relative z-30 flex-1 overflow-x-clip outline-none"
         >
-          {/* Scoped Polpharma directional veil under rising sheet (not a fixed fullscreen boot cover) */}
-          <AnimatePresence>
-            {veilVisible && !prefersReduced && (
-              <motion.div
-                aria-hidden="true"
-                data-testid="route-sheet-veil"
-                initial={{ opacity: 0.8 }}
-                animate={{ opacity: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 1.0, ease: PARALLAX_EASE }}
-                className="absolute inset-x-0 top-0 bottom-0 z-10 bg-[#141413]"
-              />
-            )}
-          </AnimatePresence>
-
-          <motion.div
+          <div
+            key={location.pathname + ':veil'}
+            aria-hidden="true"
+            data-testid="route-sheet-veil"
+            className={`shell-veil pointer-events-none absolute inset-0 z-10 bg-[var(--color-ink)]${
+              fromDoorToHome ? ' shell-veil--from-door' : ''
+            }`}
+          />
+          <div
             key={location.pathname}
-            initial={sheetInitial}
-            animate={sheetAnimate}
-            style={{
-              backgroundColor: 'var(--color-canvas)',
-              willChange: prefersReduced ? 'auto' : 'transform, opacity',
-            }}
-            className="relative z-20 min-h-[calc(100vh-4rem)]"
+            className={`shell-sheet relative z-20 min-h-[calc(100vh-4rem)] bg-[var(--color-canvas)]${
+              fromDoorToHome ? ' shell-sheet--from-door' : ''
+            }`}
           >
             {outlet}
-          </motion.div>
+          </div>
         </main>
 
-        <footer
-          data-testid="site-footer"
-          className="relative z-30 overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-canvas-elevated)]/96"
-        >
-          {/* v6 Fix 9: crisp 2px dark ink thread line at top edge — zero pink wave */}
-          <ExpeditionThread variant="footer" className="pt-2" />
+        <SiteFooter />
 
-          <div className="relative z-10 mx-auto flex max-w-7xl flex-col gap-5 px-4 pt-6 pb-10 text-xs text-[var(--color-muted)] sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-1 max-w-xl">
-                <p className="font-display text-2xl font-medium tracking-[-0.03em] text-[var(--color-ink)]">
-                  AMATOHTLI
-                </p>
-                <p>
-                  Archivo multimuseo de arte precolombino · Museum Rietberg (Zúrich), Cleveland Museum of Art y Birmingham Museum of Art (CC0 / CC BY-SA).
-                </p>
-              </div>
-              <div className="shrink-0">
-                <RoomModeSwitcher compact />
-              </div>
-            </div>
+        <div role="status" className="sr-only">{routeAnnouncement}</div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-border)] pt-4">
-              <span className="font-mono text-[11px]">
-                SIN REGISTRO · METADATOS VERIFICABLES · ENLACES PERMANENTES DE CATÁLOGO
-              </span>
-              <div className="flex flex-wrap items-center gap-4 text-[var(--color-ink-secondary)]">
-                <Link
-                  to="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    runViewTransition(() => navigate('/'), 'forward');
-                  }}
-                  className="hover:text-[var(--color-ink)] hover:underline"
-                >
-                  Volver a la puerta
-                </Link>
-                <Link
-                  to="/museums"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    runViewTransition(() => navigate('/museums'), 'forward');
-                  }}
-                  className="hover:text-[var(--color-ink)] hover:underline"
-                >
-                  Para los museos
-                </Link>
-                <Link
-                  to="/collection"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    runViewTransition(() => navigate('/collection'), 'forward');
-                  }}
-                  className="hover:text-[var(--color-ink)] hover:underline"
-                >
-                  Explorar colección
-                </Link>
-              </div>
-            </div>
-          </div>
-        </footer>
+        <JurorModeBar />
 
         {commandOpen && (
           <Suspense fallback={null}>

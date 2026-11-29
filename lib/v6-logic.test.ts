@@ -2,25 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ArtworkObject } from './schema.ts';
-import { resolveActiveJourneyTarget } from './map-journey.ts';
+import type { ArtworkObject } from './schema';
+import { resolveActiveJourneyTarget } from './map-journey';
 import {
   consumeRouteTransitionIntent,
   setRouteTransitionIntent,
-} from './view-transition.ts';
+} from './view-transition';
 import {
   applyScrollEraReading,
   beginTimelineJump,
   computeLinearRailScale,
   endTimelineJump,
-} from './timeline-jump.ts';
+} from './timeline-jump';
 import {
   computeDisplayedImageRect,
   getFocalPreset,
   mapImageBoxToStagePx,
   mapImageOriginToStagePct,
   mapStagePointerToImageFrac,
-} from './focal.ts';
+} from './focal';
 
 const objectsPath = path.resolve(process.cwd(), 'data/objects.json');
 const objects: ArtworkObject[] = JSON.parse(fs.readFileSync(objectsPath, 'utf-8'));
@@ -145,4 +145,18 @@ test('Fix 6: Vertical Faja textil inca (1:8) focal box & zoom origin stay 100% i
   assert.equal(matteCheck.insideImage, false);
   const textileCheck = mapStagePointerToImageFrac(stageW / 2, 200, imgRect);
   assert.equal(textileCheck.insideImage, true);
+});
+
+test('Q01: Amazonía reproduce la tapa de urna 2025.447 y nunca cae a Andes; sin obras no hay destino', () => {
+  const tapa = { ...objects[0], id: 'rietberg-2025-447', region: 'Amazonía' as const } as ArtworkObject;
+  const withAmazonia = resolveActiveJourneyTarget({ selectedRegion: 'Amazonía', selectedPinId: null, objects: [...objects, tapa] });
+  assert.equal(withAmazonia?.id, 'rietberg-2025-447');
+
+  // Catálogo curado sin Amazonía (aún sin sincronizar): sin destino, no el ancla Valdivia
+  const without = resolveActiveJourneyTarget({ selectedRegion: 'Amazonía', selectedPinId: null, objects });
+  assert.equal(without, null);
+
+  // Sin región: ancla destacada
+  const none = resolveActiveJourneyTarget({ selectedRegion: null, selectedPinId: null, objects });
+  assert.ok(none);
 });

@@ -1,9 +1,24 @@
 node_modules/
-build/
 dist/
-coverage/
-.DS_Store
-*.log
-.env*
-!.env.example
+*.zip
+.tempmediaStorage/
 .aistudio/
+.env
+.env.*
+!.env.example
+.scrape-raw/
+.ccc/
+.cocoindex*/
+*.log
+.DS_Store
+
+# npm local (el repo usa bun.lock; sin bun en este equipo se instala con npm --legacy-peer-deps)
+package-lock.json
+
+/video/node_modules/
+/video/out/
+!/video/package-lock.json
+
+# Pistas de voz generadas y props locales del video (no se versionan)
+/video/public/voz/*.mp3
+/video/props.json

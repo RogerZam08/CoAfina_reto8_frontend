@@ -1,1442 +1,656 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Link, useNavigationType, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  ArrowRight,
-  Compass,
-  Expand,
-  MapPin,
-  Minus,
-  Plus,
-  RotateCcw,
-  X,
-} from 'lucide-react';
 import { useCollection } from '../context/CollectionContext';
-import { extractFacets } from '../../lib/collection';
-import { runViewTransition } from '../../lib/view-transition';
-import { healWikimediaUrl } from '../../lib/images';
-import {
-  ALL_REGIONS,
-  type ArtworkObject,
-  type MuseumId,
-  type RegionName,
-} from '../../lib/schema';
-import { Button } from '../components/ui/Button';
-import { ArtworkImage } from '../components/ui/ArtworkImage';
-import { QuickViewDrawer } from '../components/QuickViewDrawer';
+import { useLanguage } from '../context/LanguageContext';
+import { translateCity, translateEraSuffix } from '../../lib/i18n-data';
+import { MUSEUMS, isMuseumId, museumPlaceLabel } from '../../lib/museums';
 import { usePassport } from '../components/Passport';
-import { cn } from '../../lib/utils';
+import { AMERICAS_LAND_PATHS } from './map-data';
 import {
-  AMERICAS_LAND_PATHS,
-  buildOriginToMuseumArc,
-  computeObjectPins,
-  MAP_VIEWBOX,
-  MUSEUM_DESTINATIONS,
-  REGION_CONFIGS,
-} from './map-data';
-import { computeWheelZoom } from '../../lib/map-wheel';
-import {
-  buildMapCrowdFigures,
-  type MapCrowdFigure,
-} from '../../lib/guardian-game';
-import { CrowdFigureGlyph, getCrowdStateLabel } from '../components/CrowdFigureGlyph';
+  ATLAS_REGIONS,
+  ATLAS_VIEWBOX,
+  ATLAS_VIEWBOX_COMPACT,
+  atlasArc,
+  atlasCounts,
+  atlasIndex,
+  atlasMuseums,
+  parseAtlasRegion,
+  projectLatLon,
+  referencePoints,
+  regionTotal,
+  type AtlasRegionId,
+} from '../../lib/atlas';
+import type { AppLang } from '../../lib/i18n';
+import './atlas.css';
 
-const FALLBACK_ORIGIN: [number, number] = [248, 146];
+const PAGE = 24;
+const LAST_ROW_KEY = 'amatohtli_atlas_last_row';
+const EASE_OSMO = [0.625, 0.05, 0, 1] as const;
 
-const MUSEUM_SHORT_NAMES: Record<string, string> = {
-  rietberg: 'Rietberg',
-  cleveland: 'Cleveland',
-  birmingham: 'Birmingham',
-  mchap: 'MCHAP',
+const COPY = {
+  es: {
+    kicker: 'Amatohtli / Mapa de la colección',
+    title: 'Atlas de procedencias',
+    dek: 'De qué región vienen las piezas del archivo y qué museo las conserva hoy.',
+    pieces: (n: number) => `${fmt(n, 'es')} ${n === 1 ? 'pieza' : 'piezas'}`,
+    museums: (n: number) => `${n} ${n === 1 ? 'museo' : 'museos'}`,
+    fig: 'Fig. I · América Latina',
+    legendPoint: 'Punto de referencia',
+    legendSeat: 'Sede del museo',
+    offScale: 'Sedes fuera de escala',
+    chartFoot: 'Las líneas unen la región con el museo que hoy conserva sus piezas. No trazan viajes.',
+    chartLabel: (region: string, n: number, seats: string) =>
+      `Carta de América Latina. ${region}: ${fmt(n, 'es')} ${n === 1 ? 'pieza' : 'piezas'}, hoy en ${seats || 'ningún museo'}.`,
+    changeRegion: 'Cambiar región',
+    regionKicker: 'Región de origen',
+    whereKicker: 'Dónde está hoy',
+    ofTotal: (n: number, total: number) => `${fmt(n, 'es')} de ${fmt(total, 'es')}`,
+    points: (p: number) => `${p} ${p === 1 ? 'punto de referencia' : 'puntos de referencia'} en la carta`,
+    noCoords: (n: number) => `${n} sin punto de referencia: están en el índice.`,
+    unrecordedNote:
+      'El registro del museo no da región ni coordenadas para estas piezas. No las situamos en la carta, pero están aquí, completas.',
+    indexKicker: 'Índice de piezas',
+    museumFilter: 'Museo',
+    allMuseums: 'Todos los museos',
+    museumCardKicker: 'Museo elegido',
+    museumCardCount: (n: number, total: number) => `${fmt(n, 'es')} en este índice · ${fmt(total, 'es')} en todo el museo`,
+    museumCardLicense: (license: string) => `Licencia: ${license}`,
+    museumCardCollection: 'Ver todas sus piezas en Colección',
+    museumCardClear: 'Quitar el museo',
+    noPlace: 'Lugar sin registrar',
+    noDate: 'Fecha sin registrar',
+    more: (n: number) => `Mostrar ${Math.min(n, PAGE)} más · quedan ${fmt(n, 'es')}`,
+    empty: (region: string, museum: string) => `Ninguna pieza de ${region} en ${museum}.`,
+    emptyAction: 'Ver todos los museos',
+    loading: 'Cargando el catálogo…',
+    syncing: 'Sincronizando el catálogo completo. Las cifras pueden crecer.',
+    failed: (n: number) => `No se pudo cargar el catálogo completo. Ves la muestra curada (${n} piezas).`,
+    retry: 'Reintentar',
+    source:
+      'Cartografía: Natural Earth 1:110m, dominio público. Los puntos son referencias regionales del registro, no lugares de hallazgo.',
+    regions: {
+      mesoamerica: 'Mesoamérica',
+      caribe: 'Caribe',
+      andes: 'Andes',
+      amazonia: 'Amazonía',
+      'sin-registro': 'Origen sin registrar',
+    },
+  },
+  en: {
+    kicker: 'Amatohtli / Collection map',
+    title: 'Atlas of origins',
+    dek: 'Which region the archive’s pieces come from, and which museum holds them today.',
+    pieces: (n: number) => `${fmt(n, 'en')} ${n === 1 ? 'piece' : 'pieces'}`,
+    museums: (n: number) => `${n} ${n === 1 ? 'museum' : 'museums'}`,
+    fig: 'Fig. I · Latin America',
+    legendPoint: 'Reference point',
+    legendSeat: 'Museum seat',
+    offScale: 'Seats not to scale',
+    chartFoot: 'Lines join a region to the museum that holds its pieces today. They do not trace journeys.',
+    chartLabel: (region: string, n: number, seats: string) =>
+      `Map of Latin America. ${region}: ${fmt(n, 'en')} ${n === 1 ? 'piece' : 'pieces'}, held today in ${seats || 'no museum'}.`,
+    changeRegion: 'Change region',
+    regionKicker: 'Region of origin',
+    whereKicker: 'Where it is today',
+    ofTotal: (n: number, total: number) => `${fmt(n, 'en')} of ${fmt(total, 'en')}`,
+    points: (p: number) => `${p} reference ${p === 1 ? 'point' : 'points'} on the map`,
+    noCoords: (n: number) => `${n} without a reference point: they are in the index.`,
+    unrecordedNote:
+      'The museum record gives no region or coordinates for these pieces. We do not place them on the map, but they are all here.',
+    indexKicker: 'Index of pieces',
+    museumFilter: 'Museum',
+    allMuseums: 'All museums',
+    museumCardKicker: 'Chosen museum',
+    museumCardCount: (n: number, total: number) => `${fmt(n, 'en')} in this index · ${fmt(total, 'en')} in the whole museum`,
+    museumCardLicense: (license: string) => `License: ${license}`,
+    museumCardCollection: 'See all its pieces in Collection',
+    museumCardClear: 'Clear the museum',
+    noPlace: 'Place not recorded',
+    noDate: 'Date not recorded',
+    more: (n: number) => `Show ${Math.min(n, PAGE)} more · ${fmt(n, 'en')} left`,
+    empty: (region: string, museum: string) => `No pieces from ${region} at ${museum}.`,
+    emptyAction: 'See all museums',
+    loading: 'Loading the catalogue…',
+    syncing: 'Syncing the full catalogue. Figures may grow.',
+    failed: (n: number) => `The full catalogue could not load. You are seeing the curated sample (${n} pieces).`,
+    retry: 'Try again',
+    source:
+      'Cartography: Natural Earth 1:110m, public domain. Points are regional references from the record, not find spots.',
+    regions: {
+      mesoamerica: 'Mesoamerica',
+      caribe: 'Caribbean',
+      andes: 'Andes',
+      amazonia: 'Amazonia',
+      'sin-registro': 'Origin not recorded',
+    },
+  },
+} as const;
+
+function fmt(n: number, lang: AppLang): string {
+  return n.toLocaleString(lang === 'en' ? 'en-US' : 'es-MX');
+}
+
+/** Rótulos de las regiones en la carta: [dx, dy, anclaje]. */
+const LABEL_OFFSET: Record<AtlasRegionId, [number, number, 'start' | 'end' | 'middle']> = {
+  mesoamerica: [-16, -14, 'end'],
+  caribe: [14, -12, 'start'],
+  andes: [-16, 6, 'end'],
+  amazonia: [16, 6, 'start'],
+  'sin-registro': [0, 38, 'middle'],
 };
 
-function getRegionConfig(region?: string | null) {
-  if (!region) return undefined;
-  return REGION_CONFIGS[region as keyof typeof REGION_CONFIGS];
-}
+const GRATICULE_LON = [-110, -100, -90, -80, -70, -60, -50, -40];
+const GRATICULE_LAT = [20, 10, 0, -10, -20, -30, -40, -50];
+const TROPICS: [number, string][] = [
+  [23.44, 'Trópico de Cáncer'],
+  [0, 'Ecuador'],
+  [-23.44, 'Trópico de Capricornio'],
+];
 
-function getMuseumDestination(museumId?: string | null) {
-  if (!museumId) return undefined;
-  return MUSEUM_DESTINATIONS[museumId as keyof typeof MUSEUM_DESTINATIONS];
+const NARROW = '(max-width: 700px)';
+function subscribeNarrow(cb: () => void) {
+  const mq = window.matchMedia(NARROW);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
 }
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, v));
-}
-
-const PINNED_CHAPTERS = [
-  {
-    id: '1.1',
-    title: '1.1 Origen',
-    summary:
-      'Cada figurita sitúa la región cultural de origen documentada — nunca coordenadas inventadas de hallazgo.',
-  },
-  {
-    id: '1.2',
-    title: '1.2 Conexión',
-    summary:
-      'Los arcos conectan Mesoamérica, Andes y Caribe con las colecciones de Europa y América donde se resguardan hoy.',
-  },
-  {
-    id: '1.3',
-    title: '1.3 Museo hoy',
-    summary:
-      'Las piezas se conservan en Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y el MCHAP con enlace verificable.',
-  },
-] as const;
+const isNarrow = () => window.matchMedia(NARROW).matches;
 
 export function MapPage() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const prefersReduced = useReducedMotion();
-  const { objects } = useCollection();
-  const { recordRegion, viewedObjects } = usePassport();
+  const { objects, loading, syncing, syncFailed, retrySync } = useCollection();
+  const { lang } = useLanguage();
+  const t = COPY[lang];
+  const reduce = useReducedMotion();
+  const navigationType = useNavigationType();
+  const { recordRegion } = usePassport();
+  const [params, setParams] = useSearchParams();
 
-  const initialRegionParam = searchParams.get('region') as RegionName | null;
-  const initialRegion =
-    initialRegionParam && ALL_REGIONS.includes(initialRegionParam) ? initialRegionParam : null;
-  const initialRegionCfg = getRegionConfig(initialRegion);
+  // Estado local inmediato; la URL se sincroniza aparte para que Atrás conserve la vista.
+  const [view, setView] = useState(() => ({
+    region: parseAtlasRegion(params.get('region')),
+    museo: params.get('museo'),
+    n: Number(params.get('n')) || PAGE,
+  }));
+  const region = view.region;
+  const compact = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const museums = useMemo(() => atlasMuseums(objects, compact ? 'compact' : 'wide'), [objects, compact]);
+  const museum = museums.some((m) => m.id === view.museo) ? view.museo : null;
+  const limit = Math.max(PAGE, Math.min(5000, view.n));
 
-  const [selectedRegion, setSelectedRegion] = useState<RegionName | null>(
-    initialRegionCfg ? initialRegion : null
-  );
-  const [selectedCulture, setSelectedCulture] = useState<string | null>(null);
-  const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
-  const [hoveredRegion, setHoveredRegion] = useState<RegionName | null>(null);
+  const counts = useMemo(() => atlasCounts(objects), [objects]);
+  const refs = useMemo(() => referencePoints(objects, region, museum), [objects, region, museum]);
+  const index = useMemo(() => atlasIndex(objects, region, museum), [objects, region, museum]);
+  const regionConf = ATLAS_REGIONS.find((r) => r.id === region)!;
+  const regionName = t.regions[region];
+  const total = regionTotal(counts, region, museum);
+  const receiving = museums.filter((m) => (counts[region][m.id] ?? 0) > 0 && (!museum || museum === m.id));
+  const currentMuseum = museums.find((m) => m.id === museum);
+  const museumName = currentMuseum?.name ?? '';
+  const initialLoad = loading && objects.length === 0;
 
-  const [zoom, setZoom] = useState<number>(initialRegionCfg ? 1.6 : 1);
-  const [originPct, setOriginPct] = useState<[number, number]>(() => {
-    if (!initialRegionCfg) return [50, 50];
-    const [cx, cy] = initialRegionCfg.zoomCenter;
-    return [(cx / MAP_VIEWBOX.width) * 100, (cy / MAP_VIEWBOX.height) * 100];
-  });
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
-
-  // Subtle pointer parallax (land 1.0x, washes 1.15x, arcs 1.3x)
-  const [parallaxOffset, setParallaxOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-
-  // 3-step chapter rail (1.1 Origen -> 1.2 Conexión -> 1.3 Museo hoy)
-  const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
-
-  // Full-map mode + waypoint pin
-  const [fullMapOpen, setFullMapOpen] = useState(false);
-  const [waypoint, setWaypoint] = useState<{ x: number; y: number } | null>(null);
-
-  const [quickViewItem, setQuickViewItem] = useState<ArtworkObject | null>(null);
-  const [activeCrowdId, setActiveCrowdId] = useState<string | null>(null);
-
-  // Native { passive: false } wheel listener container
-  const mapViewportRef = useRef<HTMLDivElement | null>(null);
-
-  const panDragRef = useRef<{
-    pointerId: number | null;
-    startX: number;
-    startY: number;
-    baseX: number;
-    baseY: number;
-    moved: boolean;
-  }>({ pointerId: null, startX: 0, startY: 0, baseX: 0, baseY: 0, moved: false });
-
-  const facets = useMemo(() => extractFacets(objects), [objects]);
-  const countByRegion = useMemo(() => {
-    const map = new Map<RegionName, number>();
-    for (const r of facets.regions) map.set(r.value, r.count);
-    return map;
-  }, [facets.regions]);
-
-  const pins = useMemo(() => computeObjectPins(objects), [objects]);
-  const objectById = useMemo(
-    () => new Map(objects.map((o) => [o.id, o])),
-    [objects]
-  );
-
-  const museumsByRegion = useMemo(() => {
-    const map = new Map<RegionName, Set<MuseumId>>();
-    for (const r of ALL_REGIONS) map.set(r, new Set());
-    for (const obj of objects) {
-      map.get(obj.region)?.add(obj.museum.id);
-    }
-    return map;
-  }, [objects]);
-
-  const museumCountsLabel = useMemo(() => {
-    const counts = new Map<string, { label: string; count: number }>();
-    for (const obj of objects) {
-      const id = obj.museum.id;
-      const existing = counts.get(id);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        counts.set(id, {
-          label: MUSEUM_SHORT_NAMES[id] ?? obj.museum.name,
-          count: 1,
-        });
-      }
-    }
-    return Array.from(counts.values())
-      .sort((a, b) => b.count - a.count)
-      .map((entry) => `${entry.label} (${entry.count})`)
-      .join(' · ');
-  }, [objects]);
-
-  const previewObjects = useMemo(() => {
-    if (selectedCulture) {
-      return objects.filter((o) => o.culture === selectedCulture);
-    }
-    if (selectedRegion) {
-      return objects.filter((o) => o.region === selectedRegion).slice(0, 6);
-    }
-    return objects.filter((o) => o.featured).slice(0, 6);
-  }, [objects, selectedRegion, selectedCulture]);
-
-  const selectRegion = useCallback(
-    (region: RegionName) => {
-      setSelectedRegion(region);
-      setSelectedCulture(null);
-      setSelectedPinId(null);
-      setActiveCrowdId(null);
-      const cfg = getRegionConfig(region);
-      if (cfg) {
-        const [cx, cy] = cfg.zoomCenter;
-        setOriginPct([(cx / MAP_VIEWBOX.width) * 100, (cy / MAP_VIEWBOX.height) * 100]);
-        setZoom(1.6);
-        setPan({ x: 0, y: 0 });
-      }
-      setActiveChapterIdx(1);
-      recordRegion(region);
-    },
-    [recordRegion]
-  );
-
-  const resetMapView = () => {
-    setSelectedRegion(null);
-    setSelectedCulture(null);
-    setSelectedPinId(null);
-    setActiveCrowdId(null);
-    setZoom(1);
-    setOriginPct([50, 50]);
-    setPan({ x: 0, y: 0 });
-    setWaypoint(null);
+  const update = (patch: { region?: AtlasRegionId; museo?: string | null; n?: number | null }) => {
+    const next = {
+      region: patch.region ?? view.region,
+      museo: 'museo' in patch ? (patch.museo ?? null) : view.museo,
+      n: 'n' in patch ? (patch.n ?? PAGE) : view.n,
+    };
+    setView(next);
+    const query = new URLSearchParams(params);
+    query.set('region', next.region);
+    if (next.museo) query.set('museo', next.museo);
+    else query.delete('museo');
+    if (next.n > PAGE) query.set('n', String(next.n));
+    else query.delete('n');
+    setParams(query, { replace: true, preventScrollReset: true });
   };
 
-  const adjustZoom = (delta: number) => {
-    setZoom((prev) => {
-      const next = clamp(Math.round((prev + delta) * 10) / 10, 1, 2.5);
-      if (next <= 1) setPan({ x: 0, y: 0 });
-      return next;
+  const chooseRegion = (id: AtlasRegionId) => {
+    if (id === region) return;
+    update({ region: id, n: null });
+    const source = ATLAS_REGIONS.find((r) => r.id === id)?.source;
+    if (source) recordRegion(source);
+  };
+
+  // T-067 · «Dónde está hoy» elige museo: filtra el índice, lo anuncia y lleva el foco al índice.
+  const indexTitle = useRef<HTMLHeadingElement>(null);
+  const chooseMuseum = (id: string, fromCard = false) => {
+    const next = museum === id ? null : id;
+    update({ museo: next, n: null });
+    // El título del índice es aria-live: anuncia «región · museo · N piezas». Al quitar el museo desde
+    // la ficha, el botón desaparece, así que el foco también va al título (no a <body>).
+    requestAnimationFrame(() => {
+      const title = indexTitle.current;
+      if (!title) return;
+      if (next) title.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      if (next || fromCard) title.focus({ preventScroll: !next });
     });
   };
 
+  // Atrás desde Detalle: el foco vuelve a la fila que abrió la ficha.
+  const restored = useRef(false);
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && fullMapOpen) {
-        setFullMapOpen(false);
-      }
-      if (e.key === 'm' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setFullMapOpen((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [fullMapOpen]);
-
-  const arcEntries = useMemo(() => {
-    const list: {
-      key: string;
-      region: RegionName;
-      museumId: MuseumId;
-      d: string;
-      color: string;
-      isSelected: boolean;
-    }[] = [];
-
-    for (const region of ALL_REGIONS) {
-      const mSet = museumsByRegion.get(region);
-      const cfg = getRegionConfig(region);
-      if (!mSet || mSet.size === 0 || !cfg) continue;
-      const from = cfg.arcOrigin;
-      for (const museumId of mSet) {
-        const dest = getMuseumDestination(museumId);
-        if (!dest) continue;
-        const lift = museumId === 'cleveland' ? 88 : 54;
-        list.push({
-          key: `${region}-${museumId}`,
-          region,
-          museumId,
-          d: buildOriginToMuseumArc(from, [dest.x, dest.y], lift),
-          color: dest.color,
-          isSelected: selectedRegion === region,
-        });
-      }
+    if (restored.current || navigationType !== 'POP' || index.length === 0) return;
+    restored.current = true;
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem(LAST_ROW_KEY);
+    } catch {
+      return;
     }
-    return list;
-  }, [museumsByRegion, selectedRegion]);
+    if (!id) return;
+    const row = document.querySelector<HTMLElement>(`[data-atlas-row="${CSS.escape(id)}"]`);
+    row?.focus({ preventScroll: true });
+  }, [navigationType, index.length]);
 
-  // Unified marker layer: pre-Columbian CrowdFigureGlyphs standing at their origin pins
-  const visitedSet = useMemo(() => new Set(viewedObjects), [viewedObjects]);
-  const crowdFigures = useMemo(
-    () => buildMapCrowdFigures(objects, visitedSet, 60),
-    [objects, visitedSet]
-  );
-
-  // Pin spread increases slightly on zoom for zero overlap
-  const spreadFactor = zoom > 1 ? 1 + (zoom - 1) * 0.08 : 1;
-
-  const unifiedMarkers = useMemo(() => {
-    const pinById = new Map(pins.map((p) => [p.artwork.id, p]));
-    return crowdFigures.map((fig) => {
-      const pin = pinById.get(fig.objectId);
-      const cfg = getRegionConfig(fig.region);
-      const fallbackOrigin = cfg?.arcOrigin ?? FALLBACK_ORIGIN;
-      const baseX = pin ? pin.x : fallbackOrigin[0];
-      const baseY = pin ? pin.y : fallbackOrigin[1];
-
-      const [rcx, rcy] = cfg?.zoomCenter ?? [baseX, baseY];
-      const sx = rcx + (baseX - rcx) * spreadFactor;
-      const sy = rcy + (baseY - rcy) * spreadFactor;
-      return {
-        fig,
-        artwork: objectById.get(fig.objectId) ?? null,
-        x: sx,
-        y: sy,
-      };
-    });
-  }, [crowdFigures, pins, objectById, spreadFactor]);
-
-  const activeCrowdFigure: MapCrowdFigure | null = useMemo(
-    () => crowdFigures.find((f) => f.id === activeCrowdId) ?? null,
-    [crowdFigures, activeCrowdId]
-  );
-  const activeCrowdArtwork: ArtworkObject | null = useMemo(
-    () => (activeCrowdFigure ? objectById.get(activeCrowdFigure.objectId) ?? null : null),
-    [activeCrowdFigure, objectById]
-  );
-
-  const unresolvedCrowdCount = useMemo(
-    () => crowdFigures.filter((f) => f.state !== 'blue').length,
-    [crowdFigures]
-  );
-  const enElMuseoPct = Math.round(
-    (unresolvedCrowdCount / Math.max(crowdFigures.length, 1)) * 100
-  );
-
-  const originCultures = useMemo(
-    () => facets.cultures.map((c) => c.value),
-    [facets.cultures]
-  );
-
-  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button, a, [role="button"]')) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    panDragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      baseX: pan.x,
-      baseY: pan.y,
-      moved: false,
-    };
-    if (zoom > 1) setIsPanning(true);
-  };
-
-  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!prefersReduced && !isPanning) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const nx = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
-      const ny = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
-      setParallaxOffset({ x: nx * 10, y: ny * 8 });
-    }
-
-    const d = panDragRef.current;
-    if (d.pointerId !== e.pointerId || zoom <= 1) return;
-    if (Math.abs(e.clientX - d.startX) > 4 || Math.abs(e.clientY - d.startY) > 4) {
-      d.moved = true;
-    }
-    const maxPan = 160 * (zoom - 1);
-    setPan({
-      x: clamp(d.baseX + (e.clientX - d.startX), -maxPan, maxPan),
-      y: clamp(d.baseY + (e.clientY - d.startY), -maxPan, maxPan),
-    });
-  };
-
-  const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = panDragRef.current;
-    if (d.pointerId !== e.pointerId) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    const wasClick = !d.moved;
-    d.pointerId = null;
-    setIsPanning(false);
-
-    if (wasClick && fullMapOpen) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const vx = ((e.clientX - rect.left) / rect.width) * MAP_VIEWBOX.width;
-      const vy = ((e.clientY - rect.top) / rect.height) * MAP_VIEWBOX.height;
-      setWaypoint({
-        x: clamp(vx, 40, MAP_VIEWBOX.width - 40),
-        y: clamp(vy, 40, MAP_VIEWBOX.height - 40),
-      });
+  const rememberRow = (id: string) => {
+    try {
+      sessionStorage.setItem(LAST_ROW_KEY, id);
+    } catch {
+      // Sin almacenamiento solo se pierde la restauración del foco.
     }
   };
 
-  // Native non-passive wheel listener on mapViewportRef
-  useEffect(() => {
-    const el = mapViewportRef.current;
-    if (!el) return;
+  const seatsText = receiving.map((m) => translateCity(m.city, lang)).join(', ');
+  const vb = compact ? ATLAS_VIEWBOX_COMPACT : ATLAS_VIEWBOX;
+  const offSeats = museums.filter((m) => m.offScale);
+  const boxBottom = (offSeats.at(-1)?.seat[1] ?? 112) + 22;
 
-    const onNativeWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) < 1) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setZoom((prev) => {
-        const next = computeWheelZoom(prev, e.deltaY);
-        if (next <= 1) setPan({ x: 0, y: 0 });
-        return next;
-      });
-    };
-
-    el.addEventListener('wheel', onNativeWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onNativeWheel);
-  }, []);
-
-  const openRegionInCollection = (region: RegionName) => {
-    recordRegion(region);
-    runViewTransition(
-      () => navigate(`/collection?region=${encodeURIComponent(region)}`),
-      'forward'
-    );
-  };
-
-  const selectCultureFromMarquee = (culture: string) => {
-    const first = objects.find((o) => o.culture === culture);
-    if (!first) return;
-    setSelectedCulture(culture);
-    setSelectedRegion(first.region);
-    setSelectedPinId(first.id);
-    setActiveCrowdId(null);
-    const cfg = getRegionConfig(first.region);
-    if (cfg) {
-      const [cx, cy] = cfg.zoomCenter;
-      setOriginPct([(cx / MAP_VIEWBOX.width) * 100, (cy / MAP_VIEWBOX.height) * 100]);
-      setZoom(1.6);
-      setPan({ x: 0, y: 0 });
-    }
-    recordRegion(first.region);
-  };
+  const regionChoices = (
+    <div className="atlas-choices">
+      {ATLAS_REGIONS.map((r) => (
+        <label key={r.id} className="atlas-choice">
+          <input
+            type="radio"
+            name="atlas-region"
+            value={r.id}
+            checked={r.id === region}
+            onChange={() => chooseRegion(r.id)}
+          />
+          <span className="atlas-choice-name">{t.regions[r.id]}</span>
+          <span className="atlas-choice-num">{initialLoad ? '—' : fmt(regionTotal(counts, r.id), lang)}</span>
+        </label>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
-      {/* Header */}
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between border-b border-[var(--color-border)] pb-5">
-        <div className="max-w-3xl space-y-2">
-          <p className="font-mono-label text-[var(--color-muted)]">
-            [ CARTA DE EXPEDICIÓN · NATURAL EARTH 1:110M ]
-          </p>
-          <h1 className="font-display heading-chapter font-medium leading-[1.02] text-[var(--color-ink)]">
-            Del origen al museo
-          </h1>
-          <p className="text-sm text-[var(--color-muted)]">
-            Lugar de origen (región), no coordenadas de hallazgo. Los museos rara vez publican el sitio exacto.
-          </p>
+    <div className="atlas">
+      <header className="atlas-intro">
+        <div>
+          <p className="atlas-kicker">{t.kicker}</p>
+          <h1 className="atlas-title">{t.title}</h1>
+          <p className="atlas-dek">{t.dek}</p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setFullMapOpen((v) => !v)}
-            className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 font-mono text-xs text-[var(--color-ink)] hover:border-[var(--color-ink)] cursor-pointer"
-          >
-            <Expand className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{fullMapOpen ? 'Salir de mapa completo' : 'Mapa completo'}</span>
-          </button>
-        </div>
+        <p className="atlas-totals" aria-live="polite">
+          {initialLoad ? (
+            t.loading
+          ) : (
+            <>
+              <span>{t.pieces(objects.length)}</span>
+              <span>{t.museums(museums.length)}</span>
+            </>
+          )}
+        </p>
       </header>
 
-      {/* MAIN MAP STAGE + PINNED 3-STEP CHAPTER RAIL */}
-      <section className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        <div
-          className={cn(
-            'card-surface overflow-hidden p-3 sm:p-4',
-            fullMapOpen
-              ? 'fixed inset-3 z-50 flex flex-col bg-[var(--color-canvas-elevated)] shadow-[var(--shadow-overlay)]'
-              : 'lg:col-span-8 lg:sticky lg:top-20'
-          )}
-        >
-          {/* Edge HUD Toolbar */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[var(--color-muted)]">
-              <span className="font-semibold text-[var(--color-ink)]">
-                {selectedCulture
-                  ? `CULTURA: ${selectedCulture.toUpperCase()}`
-                  : selectedRegion
-                    ? `REGIÓN: ${selectedRegion.toUpperCase()}`
-                    : 'VISTA CONTINENTAL'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {unifiedMarkers.length} FIGURAS EN MAPA · {objects.length} OBRAS
-              </span>
-              {museumCountsLabel && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{museumCountsLabel}</span>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {(selectedRegion !== null || zoom > 1 || selectedCulture !== null || waypoint !== null) && (
-                <button
-                  type="button"
-                  onClick={resetMapView}
-                  className="pressable inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--color-ink)]/30 bg-[var(--color-surface)] px-2.5 font-mono text-[11px] font-medium text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-canvas)] cursor-pointer"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  <span>Volver al mapa completo</span>
-                </button>
-              )}
-
-              <div className="inline-flex items-center rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)]">
-                <button
-                  type="button"
-                  onClick={() => adjustZoom(-0.3)}
-                  disabled={zoom <= 1}
-                  aria-label="Alejar mapa"
-                  className="inline-flex h-8 w-8 items-center justify-center text-[var(--color-ink)] hover:bg-[var(--color-surface)] disabled:opacity-35 cursor-pointer"
-                >
-                  <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-                <span className="tabular-nums px-1.5 font-mono text-[11px] text-[var(--color-muted)]">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() => adjustZoom(0.3)}
-                  disabled={zoom >= 2.5}
-                  aria-label="Acercar mapa"
-                  className="inline-flex h-8 w-8 items-center justify-center text-[var(--color-ink)] hover:bg-[var(--color-surface)] disabled:opacity-35 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-
-              {fullMapOpen && (
-                <button
-                  type="button"
-                  onClick={() => setFullMapOpen(false)}
-                  aria-label="Cerrar mapa completo"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-canvas)] text-[var(--color-ink)] cursor-pointer"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Single Unified Marker Legend + Expedition HUD */}
-          <div
-            data-testid="map-expedition-hud"
-            className="mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2 font-mono text-[10px]"
-          >
-            <p className="text-[var(--color-ink-secondary)]">
-              [ Una figurita = una obra ·{' '}
-              <span className="font-semibold text-[#854d0e]">Amarillo = dato incompleto</span> ·{' '}
-              <span className="font-semibold text-[#1d4ed8]">Azul = sellada</span> ·{' '}
-              <span className="font-semibold text-[#991b1b]">Rojo = en duda</span> ]
-            </p>
-
-            <div className="flex items-center gap-2.5">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold tracking-wider text-[var(--color-muted)]">
-                  SIN SELLO
-                </span>
-                <div
-                  data-testid="map-en-el-museo-bar"
-                  role="progressbar"
-                  aria-valuenow={enElMuseoPct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Obras aún sin sello de expedición"
-                  className="h-2 w-20 overflow-hidden rounded-full bg-[var(--color-surface)] border border-[var(--color-border-strong)]"
-                >
-                  <div
-                    className="h-full bg-[#b52f21] transition-all duration-300"
-                    style={{ width: `${enElMuseoPct}%` }}
-                  />
-                </div>
-                <span className="tabular-nums text-[var(--color-ink)]">
-                  {unresolvedCrowdCount}/{unifiedMarkers.length}
-                </span>
-              </div>
-              <Link
-                to="/games#guardian"
-                onClick={(e) => {
-                  e.preventDefault();
-                  runViewTransition(() => navigate('/games#guardian'), 'forward');
-                }}
-                className="rounded-[5px] border border-[var(--color-accent)]/40 bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-white transition-colors"
-              >
-                Jugar Guardián →
-              </Link>
-            </div>
-          </div>
-
-          {/* Interactive Expedition Chart Viewport */}
-          <div
-            ref={mapViewportRef}
-            data-testid="map-viewport"
-            data-zoom={zoom.toFixed(1)}
-            data-selected-region={selectedRegion ?? 'all'}
-            onPointerDown={handleStagePointerDown}
-            onPointerMove={handleStagePointerMove}
-            onPointerUp={handleStagePointerUp}
-            onPointerCancel={handleStagePointerUp}
-            onPointerLeave={() => setParallaxOffset({ x: 0, y: 0 })}
-            className={cn(
-              'expedition-grain relative w-full overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-[#e9e4d8] select-none',
-              zoom > 1
-                ? isPanning
-                  ? 'cursor-grabbing'
-                  : 'cursor-grab'
-                : fullMapOpen
-                  ? 'cursor-crosshair'
-                  : 'cursor-default',
-              fullMapOpen && 'flex-1'
-            )}
-            style={
-              fullMapOpen
-                ? { touchAction: zoom > 1 ? 'none' : 'pan-y' }
-                : {
-                    aspectRatio: `${MAP_VIEWBOX.width} / ${MAP_VIEWBOX.height}`,
-                    touchAction: zoom > 1 ? 'none' : 'pan-y',
-                  }
-            }
-          >
-            <motion.div
-              animate={{
-                scale: zoom,
-                x: pan.x,
-                y: pan.y,
-              }}
-              transition={
-                isPanning || prefersReduced
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 120, damping: 18 }
-              }
-              style={{
-                transformOrigin: `${originPct[0]}% ${originPct[1]}%`,
-              }}
-              className="relative h-full w-full"
-            >
-              <svg
-                viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
-                role="img"
-                aria-label="Carta de expedición de las Américas con costa Natural Earth, figuras verificadas y conexiones hacia los museos"
-                className="block h-full w-full"
-              >
-                <defs>
-                  <clipPath id="americas-land-clip">
-                    {AMERICAS_LAND_PATHS.map((d, i) => (
-                      <path key={i} d={d} />
-                    ))}
-                  </clipPath>
-
-                  <radialGradient id="ocean-vignette" cx="44%" cy="46%" r="62%">
-                    <stop offset="0%" stopColor="#f2eee4" />
-                    <stop offset="100%" stopColor="#dfd8c7" />
-                  </radialGradient>
-
-                  {/* Soft feathered region tint — zero hard polygon borders */}
-                  <filter id="region-feather" x="-15%" y="-15%" width="130%" height="130%">
-                    <feGaussianBlur stdDeviation="5" />
-                  </filter>
-
-                  {/* Soft diagonal hatch for Amazonía Empty Vitrine */}
-                  <pattern
-                    id="amazonia-hatch"
-                    width="9"
-                    height="9"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(35)"
-                  >
-                    <rect width="9" height="9" fill="rgba(89, 86, 79, 0.06)" />
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="9"
-                      stroke="#59564f"
-                      strokeWidth="1"
-                      strokeOpacity="0.38"
-                    />
-                  </pattern>
-                  <pattern
-                    id="amazonia-hatch-active"
-                    width="9"
-                    height="9"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(35)"
-                  >
-                    <rect width="9" height="9" fill="rgba(181, 47, 33, 0.1)" />
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="9"
-                      stroke="#b52f21"
-                      strokeWidth="1.2"
-                      strokeOpacity="0.52"
-                    />
-                  </pattern>
-                </defs>
-
-                {/* Archival parchment ocean + lat/long graticule */}
-                <rect
-                  x="0"
-                  y="0"
-                  width={MAP_VIEWBOX.width}
-                  height={MAP_VIEWBOX.height}
-                  fill="url(#ocean-vignette)"
-                />
-
-                <g stroke="#c6beab" strokeWidth="0.8" strokeDasharray="2 5">
-                  {[120, 240, 360, 480, 600].map((y, idx) => (
-                    <g key={`lat-${y}`}>
-                      <line x1="0" y1={y} x2={MAP_VIEWBOX.width} y2={y} />
-                      <text
-                        x="10"
-                        y={y - 4}
-                        fill="#787165"
-                        fontSize="9"
-                        fontFamily="IBM Plex Mono, monospace"
-                      >
-                        {['24°N', '8°N', '8°S', '24°S', '40°S'][idx]}
-                      </text>
-                    </g>
-                  ))}
-                  {[140, 280, 420, 560, 700].map((x) => (
-                    <line key={`lon-${x}`} x1={x} y1="0" x2={x} y2={MAP_VIEWBOX.height} />
-                  ))}
-                </g>
-
-                {/* Expedition Compass Rose */}
-                <g transform="translate(88, 636)" opacity="0.68" pointerEvents="none">
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r="30"
-                    fill="none"
-                    stroke="#59564f"
-                    strokeWidth="0.9"
-                    strokeDasharray="2 3"
-                  />
-                  <circle cx="0" cy="0" r="22" fill="none" stroke="#59564f" strokeWidth="0.7" />
-                  <polygon points="0,-28 4,-4 0,-8 -4,-4" fill="#141413" />
-                  <polygon points="0,28 4,4 0,8 -4,4" fill="#59564f" />
-                  <polygon points="28,0 4,-4 8,0 4,4" fill="#59564f" />
-                  <polygon points="-28,0 -4,-4 -8,0 -4,4" fill="#59564f" />
-                  <text
-                    x="0"
-                    y="-34"
-                    textAnchor="middle"
-                    fill="#141413"
-                    fontSize="9.5"
-                    fontWeight="600"
-                    fontFamily="IBM Plex Mono, monospace"
-                  >
-                    N
-                  </text>
-                </g>
-
-                {/* LAYER 1 (1.0x): Natural Earth 1:110m Americas Land Silhouette */}
-                <g
-                  style={{
-                    transform: prefersReduced
-                      ? undefined
-                      : `translate(${parallaxOffset.x * 1.0}px, ${parallaxOffset.y * 1.0}px)`,
-                    transition: 'transform 180ms ease-out',
-                  }}
-                >
-                  {AMERICAS_LAND_PATHS.map((d, idx) => (
-                    <path
-                      key={idx}
-                      d={d}
-                      fill="#d7d0bf"
-                      stroke="#888070"
-                      strokeWidth="1.2"
-                      strokeLinejoin="round"
-                    />
-                  ))}
-                </g>
-
-                {/* LAYER 2 (1.15x): Feathered soft cultural region washes */}
-                <g
-                  style={{
-                    transform: prefersReduced
-                      ? undefined
-                      : `translate(${parallaxOffset.x * 1.15}px, ${parallaxOffset.y * 1.15}px)`,
-                    transition: 'transform 180ms ease-out',
-                  }}
-                >
-                  <g clipPath="url(#americas-land-clip)">
-                    {ALL_REGIONS.map((region) => {
-                      const cfg = getRegionConfig(region);
-                      if (!cfg) return null;
-                      const isActive = selectedRegion === region;
-                      const isHov = hoveredRegion === region;
-                      return (
-                        <path
-                          key={`overlay-${region}`}
-                          data-testid={`region-wash-${region}`}
-                          d={cfg.overlayPath}
-                          fill={isActive || isHov ? cfg.activeFill : cfg.fill}
-                          stroke="none"
-                          filter={cfg.isEmptyNextExpedition ? undefined : 'url(#region-feather)'}
-                          className="transition-opacity duration-300"
-                          opacity={selectedRegion && !isActive && !isHov ? 0.45 : 1}
-                        />
-                      );
-                    })}
-                  </g>
-
-                  {ALL_REGIONS.map((region) => {
-                    const cfg = getRegionConfig(region);
-                    if (!cfg) return null;
-                    const count = countByRegion.get(region) ?? 0;
-                    const isActive = selectedRegion === region;
-                    const labelText = cfg.isEmptyNextExpedition
-                      ? `${region} · 0`
-                      : `${region} · ${count}`;
-                    const badgeW = Math.max(96, labelText.length * 7.2 + 18);
-                    const [bx, by] = cfg.badgePos;
-
-                    return (
-                      <g
-                        key={`region-hit-${region}`}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Seleccionar región ${region}, ${count} ${count === 1 ? 'obra' : 'obras'}`}
-                        aria-pressed={isActive}
-                        onMouseEnter={() => setHoveredRegion(region)}
-                        onMouseLeave={() => setHoveredRegion(null)}
-                        onClick={() => selectRegion(region)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            selectRegion(region);
-                          }
-                        }}
-                        className="cursor-pointer outline-none"
-                      >
-                        <path d={cfg.hitPath} fill="transparent" stroke="none" />
-
-                        <g transform={`translate(${bx - badgeW / 2}, ${by - 12})`}>
-                          <rect
-                            width={badgeW}
-                            height="24"
-                            rx="5"
-                            fill={isActive ? '#141413' : 'rgba(247, 246, 242, 0.94)'}
-                            stroke={isActive ? '#b52f21' : '#bdb8aa'}
-                            strokeWidth={isActive ? '1.5' : '1'}
-                          />
-                          <text
-                            x={badgeW / 2}
-                            y="16"
-                            textAnchor="middle"
-                            fill={isActive ? '#f7f6f2' : '#141413'}
-                            fontSize="10.5"
-                            fontWeight="600"
-                            fontFamily="IBM Plex Mono, monospace"
-                          >
-                            {labelText}
-                          </text>
-                        </g>
-                      </g>
-                    );
-                  })}
-                </g>
-
-                {/* LAYER 3 (1.3x): Origin -> Museum curved connection arcs */}
-                <g
-                  pointerEvents="none"
-                  style={{
-                    transform: prefersReduced
-                      ? undefined
-                      : `translate(${parallaxOffset.x * 1.3}px, ${parallaxOffset.y * 1.3}px)`,
-                    transition: 'transform 180ms ease-out',
-                  }}
-                >
-                  {arcEntries.map((arc) => {
-                    const showHighlighted = selectedRegion !== null && arc.isSelected;
-                    const showFaint = selectedRegion === null;
-                    if (!showHighlighted && !showFaint) return null;
-
-                    return (
-                      <path
-                        key={`${arc.key}-${selectedRegion ?? 'none'}-${activeChapterIdx}`}
-                        d={arc.d}
-                        fill="none"
-                        stroke={showHighlighted ? '#b52f21' : arc.color}
-                        strokeWidth={showHighlighted ? 2.4 : 1.3}
-                        strokeOpacity={
-                          showHighlighted ? (activeChapterIdx >= 1 ? 0.92 : 0.45) : 0.24
-                        }
-                        strokeDasharray={showFaint ? '4 6' : undefined}
-                        className={showHighlighted ? 'map-arc-active' : undefined}
-                      />
-                    );
-                  })}
-
-                  {waypoint && (
-                    <g>
-                      <path
-                        d={buildOriginToMuseumArc(
-                          (selectedRegion
-                            ? getRegionConfig(selectedRegion)?.arcOrigin
-                            : undefined) ?? FALLBACK_ORIGIN,
-                          [waypoint.x, waypoint.y],
-                          48
-                        )}
-                        fill="none"
-                        stroke="#ec4899"
-                        strokeWidth="2.4"
-                        strokeDasharray="6 4"
-                      />
-                      <circle
-                        cx={waypoint.x}
-                        cy={waypoint.y}
-                        r="6"
-                        fill="#ec4899"
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                      />
-                    </g>
-                  )}
-                </g>
-
-                {/* Museum destination landmarks (grow larger on zoom) */}
-                {(Object.keys(MUSEUM_DESTINATIONS) as MuseumId[]).map((mId) => {
-                  const m = getMuseumDestination(mId);
-                  if (!m) return null;
-                  const activeForRegion =
-                    selectedRegion !== null && museumsByRegion.get(selectedRegion)?.has(mId);
-                  const giantScale = zoom > 1.15 ? 1 + (zoom - 1) * 0.65 : 1;
-                  const boxW = Math.max(176, Math.ceil(m.label.length * 6.2) + 24);
-                  const boxX = clamp(-boxW / 2, 8 - m.x, MAP_VIEWBOX.width - 8 - boxW - m.x);
-
-                  return (
-                    <g
-                      key={mId}
-                      data-testid={`museum-pin-${mId}`}
-                      data-giant-scale={giantScale.toFixed(2)}
-                      transform={`translate(${m.x}, ${m.y}) scale(${giantScale.toFixed(2)})`}
-                    >
-                      {zoom > 1.25 && (
-                        <circle
-                          cx="0"
-                          cy="0"
-                          r={activeForRegion ? 20 : 16}
-                          fill={m.color}
-                          fillOpacity="0.14"
-                          stroke={m.color}
-                          strokeWidth="1.2"
-                          strokeDasharray="3 3"
-                        />
-                      )}
-                      <circle
-                        cx="0"
-                        cy="0"
-                        r={activeForRegion ? 9 : 7}
-                        fill={activeForRegion ? '#b52f21' : m.color}
-                        stroke="#f7f6f2"
-                        strokeWidth="2.4"
-                      />
-                      <g transform={`translate(${boxX}, 14)`}>
-                        <rect
-                          x="0"
-                          y="0"
-                          width={boxW}
-                          height="38"
-                          rx="6"
-                          fill={activeForRegion ? '#141413' : 'rgba(247,246,242,0.95)'}
-                          stroke={activeForRegion ? '#b52f21' : '#bdb8aa'}
-                          strokeWidth={activeForRegion ? '1.5' : '1'}
-                        />
-                        <text
-                          x={boxW / 2}
-                          y="16"
-                          textAnchor="middle"
-                          fill={activeForRegion ? '#f7f6f2' : '#141413'}
-                          fontSize="10.5"
-                          fontWeight="600"
-                          fontFamily="Plus Jakarta Sans, sans-serif"
-                        >
-                          {m.label}
-                        </text>
-                        <text
-                          x={boxW / 2}
-                          y="30"
-                          textAnchor="middle"
-                          fill={activeForRegion ? '#b8b5ad' : '#59564f'}
-                          fontSize="9.5"
-                          fontFamily="IBM Plex Mono, monospace"
-                        >
-                          {m.city}
-                        </text>
-                      </g>
-                    </g>
-                  );
-                })}
-              </svg>
-
-              {/* SINGLE UNIFIED MARKER LAYER */}
-              <div
-                data-testid="map-crowd-layer"
-                className="pointer-events-none absolute inset-0"
-                aria-label="Figuras verificadas en el mapa de origen"
-              >
-                {unifiedMarkers.map(({ fig, artwork, x, y }, idx) => {
-                  const leftPct = (x / MAP_VIEWBOX.width) * 100;
-                  const topPct = (y / MAP_VIEWBOX.height) * 100;
-                  const isActive = activeCrowdId === fig.id || selectedPinId === fig.objectId;
-                  const regionDimmed = selectedRegion !== null && fig.region !== selectedRegion;
-                  const cultureDimmed = selectedCulture !== null && fig.culture !== selectedCulture;
-                  const dimmed = regionDimmed || cultureDimmed;
-
-                  return (
-                    <button
-                      key={fig.id}
-                      type="button"
-                      data-testid="map-crowd-figure"
-                      data-crowd-state={fig.state}
-                      data-object-id={fig.objectId}
-                      data-region={fig.region}
-                      aria-label={`${fig.title} — ${fig.culture} (${getCrowdStateLabel(fig.state)})`}
-                      aria-expanded={activeCrowdId === fig.id}
-                      onMouseEnter={() => setActiveCrowdId(fig.id)}
-                      onFocus={() => setActiveCrowdId(fig.id)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedPinId(fig.objectId);
-                        setActiveCrowdId(fig.id);
-                        if (artwork) setQuickViewItem(artwork);
-                      }}
-                      style={{
-                        left: `${leftPct}%`,
-                        top: `${topPct}%`,
-                        transform: `translate(-50%, -50%) scale(${(1 / zoom).toFixed(3)})`,
-                        opacity: dimmed ? 0.24 : 1,
-                      }}
-                      className={cn(
-                        'pointer-events-auto absolute flex h-11 w-11 items-center justify-center rounded-full outline-none cursor-pointer transition-opacity focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]',
-                        isActive ? 'z-30' : 'z-20'
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'inline-flex items-center justify-center',
-                          !prefersReduced && 'crowd-bob-2frame'
-                        )}
-                        style={{ animationDelay: `${(idx % 6) * 0.14}s` }}
-                      >
-                        <CrowdFigureGlyph
-                          motif={fig.motif}
-                          state={fig.state}
-                          size={40}
-                          className={cn(
-                            'drop-shadow-[0_2px_4px_rgba(20,20,19,0.38)] transition-transform duration-200',
-                            isActive && 'scale-120'
-                          )}
-                        />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
-
-            {/* Unified Figure Speech Bubble + Thumbnail Preview */}
-            {activeCrowdFigure && activeCrowdArtwork && (
-              <aside
-                data-testid="crowd-speech-bubble"
-                role="region"
-                aria-label="Dato verificado de la figura en el mapa"
-                className="absolute bottom-3 left-3 z-40 w-[min(370px,calc(100%-1.5rem))] rounded-[10px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)]/98 p-3.5 shadow-[var(--shadow-overlay)] space-y-2.5"
-              >
-                <div className="flex items-start gap-3">
-                  <img
-                    src={healWikimediaUrl(activeCrowdArtwork.image_thumb_400)}
-                    onError={(e) => {
-                      if (activeCrowdArtwork.image_fallback) {
-                        e.currentTarget.src = activeCrowdArtwork.image_fallback;
-                      }
-                    }}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="h-16 w-16 shrink-0 rounded-[6px] object-cover bg-[var(--color-surface)] border border-[var(--color-border)]"
-                  />
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted)] truncate">
-                        {getCrowdStateLabel(activeCrowdFigure.state)} · {activeCrowdFigure.culture}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setActiveCrowdId(null)}
-                        aria-label="Cerrar globo de dato"
-                        className="rounded p-0.5 text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-ink)] cursor-pointer"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="font-display text-sm font-medium text-[var(--color-ink)] leading-snug line-clamp-2">
-                      {activeCrowdFigure.title}
-                    </p>
-                    <p className="font-mono text-[10px] text-[var(--color-muted)]">
-                      {activeCrowdArtwork.date_label} · {activeCrowdFigure.museumName}
-                    </p>
-                  </div>
-                </div>
-
-                <p className="text-xs leading-relaxed text-[var(--color-ink)]">
-                  “{activeCrowdFigure.factBubble}”
-                </p>
-                <p className="font-mono text-[10px] leading-relaxed text-[var(--color-muted)]">
-                  {activeCrowdFigure.gapNote}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-2">
-                  <button
-                    type="button"
-                    data-testid="crowd-open-ficha-btn"
-                    onClick={() =>
-                      runViewTransition(
-                        () =>
-                          navigate(
-                            `/object/${encodeURIComponent(activeCrowdFigure.objectId)}#ficha-transparente`
-                          ),
-                        'forward'
-                      )
-                    }
-                    className="font-mono text-[11px] font-semibold text-[var(--color-accent)] hover:underline cursor-pointer"
-                  >
-                    Abrir ficha transparente →
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQuickViewItem(activeCrowdArtwork)}
-                    className="font-mono text-[10px] font-medium text-[var(--color-ink)] hover:text-[var(--color-accent)] cursor-pointer"
-                  >
-                    Vista rápida →
-                  </button>
-                </div>
-              </aside>
-            )}
-
-            {/* Edge HUD hint bottom-right */}
-            <div className="pointer-events-none absolute bottom-3 right-3 hidden items-center gap-1.5 rounded-[6px] bg-[var(--color-canvas-elevated)]/90 px-2.5 py-1 font-mono text-[10px] text-[var(--color-muted)] sm:inline-flex">
-              <MapPin className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {fullMapOpen
-                  ? 'Haz clic en el mapa para fijar un punto de ruta'
-                  : zoom > 1
-                    ? 'Arrastra para desplazarte'
-                    : 'Toca una figurita o región para explorar'}
-              </span>
-            </div>
-          </div>
-
-          <p
-            data-testid="map-wheel-hint"
-            className="mt-2 font-mono text-[10px] text-[var(--color-muted)] tracking-[0.04em]"
-          >
-            [ Rueda sobre el mapa: zoom · Arrastrar: desplazar · Fuera del mapa: scroll de página ]
-          </p>
-
-          {/* Origins Marquee at the map base: click filters map */}
-          <div
-            aria-label="Culturas de origen"
-            className="marquee-pause-on-hover mt-3 overflow-hidden border-t border-[var(--color-border)] pt-2.5"
-          >
-            <div className="marquee-track flex items-center gap-2">
-              {[...originCultures, ...originCultures].map((culture, idx) => {
-                const active = selectedCulture === culture;
-                return (
-                  <button
-                    key={`${culture}-${idx}`}
-                    type="button"
-                    onClick={() => selectCultureFromMarquee(culture)}
-                    className={cn(
-                      'pressable inline-flex items-center gap-2 rounded-[5px] px-2.5 py-1 font-mono text-[11px] whitespace-nowrap cursor-pointer',
-                      active
-                        ? 'bg-[var(--color-ink)] text-[var(--color-canvas)]'
-                        : 'text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-ink)]'
-                    )}
-                  >
-                    <span>{culture}</span>
-                    <span aria-hidden="true" className="opacity-35">
-                      ●
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT RAIL: 3-Step Chapter + Regions + Amazonía Empty Vitrine */}
-        <div className="space-y-4 lg:col-span-4">
-          <div className="card-surface p-4 space-y-2">
-            <p className="font-mono-label text-[10px] text-[var(--color-muted)]">
-              [ LECTURA EN 3 CAPÍTULOS ]
-            </p>
-            <div className="space-y-1.5">
-              {PINNED_CHAPTERS.map((ch, idx) => {
-                const open = activeChapterIdx === idx;
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => setActiveChapterIdx(idx)}
-                    aria-expanded={open}
-                    className={cn(
-                      'w-full rounded-[7px] border px-3 py-2.5 text-left transition-colors cursor-pointer',
-                      open
-                        ? 'border-[var(--color-ink)] bg-[var(--color-surface)] text-[var(--color-ink)]'
-                        : 'border-transparent text-[var(--color-muted)] hover:bg-[var(--color-surface)]/50'
-                    )}
-                  >
-                    <p className="font-mono text-xs font-semibold">{ch.title}</p>
-                    {open && (
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-secondary)]">
-                        {ch.summary}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Regions selector */}
-          <div className="space-y-2.5" role="group" aria-label="Seleccionar región cultural">
-            {facets.regions.map(({ value, count }) => {
-              const active = selectedRegion === value;
-              const cfg = getRegionConfig(value);
-
-              if (!cfg) return null;
-
-              if (cfg.isEmptyNextExpedition) {
-                return (
-                  <div
-                    key={value}
-                    data-testid="amazonia-empty-vitrine"
-                    className={cn(
-                      'rounded-[10px] border-2 border-dashed p-4 transition-colors',
-                      active
-                        ? 'border-[var(--color-accent)] bg-[var(--color-canvas-elevated)]'
-                        : 'border-[var(--color-border-strong)] bg-[var(--color-surface)]/45'
-                    )}
-                  >
-                    <button
-                      type="button"
-                      data-testid={`region-btn-${value}`}
-                      onClick={() => selectRegion(value)}
-                      aria-pressed={active}
-                      className="w-full text-left cursor-pointer space-y-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] tracking-[0.16em] text-[var(--color-muted)] uppercase">
-                          VITRINA VACÍA · 0 OBRAS VERIFICADAS
-                        </span>
-                        <span className="font-mono text-[10px] text-[var(--color-accent)]">
-                          {value}
-                        </span>
-                      </div>
-                      <div className="flex h-16 items-center justify-center rounded-[6px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-canvas)]/75">
-                        <span className="font-display text-sm italic text-[var(--color-muted)]">
-                          Espacio reservado para patrimonio amazónico CC0
-                        </span>
-                      </div>
-                    </button>
-                    <Link
-                      to="/museums"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        runViewTransition(() => navigate('/museums'), 'forward');
-                      }}
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-ink)] hover:underline"
-                    >
-                      <span>¿Qué museo debería llenar esta vitrina? Ver Para los museos</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    </Link>
-                  </div>
-                );
-              }
-
-              return (
-                <div
-                  key={value}
-                  className={cn(
-                    'rounded-[10px] border transition-colors',
-                    active
-                      ? 'border-[var(--color-ink)] bg-[var(--color-canvas-elevated)] shadow-[var(--shadow-card)]'
-                      : 'border-[var(--color-border)] bg-[var(--color-canvas-elevated)]/75 hover:border-[var(--color-border-strong)]'
-                  )}
-                >
-                  <button
-                    type="button"
-                    data-testid={`region-btn-${value}`}
-                    onClick={() => selectRegion(value)}
-                    aria-pressed={active}
-                    className="pressable w-full p-4 text-left cursor-pointer"
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h2 className="font-display text-xl font-medium text-[var(--color-ink)]">
-                        {value}
-                      </h2>
-                      <span className="font-mono tabular-nums text-xs text-[var(--color-muted)]">
-                        {count} {count === 1 ? 'obra' : 'obras'}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-[var(--color-muted)]">{cfg.subtitle}</p>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          {selectedRegion && selectedRegion !== 'Amazonía' && (
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full"
-              onClick={() => openRegionInCollection(selectedRegion)}
-            >
-              <span>Explorar {selectedRegion} en la colección</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </section>
-
-      {/* Horizontal 4-object river preview */}
-      <section aria-labelledby="region-preview-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3">
-          <div>
-            <p className="font-mono-label text-[10px] text-[var(--color-muted)]">
-              [ RÍO DE OBRAS · PAUSA AL PASAR EL CURSOR ]
-            </p>
-            <h2
-              id="region-preview-heading"
-              className="mt-1 font-display text-2xl font-medium text-[var(--color-ink)] sm:text-3xl"
-            >
-              {selectedCulture
-                ? `Piezas ${selectedCulture}`
-                : selectedRegion
-                  ? `Obras de ${selectedRegion}`
-                  : 'Destacadas en la carta'}
-            </h2>
-          </div>
-          {selectedRegion && previewObjects.length > 0 && (
-            <button
-              type="button"
-              onClick={() => openRegionInCollection(selectedRegion)}
-              className="inline-flex items-center gap-1 font-mono text-xs text-[var(--color-ink)] hover:underline cursor-pointer"
-            >
-              <span>Ver todas ({countByRegion.get(selectedRegion) ?? 0})</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+      {(syncing || syncFailed || (objects.length === 0 && !loading)) && !initialLoad && (
+        <p className="atlas-status" role="status">
+          {syncing ? t.syncing : t.failed(objects.length)}
+          {!syncing && (
+            <button type="button" onClick={retrySync}>
+              {t.retry}
             </button>
           )}
+        </p>
+      )}
+
+      <section className="atlas-plate" aria-labelledby="atlas-region-name">
+        {compact && (
+          <details className="atlas-picker">
+            <summary>{t.changeRegion} · <strong>{regionName}</strong></summary>
+            <fieldset className="atlas-regions">
+              <legend className="sr-only">{t.regionKicker}</legend>
+              {regionChoices}
+            </fieldset>
+          </details>
+        )}
+        <figure className="atlas-drawing">
+          <figcaption className="atlas-caption">
+            <span>{t.fig}</span>
+            <span className="atlas-legend" aria-hidden="true">
+              <span className="atlas-legend-dot" /> {t.legendPoint}
+              <span className="atlas-legend-seat" /> {t.legendSeat}
+            </span>
+          </figcaption>
+          <svg
+            className="atlas-svg"
+            viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`}
+            role="img"
+            aria-label={t.chartLabel(regionName, total, seatsText)}
+            data-region={region}
+          >
+            <defs>
+              <pattern id="atlas-hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+                <rect width="5" height="5" className="atlas-land-fill" />
+                <path d="m0 5 5-5" className="atlas-land-hatch" />
+              </pattern>
+              <clipPath id="atlas-frame">
+                <rect x={vb.x} y={vb.y} width={640} height={vb.height} />
+              </clipPath>
+            </defs>
+
+            <g className="atlas-graticule" clipPath="url(#atlas-frame)">
+              {GRATICULE_LON.map((lon) => {
+                const [x] = projectLatLon(0, lon);
+                return <line key={lon} x1={x} x2={x} y1={vb.y} y2={vb.y + vb.height} />;
+              })}
+              {GRATICULE_LAT.map((lat) => {
+                const [, y] = projectLatLon(lat, 0);
+                return <line key={lat} x1={vb.x} x2={700} y1={y} y2={y} />;
+              })}
+              {TROPICS.map(([lat]) => {
+                const [, y] = projectLatLon(lat, 0);
+                return <line key={lat} className="atlas-tropic-line" x1={vb.x} x2={680} y1={y} y2={y} />;
+              })}
+            </g>
+
+            <g className="atlas-land" fill="url(#atlas-hatch)">
+              {AMERICAS_LAND_PATHS.map((d, i) => (
+                <path key={i} d={d} />
+              ))}
+            </g>
+
+            <g className="atlas-tropic">
+              {TROPICS.filter(([lat]) => !compact || lat === 0).map(([lat, label]) => {
+                const [, y] = projectLatLon(lat, 0);
+                return (
+                  <text key={label} x={688} y={y - 6} textAnchor="end">
+                    {lang === 'en' ? TROPIC_EN[label] : label}
+                  </text>
+                );
+              })}
+            </g>
+
+            {compact ? (
+              <g className="atlas-divider">
+                <rect x={478} y={66} width={272} height={boxBottom - 66} className="atlas-box" />
+                <text x={494} y={90}>
+                  {t.offScale.toUpperCase()}
+                </text>
+              </g>
+            ) : (
+              <g className="atlas-divider">
+                <line x1={700} x2={700} y1={vb.y + 16} y2={vb.y + vb.height - 16} />
+                <text x={716} y={vb.y + 30}>
+                  {t.offScale.toUpperCase()}
+                </text>
+              </g>
+            )}
+
+            {!initialLoad && (
+              <g className="atlas-arcs" key={`${region}-${museum ?? 'all'}`}>
+                {receiving.map((m, i) => {
+                  const n = counts[region][m.id] ?? 0;
+                  const to: [number, number] = m.offScale ? [m.seat[0] - 10, m.seat[1]] : m.seat;
+                  return (
+                    <motion.path
+                      key={m.id}
+                      d={atlasArc(regionConf.anchor, to)}
+                      className={region === 'sin-registro' ? 'atlas-arc is-uncertain' : 'atlas-arc'}
+                      strokeWidth={1 + Math.min(2.4, Math.sqrt(n) * 0.13)}
+                      // pathLength usa stroke-dasharray: el arco incierto (punteado) entra por opacidad.
+                      initial={reduce ? false : region === 'sin-registro' ? { opacity: 0 } : { pathLength: 0 }}
+                      animate={region === 'sin-registro' ? { opacity: 1 } : { pathLength: 1 }}
+                      transition={{ duration: 0.9, ease: EASE_OSMO, delay: 0.08 * i }}
+                    />
+                  );
+                })}
+              </g>
+            )}
+
+            <g className="atlas-points" key={`p-${region}-${museum ?? 'all'}`}>
+              {refs.points.map(([x, y], i) => (
+                <circle
+                  key={`${x},${y}`}
+                  cx={x}
+                  cy={y}
+                  r={2.6}
+                  style={{ animationDelay: reduce ? undefined : `${Math.min(i, 30) * 14}ms` }}
+                />
+              ))}
+            </g>
+
+            {ATLAS_REGIONS.map((r) => {
+              const active = r.id === region;
+              const [x, y] = r.anchor;
+              const [dx, dy, anchor] = LABEL_OFFSET[r.id];
+              const n = regionTotal(counts, r.id);
+              const label = t.regions[r.id];
+              return (
+                <g
+                  key={r.id}
+                  className={`atlas-region${active ? ' is-active' : ''}${r.id === 'sin-registro' ? ' is-unrecorded' : ''}`}
+                  onClick={() => chooseRegion(r.id)}
+                >
+                  <circle cx={x} cy={y} r={22} className="atlas-hit" />
+                  {active && <circle cx={x} cy={y} r={14} className="atlas-ring" />}
+                  <circle cx={x} cy={y} r={active ? 7 : 4.5} className="atlas-anchor" />
+                  {r.id === 'sin-registro' ? (
+                    <text x={x + dx} y={y + dy} textAnchor={anchor} className="atlas-label">
+                      {label.split(' ').slice(0, 1).join(' ')}
+                      <tspan x={x + dx} dy="1.1em">
+                        {label.split(' ').slice(1).join(' ')}
+                      </tspan>
+                    </text>
+                  ) : (
+                    <text x={x + dx} y={y + dy} textAnchor={anchor} className="atlas-label">
+                      {label}
+                    </text>
+                  )}
+                  {!initialLoad && (
+                    <text
+                      x={x + dx}
+                      y={y + dy + (r.id === 'sin-registro' ? (compact ? 62 : 38) : compact ? 26 : 18)}
+                      textAnchor={anchor}
+                      className="atlas-num"
+                    >
+                      {fmt(n, lang)}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {museums.map((m) => {
+              const n = counts[region][m.id] ?? 0;
+              const on = receiving.includes(m);
+              const [x, y] = m.seat;
+              const textX = m.offScale ? x + 16 : x - 14;
+              const anchor = m.offScale ? 'start' : 'end';
+              return (
+                <g key={m.id} className={`atlas-seat${on ? ' is-on' : ''}`}>
+                  <rect x={x - (compact ? 8 : 5.5)} y={y - (compact ? 8 : 5.5)} width={compact ? 16 : 11} height={compact ? 16 : 11} />
+                  {compact ? (
+                    <text x={textX} y={y + 8} textAnchor={anchor} className="atlas-label">
+                      {translateCity(m.city.split(',')[0], lang)}
+                      {!initialLoad && (
+                        <tspan className="atlas-num" dx="10">
+                          {fmt(n, lang)}
+                        </tspan>
+                      )}
+                    </text>
+                  ) : (
+                    <>
+                      <text x={textX} y={y + 5} textAnchor={anchor} className="atlas-label">
+                        {translateCity(m.city, lang)}
+                      </text>
+                      <text x={textX} y={y + 23} textAnchor={anchor} className="atlas-num">
+                        {initialLoad ? '' : t.ofTotal(n, m.total).toUpperCase()}
+                      </text>
+                    </>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+          <p className="atlas-caption atlas-foot">{t.chartFoot}</p>
+        </figure>
+
+        <aside className="atlas-aside">
+          {compact ? (
+            <div>
+              <p className="atlas-kicker">{t.regionKicker}</p>
+              <h2 id="atlas-region-name" className="atlas-region-name">{regionName}</h2>
+            </div>
+          ) : (
+            <fieldset className="atlas-regions">
+              <legend className="atlas-kicker">{t.regionKicker}</legend>
+              <h2 id="atlas-region-name" className="atlas-region-name">
+                {regionName}
+              </h2>
+              {regionChoices}
+            </fieldset>
+          )}
+
+          <div className="atlas-where">
+            <p className="atlas-kicker">{t.whereKicker}</p>
+            <ul>
+              {museums.map((m) => {
+                const n = counts[region][m.id] ?? 0;
+                const share = total > 0 && (!museum || museum === m.id) ? n / regionTotal(counts, region) : 0;
+                return (
+                  <li key={m.id} className={n === 0 ? 'is-zero' : undefined}>
+                    <button
+                      type="button"
+                      aria-pressed={museum === m.id}
+                      data-atlas-museum={m.id}
+                      onClick={() => chooseMuseum(m.id)}
+                    >
+                      <span className="atlas-where-name">
+                        {m.name}
+                        <small>{translateCity(m.city, lang)}</small>
+                      </span>
+                      <b>{initialLoad ? '—' : fmt(n, lang)}</b>
+                      <span className="atlas-bar" aria-hidden="true">
+                        <span style={{ transform: `scaleX(${share})` }} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {!initialLoad && (
+              <p className="atlas-note">
+                {region === 'sin-registro'
+                  ? t.unrecordedNote
+                  : [
+                      t.points(refs.points.length),
+                      refs.withoutCoords > 0 ? t.noCoords(refs.withoutCoords) : '',
+                    ]
+                      .filter(Boolean)
+                      .join('. ')}
+              </p>
+            )}
+          </div>
+        </aside>
+      </section>
+
+      <section className="atlas-index" aria-labelledby="atlas-index-title">
+        <div className="atlas-index-head">
+          <div>
+            <p className="atlas-kicker">{t.indexKicker}</p>
+            <h2 id="atlas-index-title" ref={indexTitle} tabIndex={-1} className="atlas-index-title" aria-live="polite">
+              {initialLoad ? t.loading : `${regionName}${museum ? ` · ${museumName}` : ''} · ${t.pieces(total)}`}
+            </h2>
+          </div>
+          <label className="atlas-filter">
+            <span>{t.museumFilter}</span>
+            <select value={museum ?? ''} onChange={(e) => update({ museo: e.target.value || null, n: null })}>
+              <option value="">
+                {t.allMuseums} ({fmt(regionTotal(counts, region), lang)})
+              </option>
+              {museums.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({fmt(counts[region][m.id] ?? 0, lang)})
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        {previewObjects.length > 0 ? (
-          <div className="marquee-pause-on-hover overflow-hidden py-1">
-            <div
-              className={cn(
-                previewObjects.length >= 3 && !prefersReduced
-                  ? 'marquee-track-slow flex gap-4'
-                  : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'
-              )}
-            >
-              {(previewObjects.length >= 3 && !prefersReduced
-                ? [...previewObjects.slice(0, 4), ...previewObjects.slice(0, 4)]
-                : previewObjects.slice(0, 4)
-              ).map((item, idx) => (
-                <article
-                  key={`${item.id}-${idx}`}
-                  className="card-surface w-[270px] shrink-0 overflow-hidden sm:w-[290px]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPinId(item.id);
-                      setQuickViewItem(item);
-                    }}
-                    className="group block w-full text-left cursor-pointer"
-                  >
-                    <ArtworkImage
-                      src={item.image_thumb_400}
-                      fullSrc={item.image_full}
-                      fallbackSrc={item.image_fallback}
-                      alt={item.title_es}
-                      dominantTone={item.dominant_tone}
-                      variant="card"
-                      aspectClassName="aspect-[4/3]"
-                      imgClassName="transition-transform duration-500 group-hover:scale-[1.04]"
-                    />
-                    <div className="p-3.5 space-y-1">
-                      <p className="font-mono text-[10px] text-[var(--color-muted)]">
-                        {item.culture} · {item.date_label}
-                      </p>
-                      <h3 className="font-display text-base font-medium text-[var(--color-ink)] line-clamp-1">
-                        {item.title_es}
-                      </h3>
-                      <p className="font-mono text-[10px] text-[var(--color-accent)] flex items-center gap-1 pt-0.5">
-                        <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
-                          {item.museum.name} ·{' '}
-                          {getMuseumDestination(item.museum.id)?.city ?? item.museum.country}
-                        </span>
-                      </p>
-                    </div>
-                  </button>
-                </article>
-              ))}
+        {museum && !initialLoad && (
+          <div className="atlas-museum-card" data-testid="atlas-museum-card">
+            <div>
+              <p className="atlas-kicker">{t.museumCardKicker}</p>
+              <p className="atlas-museum-name">{museumName}</p>
+              <p className="atlas-museum-meta">
+                {isMuseumId(museum) ? museumPlaceLabel(museum, 'place', lang) : ''}
+                {isMuseumId(museum) ? ` · ${t.museumCardLicense(MUSEUMS[museum].license)}` : ''}
+              </p>
+              <p className="atlas-museum-meta">
+                {t.museumCardCount(total, currentMuseum?.total ?? total)}
+              </p>
             </div>
-          </div>
-        ) : (
-          <div className="rounded-[12px] border-2 border-dashed border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] p-8 text-center space-y-3">
-            <p className="font-mono-label text-[var(--color-accent)]">
-              [ VITRINA VACÍA · AMAZONÍA · 0 OBRAS VERIFICADAS ]
-            </p>
-            <p className="mx-auto max-w-xl font-display text-2xl font-medium text-[var(--color-ink)]">
-              Ninguno de los museos integrados publica todavía una pieza amazónica CC0 con inventario verificable.
-            </p>
-            <p className="mx-auto max-w-xl text-sm text-[var(--color-muted)]">
-              Diseñamos esta ausencia como una vitrina abierta para invitar a las instituciones a publicar su patrimonio amazónico en acceso abierto.
-            </p>
-            <div className="pt-2">
-              <Link
-                to="/museums"
-                onClick={(e) => {
-                  e.preventDefault();
-                  runViewTransition(() => navigate('/museums'), 'forward');
-                }}
-                className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--color-ink)] underline underline-offset-4"
-              >
-                <span>Ver requisitos de integración en Para los museos</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+            <div className="atlas-museum-actions">
+              <Link to={`/collection?museum=${encodeURIComponent(museum)}`}>{t.museumCardCollection}</Link>
+              <button type="button" onClick={() => chooseMuseum(museum, true)}>
+                {t.museumCardClear}
+              </button>
             </div>
           </div>
         )}
+
+        {initialLoad ? (
+          <ol className="atlas-rows is-loading" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => (
+              <li key={i}>
+                <span />
+              </li>
+            ))}
+          </ol>
+        ) : index.length === 0 ? (
+          <div className="atlas-empty">
+            <p>{t.empty(regionName, museumName || t.allMuseums)}</p>
+            {museum && (
+              <button type="button" onClick={() => update({ museo: null })}>
+                {t.emptyAction}
+              </button>
+            )}
+          </div>
+        ) : (
+          <ol className="atlas-rows">
+            {index.slice(0, limit).map((o, i) => {
+              return (
+                <li key={o.id}>
+                  <Link to={`/object/${encodeURIComponent(o.id)}`} data-atlas-row={o.id} onClick={() => rememberRow(o.id)}>
+                    <span className="atlas-row-n">{String(i + 1).padStart(3, '0')}</span>
+                    <span className="atlas-row-title">{o.title_es}</span>
+                    <span className={o.place_of_origin ? 'atlas-row-place' : 'atlas-row-place is-missing'}>
+                      {o.place_of_origin || t.noPlace}
+                    </span>
+                    <span className="atlas-row-date">{o.date_label ? translateEraSuffix(o.date_label, lang) : t.noDate}</span>
+                    <span className="atlas-row-museum">{o.museum.name}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {index.length > limit && (
+          <button type="button" className="atlas-more" onClick={() => update({ n: limit + PAGE })}>
+            {t.more(index.length - limit)}
+          </button>
+        )}
       </section>
 
-      <QuickViewDrawer artwork={quickViewItem} onClose={() => setQuickViewItem(null)} />
+      <p className="atlas-source">{t.source}</p>
     </div>
   );
 }
+
+const TROPIC_EN: Record<string, string> = {
+  'Trópico de Cáncer': 'Tropic of Cancer',
+  Ecuador: 'Equator',
+  'Trópico de Capricornio': 'Tropic of Capricorn',
+};

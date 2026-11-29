@@ -1,19 +1,18 @@
 import { classifyEra } from './dates';
-import {
-  ALL_REGIONS,
-  inferIngestionChannel,
-  type ArtworkObject,
-  type ArtworkRegion,
-  type CollectionFilters,
-  type EraBucketId,
-  type IngestionChannel,
-  type MuseumId,
+import { translateCulture, translateEraSuffix, translateMaterial } from './i18n-data';
+import type {
+  ArtworkObject,
+  CollectionFilters,
+  EraBucketId,
+  MuseumId,
+  RegionName,
 } from './schema';
+import { ALL_REGIONS } from './schema';
 
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 19;
 
-export function normalizeText(value: string | null | undefined = ''): string {
-  return (value ?? '')
+export function normalizeText(value: string): string {
+  return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -22,67 +21,19 @@ export function normalizeText(value: string | null | undefined = ''): string {
 
 export function getMaterialCategory(material: string): string {
   const m = normalizeText(material);
-  if (
-    m.includes('arcilla') ||
-    m.includes('ceramica') ||
-    m.includes('barro') ||
-    m.includes('terracota') ||
-    m.includes('ceramic') ||
-    m.includes('clay') ||
-    m.includes('terracotta') ||
-    m.includes('earthenware') ||
-    m.includes('pottery')
-  ) {
+  if (m.includes('arcilla') || m.includes('ceramica') || m.includes('barro')) {
     return 'Cerámica y arcilla';
   }
-  if (
-    m.includes('fibra') ||
-    m.includes('textil') ||
-    m.includes('tejido') ||
-    m.includes('algodon') ||
-    m.includes('fiber') ||
-    m.includes('textile') ||
-    m.includes('woven') ||
-    m.includes('cotton') ||
-    m.includes('wool')
-  ) {
+  if (m.includes('fibra') || m.includes('textil') || m.includes('tejido')) {
     return 'Textil';
   }
-  if (
-    m.includes('oro') ||
-    m.includes('plata') ||
-    m.includes('cobre') ||
-    m.includes('tumbaga') ||
-    m.includes('metal') ||
-    m.includes('gold') ||
-    m.includes('silver') ||
-    m.includes('copper') ||
-    m.includes('bronze')
-  ) {
+  if (m.includes('oro')) {
     return 'Oro y metalurgia';
   }
-  if (
-    m.includes('piedra') ||
-    m.includes('caliza') ||
-    m.includes('jade') ||
-    m.includes('obsidiana') ||
-    m.includes('basalto') ||
-    m.includes('stone') ||
-    m.includes('limestone') ||
-    m.includes('obsidian') ||
-    m.includes('basalt') ||
-    m.includes('greenstone')
-  ) {
+  if (m.includes('piedra') || m.includes('caliza')) {
     return 'Piedra';
   }
-  if (
-    m.includes('hueso') ||
-    m.includes('concha') ||
-    m.includes('madera') ||
-    m.includes('bone') ||
-    m.includes('shell') ||
-    m.includes('wood')
-  ) {
+  if (m.includes('hueso')) {
     return 'Hueso tallado';
   }
   return 'Otros materiales';
@@ -92,23 +43,16 @@ export interface CollectionFacets {
   cultures: { value: string; count: number }[];
   materials: { value: string; count: number }[];
   museums: { id: MuseumId; name: string; count: number }[];
-  channels: { id: IngestionChannel; count: number }[];
-  regions: { value: ArtworkRegion; count: number }[];
+  regions: { value: RegionName; count: number }[];
   eras: { id: EraBucketId; count: number }[];
-  yearRange: { min: number; max: number };
-  undatedCount: number;
 }
 
 export function extractFacets(objects: readonly ArtworkObject[]): CollectionFacets {
   const cultureCounts = new Map<string, number>();
   const materialCounts = new Map<string, number>();
   const museumMap = new Map<MuseumId, { name: string; count: number }>();
-  const channelCounts = new Map<IngestionChannel, number>();
-  const regionCounts = new Map<ArtworkRegion, number>();
+  const regionCounts = new Map<RegionName, number>();
   const eraCounts = new Map<EraBucketId, number>();
-  let minYear = Number.POSITIVE_INFINITY;
-  let maxYear = Number.NEGATIVE_INFINITY;
-  let undatedCount = 0;
 
   for (const region of ALL_REGIONS) {
     regionCounts.set(region, 0);
@@ -126,30 +70,9 @@ export function extractFacets(objects: readonly ArtworkObject[]): CollectionFace
       museumMap.set(obj.museum.id, { name: obj.museum.name, count: 1 });
     }
 
-    const ch = obj.ingestion_channel ?? inferIngestionChannel(obj.museum.id);
-    channelCounts.set(ch, (channelCounts.get(ch) ?? 0) + 1);
-
     regionCounts.set(obj.region, (regionCounts.get(obj.region) ?? 0) + 1);
     const eraId = classifyEra(obj);
     eraCounts.set(eraId, (eraCounts.get(eraId) ?? 0) + 1);
-
-    if (obj.date_start === null && obj.date_end === null) {
-      undatedCount += 1;
-    } else {
-      const start = obj.date_start ?? obj.date_end;
-      const end = obj.date_end ?? obj.date_start;
-      if (start !== null && start < minYear) minYear = start;
-      if (end !== null && end > maxYear) maxYear = end;
-    }
-  }
-
-  const unassignedCount = regionCounts.get('Región por definir') ?? 0;
-  const regionsList: { value: ArtworkRegion; count: number }[] = ALL_REGIONS.map((value) => ({
-    value,
-    count: regionCounts.get(value) ?? 0,
-  }));
-  if (unassignedCount > 0) {
-    regionsList.push({ value: 'Región por definir', count: unassignedCount });
   }
 
   return {
@@ -164,14 +87,11 @@ export function extractFacets(objects: readonly ArtworkObject[]): CollectionFace
       name: info.name,
       count: info.count,
     })),
-    channels: [...channelCounts.entries()].map(([id, count]) => ({ id, count })),
-    regions: regionsList,
+    regions: [...regionCounts.keys()].map((value) => ({
+      value,
+      count: regionCounts.get(value) ?? 0,
+    })),
     eras: [...eraCounts.entries()].map(([id, count]) => ({ id, count })),
-    yearRange: {
-      min: Number.isFinite(minYear) ? minYear : -3000,
-      max: Number.isFinite(maxYear) ? maxYear : 1600,
-    },
-    undatedCount,
   };
 }
 
@@ -213,25 +133,6 @@ export function filterAndPaginateCollection(
     if (filters.museum && obj.museum.id !== filters.museum) {
       return false;
     }
-    if (filters.channel) {
-      const ch = obj.ingestion_channel ?? inferIngestionChannel(obj.museum.id);
-      if (ch !== filters.channel) {
-        return false;
-      }
-    }
-    if (filters.onlyUndated && obj.date_start !== null) {
-      return false;
-    }
-    if (filters.yearMin !== null) {
-      if (obj.date_start === null && obj.date_end === null) return false;
-      const objEnd = obj.date_end ?? obj.date_start ?? -Infinity;
-      if (objEnd < filters.yearMin) return false;
-    }
-    if (filters.yearMax !== null) {
-      if (obj.date_start === null && obj.date_end === null) return false;
-      const objStart = obj.date_start ?? obj.date_end ?? Infinity;
-      if (objStart > filters.yearMax) return false;
-    }
     if (filters.onlyWithPhoto && !obj.image_thumb_400) {
       return false;
     }
@@ -239,13 +140,14 @@ export function filterAndPaginateCollection(
       const haystack = normalizeText(
         [
           obj.title_es,
-          obj.title_original ?? '',
+          obj.title_original,
           obj.culture,
           obj.place_of_origin,
           obj.region,
           obj.material,
           obj.object_type,
           obj.museum.name,
+          obj.museum.id,
           obj.inventory_number,
           obj.date_label,
           obj.era,
@@ -282,11 +184,6 @@ export function filterAndPaginateCollection(
         if (a.date_start === null) return 1;
         if (b.date_start === null) return -1;
         return a.date_start - b.date_start;
-      }
-      case 'completeness': {
-        const compA = a.completeness_score ?? 0;
-        const compB = b.completeness_score ?? 0;
-        return compB - compA || a.title_es.localeCompare(b.title_es, 'es');
       }
       case 'recent':
       default: {
@@ -341,8 +238,9 @@ export interface GuideReply {
 }
 
 /**
- * Deterministic collection guide that answers strictly from verified ArtworkObjects.
- * Refuses to invent facts and replies honestly when data is absent.
+ * Guía determinista: responde solo con los objetos cargados y dice «no lo sé» si el dato falta.
+ * T-033: versión bilingüe del trabajo de Anghelo (377ba39 / daa612b), con la lista de museos
+ * calculada del catálogo cargado (no se nombra ningún museo que no esté en la muestra).
  */
 export function answerFromCollectionData(
   question: string,
@@ -350,32 +248,34 @@ export function answerFromCollectionData(
   lang: 'es' | 'en' = 'es'
 ): GuideReply {
   const isEn = lang === 'en';
+  const museumNames = [...new Set(objects.map((o) => o.museum.name))];
+  const museumList = museumNames.length > 1
+    ? `${museumNames.slice(0, -1).join(', ')} ${isEn ? 'and' : 'y'} ${museumNames[museumNames.length - 1]}`
+    : museumNames[0] ?? '';
   const q = normalizeText(question);
   if (!q) {
     return {
       answer: isEn
-        ? 'Enter a culture, museum, material, or inventory number to query the verified collection records.'
-        : 'Escribe una cultura, museo, material o número de inventario para consultar los datos verificados de la colección.',
+        ? 'Enter a culture, museum, material or inventory number to query the verified records.'
+        : 'Escribe una cultura, museo, material o número de inventario para consultar los datos verificados de la muestra.',
       matchedObjects: [],
     };
   }
 
-  // Explicit check for excluded Kuba cup
   if (q.includes('kuba') || q.includes('2025.336') || q.includes('congo')) {
     return {
       answer: isEn
-        ? 'The Kuba cup (Inv. 2025.336, Democratic Republic of the Congo) was explicitly excluded from the Pre-Columbian catalog because it is African heritage rather than Indigenous American.'
-        : 'La copa Kuba (Inv. 2025.336, República Democrática del Congo) fue excluida explícitamente del catálogo precolombino porque corresponde a patrimonio africano y no americano.',
+        ? 'The Kuba cup (Inv. 2025.336, Democratic Republic of the Congo) was excluded from this sample because it is not pre-Columbian American heritage. The detail is documented in data/NOTES.md.'
+        : 'La copa Kuba (Inv. 2025.336, República Democrática del Congo) fue excluida de esta muestra porque no es patrimonio precolombino americano. El detalle aparece documentado en data/NOTES.md.',
       matchedObjects: [],
     };
   }
 
-  const amazonPieces = objects.filter((o) => o.region === 'Amazonía');
-  if (q.includes('amazon') && amazonPieces.length === 0) {
+  if (q.includes('amazon') && !objects.some((o) => o.region === 'Amazonía')) {
     return {
       answer: isEn
-        ? `I cannot verify this from the dataset: the active catalog (${objects.length} works) holds 0 Amazonian pieces with verifiable inventory, permanent URL, and open-access photograph.`
-        : `No lo sé a partir de estos datos: el conjunto verificado actual (${objects.length} obras) contiene 0 obras de la Amazonía con inventario, enlace permanente e imagen abierta verificables.`,
+        ? `I cannot tell from these data: the verified sample (${objects.length} works) holds 0 Amazonian pieces with a verifiable inventory number, permanent link and open image.`
+        : `No lo sé a partir de estos datos: la muestra verificada actual (${objects.length} obras) contiene 0 obras de la Amazonía con inventario, enlace permanente e imagen abierta verificables.`,
       matchedObjects: [],
     };
   }
@@ -396,8 +296,8 @@ export function answerFromCollectionData(
   if (tokens.length === 0) {
     return {
       answer: isEn
-        ? 'Not found in these verified records. Try asking about a culture (Valdivia, Maya, Chancay, Nasca, Mapuche), a museum (Rietberg, Cleveland, Birmingham, MCHAP), or a material (gold, textile, stone).'
-        : 'No lo sé a partir de estos datos. Prueba preguntando por una cultura (Valdivia, Maya, Chancay, Nasca, Mapuche), un museo (Rietberg, Cleveland, Birmingham, MCHAP) o un material (oro, textil, piedra).',
+        ? 'I cannot tell from these data. Try a culture (Valdivia, Maya, Chancay, Nasca, Taíno), a museum or a material (gold, textile, stone).'
+        : 'No lo sé a partir de estos datos. Prueba preguntando por una cultura (por ejemplo, Valdivia, Maya, Chancay, Nasca, Taíno), un museo o un material (oro, textil, piedra).',
       matchedObjects: [],
     };
   }
@@ -405,7 +305,7 @@ export function answerFromCollectionData(
   const scored = objects
     .map((obj) => {
       const fields = normalizeText(
-        `${obj.title_es} ${obj.title_original ?? ''} ${obj.culture} ${obj.place_of_origin} ${obj.region} ${obj.material} ${obj.museum.name} ${obj.inventory_number} ${obj.date_label} ${obj.era}`
+        `${obj.title_es} ${obj.title_original} ${obj.culture} ${obj.place_of_origin} ${obj.region} ${obj.material} ${obj.museum.name} ${obj.inventory_number} ${obj.date_label} ${obj.era}`
       );
       let hits = 0;
       for (const token of tokens) {
@@ -419,28 +319,27 @@ export function answerFromCollectionData(
   if (scored.length === 0) {
     return {
       answer: isEn
-        ? `Not found in these verified records. The guide only answers from the ${objects.length} loaded works (Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art, and Museo Chileno de Arte Precolombino).`
-        : `No lo sé a partir de estos datos. La guía solo responde con información verificada de las ${objects.length} obras cargadas (Museum Rietberg, Cleveland Museum of Art, Birmingham Museum of Art y Museo Chileno de Arte Precolombino).`,
+        ? `I cannot tell from these data. The guide only answers from the ${objects.length} loaded works (${museumList}).`
+        : `No lo sé a partir de estos datos. La guía solo responde con las ${objects.length} obras cargadas (${museumList}).`,
       matchedObjects: [],
     };
   }
 
   const top = scored.slice(0, 4).map((s) => s.obj);
   const summaryLines = top.map((o) => {
-    const labelTitle = isEn && o.title_original_lang === 'en' && o.title_original ? o.title_original : o.title_es;
-    return `• ${labelTitle} (${o.culture}, ${o.date_label}) — ${o.material}; ${o.museum.name}, inv. ${o.inventory_number}.`;
+    const title = isEn && o.title_original_lang === 'en' && o.title_original ? o.title_original : o.title_es;
+    return `• ${title} (${isEn ? translateCulture(o.culture, 'en') : o.culture}, ${isEn ? translateEraSuffix(o.date_label, 'en') : o.date_label}) — ${isEn ? translateMaterial(o.material, 'en') : o.material}; ${o.museum.name}, inv. ${o.inventory_number || (isEn ? 'not published' : 'no publicado')}.`;
   });
-  const extraCount =
-    scored.length > 4
-      ? isEn
-        ? `\n${scored.length - 4} additional matching works appear in the active catalog.`
-        : `\nTambién coinciden otras ${scored.length - 4} obras en el archivo activo.`
-      : '';
+  const extra = scored.length > 4
+    ? isEn
+      ? `\n${scored.length - 4} more works also match.`
+      : `\nTambién coinciden otras ${scored.length - 4} obras en la colección.`
+    : '';
 
   return {
     answer: isEn
-      ? `Found ${scored.length} verified ${scored.length === 1 ? 'piece' : 'pieces'} in the active dataset:\n${summaryLines.join('\n')}${extraCount}`
-      : `Encontré ${scored.length} ${scored.length === 1 ? 'pieza verificada' : 'piezas verificadas'} en el conjunto actual:\n${summaryLines.join('\n')}${extraCount}`,
+      ? `Found ${scored.length} verified ${scored.length === 1 ? 'piece' : 'pieces'} in the current set:\n${summaryLines.join('\n')}${extra}`
+      : `Encontré ${scored.length} ${scored.length === 1 ? 'pieza verificada' : 'piezas verificadas'} en el conjunto actual:\n${summaryLines.join('\n')}${extra}`,
     matchedObjects: top,
   };
 }

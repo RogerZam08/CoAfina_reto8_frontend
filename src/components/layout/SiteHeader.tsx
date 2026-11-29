@@ -1,21 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Search, Menu, X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { runViewTransition } from '../../../lib/view-transition';
 import { useCollection } from '../../context/CollectionContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { HeaderProcession } from '../procession/HeaderProcession';
 
 interface SiteHeaderProps {
   onOpenSearch: () => void;
 }
 
 const NAV_ITEMS = [
-  { to: '/home', label: 'Inicio' },
-  { to: '/map', label: 'Mapa' },
-  { to: '/collection', label: 'Colección' },
-  { to: '/timeline', label: 'Línea de tiempo' },
-  { to: '/games', label: 'GeoCultura' },
-  { to: '/museums', label: 'Para los museos' },
+  { to: '/home', key: 'home' },
+  { to: '/map', key: 'map' },
+  { to: '/collection', key: 'collection' },
+  { to: '/timeline', key: 'timeline' },
+  { to: '/games', key: 'games' },
+  { to: '/museums', key: 'museums' },
 ] as const;
 
 /**
@@ -61,6 +63,7 @@ function RollingArchiveCounter({
     return () => cancelAnimationFrame(raf);
   }, [targetIndex, total]);
 
+  const { lang, tr } = useLanguage();
   const padded = String(displayed).padStart(2, '0');
   const totalPadded = String(total).padStart(2, '0');
 
@@ -69,12 +72,14 @@ function RollingArchiveCounter({
       data-testid="header-rolling-counter"
       aria-label={
         targetIndex !== null
-          ? `Obra ${targetIndex} de ${total}`
-          : `${total} obras verificadas`
+          ? lang === 'en'
+            ? `Work ${targetIndex} of ${total}`
+            : `Obra ${targetIndex} de ${total}`
+          : `${total} ${tr.nav.rollingLabelTotal}`
       }
       className="hidden sm:inline-flex items-center font-mono text-[11px] tabular-nums tracking-[0.12em] text-[var(--color-muted)] whitespace-nowrap shrink-0"
     >
-      {targetIndex !== null ? `[ ${padded} / ${totalPadded} ]` : `[ ${totalPadded} OBRAS ]`}
+      {targetIndex !== null ? `[ ${padded} / ${totalPadded} ]` : `[ ${totalPadded} ${tr.nav.rollingWorksBadge} ]`}
     </span>
   );
 }
@@ -82,13 +87,34 @@ function RollingArchiveCounter({
 export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { objects } = useCollection();
+  const { objects, loading } = useCollection();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const { tr } = useLanguage();
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMobileMenuOpen(false);
+        mobileMenuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const activeObjectIndex = useMemo(() => {
     const match = location.pathname.match(/^\/object\/([^/]+)$/);
     if (!match) return null;
-    const idx = objects.findIndex((o) => o.id === decodeURIComponent(match[1]));
+    let id = match[1];
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      return null; // T-057: una URL mal formada no debe tirar la cabecera.
+    }
+    const idx = objects.findIndex((o) => o.id === id);
     return idx >= 0 ? idx + 1 : null;
   }, [location.pathname, objects]);
 
@@ -101,6 +127,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   };
 
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-canvas)]/94 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left Zone: Brand wordmark + rolling 197 archive index */}
@@ -114,15 +141,15 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               AMATOHTLI
             </span>
           </Link>
-          <RollingArchiveCounter
+          {!loading && <RollingArchiveCounter
             targetIndex={activeObjectIndex}
-            total={objects.length || 19}
-          />
+            total={objects.length}
+          />}
         </div>
 
         {/* Center Zone: Single-line navigation */}
         <nav
-          aria-label="Navegación principal"
+          aria-label={tr.nav.mainNavAria}
           className="hidden md:flex items-center gap-1 overflow-x-auto"
         >
           {NAV_ITEMS.map((item) => {
@@ -144,7 +171,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                     : 'text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-ink)]'
                 )}
               >
-                {item.label}
+                {tr.nav[item.key]}
               </Link>
             );
           })}
@@ -155,22 +182,23 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
           <button
             type="button"
             onClick={onOpenSearch}
-            aria-label="Buscar obras, culturas o museos"
+            aria-label={tr.nav.searchAria}
             className="pressable inline-flex h-10 items-center gap-2 rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3 text-sm text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] cursor-pointer whitespace-nowrap"
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden lg:inline">Buscar</span>
+            <span className="hidden lg:inline">{tr.nav.search}</span>
             <kbd className="hidden lg:inline-flex items-center rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted)]">
               ⌘K
             </kbd>
           </button>
 
           <button
+            ref={mobileMenuButtonRef}
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-panel"
-            aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-label={mobileMenuOpen ? tr.nav.closeMenu : tr.nav.openMenu}
             className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--color-border)] text-[var(--color-ink)] hover:bg-[var(--color-surface)] cursor-pointer"
           >
             {mobileMenuOpen ? (
@@ -185,7 +213,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
       {mobileMenuOpen && (
         <nav
           id="mobile-nav-panel"
-          aria-label="Navegación móvil"
+          aria-label={tr.nav.mobileNavAria}
           className="md:hidden border-t border-[var(--color-border)] bg-[var(--color-canvas-elevated)] px-4 py-3 space-y-1 shadow-[var(--shadow-card)]"
         >
           {NAV_ITEMS.map((item) => {
@@ -206,12 +234,14 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                     : 'text-[var(--color-ink)] hover:bg-[var(--color-surface)]'
                 )}
               >
-                {item.label}
+                {tr.nav[item.key]}
               </Link>
             );
           })}
         </nav>
       )}
     </header>
+    {location.pathname === '/home' && <HeaderProcession />}
+    </>
   );
 }

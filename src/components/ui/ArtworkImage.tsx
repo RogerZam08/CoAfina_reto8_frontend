@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../../lib/utils';
+import { useLanguage } from '../../context/LanguageContext';
+import { getCollectionCopy } from '../../../lib/copy-collection';
 import {
   buildResponsiveImageSources,
   type ImageVariant,
@@ -10,14 +12,14 @@ interface ArtworkImageProps {
   fullSrc?: string;
   fallbackSrc?: string;
   alt: string;
+  /** Visible name of the work, shown inside the frame if the image cannot load. */
+  fallbackLabel?: string;
   dominantTone?: string;
   variant?: ImageVariant;
   sizesOverride?: string;
   className?: string;
   imgClassName?: string;
   priority?: boolean;
-  /** True for initially hidden/off-screen above-the-fold images (e.g. inactive carousel slides). */
-  lowPriority?: boolean;
   aspectClassName?: string;
   objectPosition?: string;
   imgStyle?: React.CSSProperties;
@@ -32,17 +34,19 @@ export function ArtworkImage({
   fullSrc,
   fallbackSrc,
   alt,
+  fallbackLabel,
   dominantTone = '#ded8cc',
   variant = 'card',
   sizesOverride,
   className,
   imgClassName,
   priority = false,
-  lowPriority = false,
   aspectClassName = 'aspect-[4/3]',
   objectPosition,
   imgStyle,
 }: ArtworkImageProps) {
+  const { lang } = useLanguage();
+  const copy = getCollectionCopy(lang).image;
   const spec = useMemo(
     () =>
       buildResponsiveImageSources({
@@ -101,7 +105,7 @@ export function ArtworkImage({
           height={variant === 'hero' || variant === 'cover' || variant === 'detail' ? 960 : 500}
           loading={priority ? 'eager' : 'lazy'}
           decoding={priority ? 'sync' : 'async'}
-          fetchPriority={priority ? 'high' : lowPriority ? 'low' : undefined}
+          fetchPriority={priority ? 'high' : 'auto'}
           referrerPolicy="no-referrer"
           onLoad={() => setLoaded(true)}
           onError={() => {
@@ -123,9 +127,25 @@ export function ArtworkImage({
           )}
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center text-xs text-[var(--color-ink-secondary)]">
-          <span className="font-display text-sm font-medium">Imagen de archivo no disponible</span>
-          <span className="mt-1 opacity-80">Consulta el enlace oficial del museo</span>
+        <div
+          role="img"
+          aria-label={alt}
+          data-testid="artwork-image-fallback"
+          className="flex h-full w-full flex-col items-center justify-center gap-1 p-3 text-center text-xs text-[var(--color-ink-secondary)]"
+        >
+          {fallbackLabel ? (
+            <>
+              <span className="font-display line-clamp-3 text-sm font-medium leading-snug text-[var(--color-ink)]">
+                {fallbackLabel}
+              </span>
+              <span className="font-mono text-[11px] opacity-80">{copy.unavailable}</span>
+            </>
+          ) : (
+            <>
+              <span className="font-display text-sm font-medium">{copy.unavailable}</span>
+              <span className="mt-1 opacity-80">{copy.officialLink}</span>
+            </>
+          )}
         </div>
       )}
     </div>

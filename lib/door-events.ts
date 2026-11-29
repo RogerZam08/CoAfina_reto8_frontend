@@ -3,9 +3,9 @@
  *
  * When the visitor enters via DoorPage, `dispatchDoorOpened` fires `amatohtli:doorOpened`
  * on `window` and records the opened timestamp in sessionStorage. HomePage's title sequence
- * and CollectionPage's diamond-gather listen for `amatohtli:doorOpened` and never start
+ * listens for the event and waits
  * while a door session is still closed/in-progress. Direct deep links (where the visitor
- * landed directly on /home or /collection without mounting a closed Door) proceed cleanly.
+ * landed directly on /home without mounting a closed Door) proceed cleanly.
  */
 
 export const DOOR_OPENED_EVENT = 'amatohtli:doorOpened';

@@ -15,10 +15,9 @@ import { useLanguage } from '../context/LanguageContext';
 import type { AppLang } from '../../lib/i18n';
 import { runViewTransition } from '../../lib/view-transition';
 import { cn } from '../../lib/utils';
+import { MUSEUM_IDS } from '../../lib/museums';
 
 export type LegalSection = 'copyright' | 'privacy' | 'legal';
-
-const DEFAULT_DOCUMENT_TITLE = 'Amatohtli — Obras precolombinas en una sola exploración';
 
 interface LegalTabDef {
   id: LegalSection;
@@ -99,7 +98,7 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
       title: 'Copyright, Museum Licenses & Attribution',
       lead: 'Amatohtli integrates open cultural data without claiming ownership over pre-Columbian artworks, archival photographs, or Indigenous heritage.',
       updated: 'Last updated · 2026',
-      highlights: ['Zero exclusive claims', '4 open museum sources', 'APA & BibTeX attribution'],
+      highlights: ['Zero exclusive claims', '4 museums shown (MCHAP via Wikimedia Commons)', 'License and credit on every record'],
       tablePositionAfterIndex: 1,
       table: {
         caption: 'Licensing regime by custodial institution integrated into Amatohtli',
@@ -125,9 +124,9 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
           ],
           [
             'Museo Chileno de Arte Precolombino (MCHAP, Santiago)',
-            'Wikimedia Commons',
-            'CC BY / CC BY-SA 4.0 / Public Domain',
-            'Requires attribution; items licensed under CC BY-SA 4.0 require derivative works to be distributed under the same ShareAlike license.',
+            'Wikimedia Commons (15 records via the project API)',
+            'CC BY-SA 3.0 / 4.0 (per Commons record)',
+            'Requires attribution to the photographer credited on Commons; CC BY-SA requires derivative works to be distributed under the same ShareAlike license.',
           ],
         ],
       },
@@ -137,26 +136,26 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
           tag: '01 · PLATFORM CODE & DESIGN',
           title: 'Open-source software vs. museum heritage',
           paragraphs: [
-            'Amatohtli is an open cultural and educational web platform developed for CoAfina 2026 (Challenge 08). Its backend source code is released under the ISC License, and its interface harmonizes public metadata from partner repositories.',
+            'Amatohtli is an open cultural and educational web platform developed for CoAfina 2026 (Challenge 08). Its source code is public on GitHub, and its interface harmonizes public metadata from partner repositories.',
             'Amatohtli does NOT claim copyright, exclusivity, or commercial rights over the digitized pre-Columbian pieces or the institutional photography displayed on the platform.',
           ],
         },
         {
           id: 'museum-licenses',
           tag: '02 · CUSTODIAL LICENSES',
-          title: 'Licenses by custodial institution (4 museums)',
+          title: `Licenses by custodial institution (${MUSEUM_IDS.length} museums)`,
           paragraphs: [
             'Each artwork preserves its custodial museum credit line, inventory number, source URL, and individual license field directly from the originating catalog or Wikimedia Commons record.',
           ],
           callout:
-            'Always check the specific license field shown on each artwork sheet before republishing photographs, especially for CC BY 3.0 (Birmingham) and CC BY-SA 4.0 (MCHAP) works.',
+            'Always check the specific license field shown on each artwork sheet before republishing photographs, especially for CC BY 3.0 (Birmingham) and CC BY-SA 3.0 / 4.0 (MCHAP) works.',
         },
         {
           id: 'exports-citations',
           tag: '03 · EXPORTS & CITATIONS',
-          title: 'Open datasets (JSON, CSV, GeoJSON) and academic citations',
+          title: 'Downloads and citations',
           paragraphs: [
-            'Downloads generated from /museums and object pages (JSON, CSV, GeoJSON) as well as generated APA and BibTeX references retain the per-object license, credits, title_original, inventory_number, source_url, and wikidata_qid.',
+            'The downloads offered by the museum validator on /museums (harmonized JSON and a .md report) keep the per-record license, credits, inventory_number and source_url that the museum supplied. Each object page shows its license, credit line and permanent catalog link.',
             'Harmonized Spanish/English descriptions and comparative curation notes in Amatohtli may be cited for educational and research purposes alongside attribution to the custodial institution.',
           ],
         },
@@ -165,7 +164,7 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
           tag: '04 · PLURAL VOICES & CULTURAL RIGHTS',
           title: 'Community contributions and Indigenous moral rights',
           paragraphs: [
-            'Contextual notes, oral memories, and Indigenous-language names voluntarily submitted through "Voces Plurales" are published as open community knowledge with explicit credit to the contributor or collective name provided.',
+            'This version has no public channel for community contributions yet ("Voces Plurales" is not part of this release). When it exists, contributions will be published with explicit credit to the person or collective that sends them.',
             'Amatohtli recognizes the collective cultural, historical, and moral rights of Indigenous peoples over their ancestral heritage, languages, and iconography, beyond conventional Western copyright boundaries.',
           ],
         },
@@ -186,7 +185,7 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
     title: 'Derechos de autor, licencias y atribución museística',
     lead: 'Amatohtli articula datos culturales abiertos sin reclamar propiedad ni exclusividad sobre las piezas precolombinas, fotografías institucionales o saberes originarios.',
     updated: 'Última actualización · 2026',
-    highlights: ['Sin apropiación patrimonial', '4 fuentes abiertas reales', 'Citas APA / BibTeX íntegras'],
+    highlights: ['Sin apropiación patrimonial', `${MUSEUM_IDS.length} museos (MCHAP vía Wikimedia Commons)`, 'Licencia y crédito en cada ficha'],
     tablePositionAfterIndex: 1,
     table: {
       caption: 'Régimen de licencias por institución custodia integrada en Amatohtli',
@@ -212,9 +211,9 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
         ],
         [
           'Museo Chileno de Arte Precolombino (MCHAP, Santiago)',
-          'Wikimedia Commons',
-          'CC BY / CC BY-SA 4.0 / Dominio Público',
-          'Requiere atribución institucional; las obras bajo CC BY-SA 4.0 exigen además compartir cualquier obra derivada bajo la misma licencia.',
+          'Wikimedia Commons (15 fichas vía la API del proyecto)',
+          'CC BY-SA 3.0 / 4.0 (según ficha Commons)',
+          'Requiere atribuir a la autoría fotográfica indicada en Commons; CC BY-SA exige además compartir cualquier obra derivada bajo la misma licencia.',
         ],
       ],
     },
@@ -224,26 +223,26 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
         tag: '01 · CÓDIGO Y ARQUITECTURA',
         title: 'Propiedad del software frente al patrimonio museístico',
         paragraphs: [
-          'Amatohtli es una plataforma educativa, cultural y de código abierto desarrollada para CoAfina 2026 (Reto 08). El servidor y las utilidades del proyecto se distribuyen bajo licencia abierta ISC y la interfaz web armoniza registros culturales públicos.',
+          'Amatohtli es una plataforma educativa, cultural y de código abierto desarrollada para CoAfina 2026 (Reto 08). Su código es público en GitHub y la interfaz web armoniza registros culturales públicos.',
           'Amatohtli NO reclama derechos de autor, titularidad ni derechos exclusivos de explotación sobre ninguna obra precolombina ni sobre las fotografías custodiadas por los museos participantes.',
         ],
       },
       {
         id: 'museum-licenses',
         tag: '02 · LICENCIAS POR MUSEO',
-        title: 'Licencias de las obras y fotografías (4 instituciones)',
+        title: `Licencias de las obras y fotografías (${MUSEUM_IDS.length} instituciones)`,
         paragraphs: [
           'Cada pieza exhibida conserva intactos su línea de crédito institucional, número de inventario, enlace permanente a la ficha de origen y el campo específico de licencia declarado por el museo o por Wikimedia Commons.',
         ],
         callout:
-          'Verifica siempre la licencia individual visible en cada ficha antes de reutilizar imágenes en publicaciones externas, en especial en obras CC BY 3.0 (Birmingham) y CC BY-SA 4.0 (MCHAP).',
+          'Verifica siempre la licencia individual visible en cada ficha antes de reutilizar imágenes en publicaciones externas, en especial en obras CC BY 3.0 (Birmingham) y CC BY-SA 3.0 / 4.0 (MCHAP).',
       },
       {
         id: 'exports-citations',
         tag: '03 · EXPORTACIONES Y CITAS',
-        title: 'Descargas abiertas (JSON, CSV, GeoJSON) y citas académicas',
+        title: 'Descargas y citas',
         paragraphs: [
-          'Las exportaciones abiertas descargables desde la plataforma (JSON, CSV, GeoJSON) y los generadores de cita académica (APA y BibTeX) incluyen los campos license, credits, title_original, inventory_number, source_url y wikidata_qid para mantener intacta la cadena de atribución.',
+          'Las descargas del validador de museos en /museums (JSON armonizado e informe .md) conservan la licencia, el crédito, el número de inventario y el enlace de origen que entregó el museo. Cada ficha muestra su licencia, su línea de crédito y el enlace permanente al catálogo.',
           'Las notas editoriales comparativas y traducciones curatoriales generadas por Amatohtli pueden citarse con fines educativos y de investigación junto con el crédito al museo custodio.',
         ],
       },
@@ -252,7 +251,7 @@ function getCopyrightCopy(lang: AppLang): LegalSectionCopy {
         tag: '04 · VOCES PLURALES Y DERECHOS COLECTIVOS',
         title: 'Aportes comunitarios y derechos culturales originarios',
         paragraphs: [
-          'Los relatos, memorias orales, técnicas tradicionales y denominaciones en lenguas originarias enviados a través de «Voces Plurales» se publican como conocimiento comunitario abierto con crédito explícito al autor o colectivo indicado.',
+          'Esta versión aún no tiene un canal público de aportes comunitarios («Voces Plurales» queda fuera de esta entrega). Cuando exista, cada aporte se publicará con crédito explícito a la persona o colectivo que lo envíe.',
           'Se reconocen de forma expresa los derechos morales, culturales y colectivos de los pueblos y comunidades originarias sobre su patrimonio material, simbólico y lingüístico.',
         ],
       },
@@ -275,10 +274,10 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
       title: 'Privacy, Local Storage & Technical Data Practices',
       lead: 'Amatohtli works without user accounts, tracking cookies, third-party analytics, or external AI providers. Almost everything runs directly in your browser.',
       updated: 'Last updated · 2026',
-      highlights: ['No accounts or cookies', 'No third-party analytics', '100% local AI/voice tools'],
+      highlights: ['No accounts or cookies', 'No third-party analytics', 'No external AI services'],
       tablePositionAfterIndex: 2,
       table: {
-        caption: 'Exact browser storage keys and offline caches used by Amatohtli',
+        caption: 'Exact browser storage keys used by Amatohtli',
         headers: ['Storage Key / Cache', 'Mechanism', 'Purpose & Retention'],
         rows: [
           ['amatohtli-lang', 'localStorage', 'Saves selected UI language (es / en).'],
@@ -286,17 +285,13 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
           ['amatohtli_saved_v1', 'localStorage', 'Stores IDs of artworks bookmarked locally by the visitor.'],
           ['amatohtli_passport_v1', 'localStorage', 'Stores cultural passport stamps and explored regions.'],
           ['amatohtli_custom_galleries_v4', 'localStorage', 'Stores user-created personal galleries locally in the browser.'],
-          ['amatohtli_contributions_v1', 'localStorage', 'Local offline backup of community notes submitted without server reachability.'],
+          ['amatohtli_explorer_badge_v8', 'localStorage', 'Remembers the Explorer badge earned in the Expedition.'],
+          ['amatohtli_tour_dismissed_v1', 'localStorage', 'Remembers that you closed the welcome tour.'],
           ['amatohtli_recents_v1', 'sessionStorage', 'Last 5 artworks viewed in the active browser tab session.'],
           [
             'amatohtli:v5:doorState & amatohtli_door_entered_v1',
             'sessionStorage',
             'Remembers entrance door animation state during the current session.',
-          ],
-          [
-            'amatohtli-v4',
-            'Service Worker (Cache API)',
-            'Caches app shell routes (/, /manifest.webmanifest, /favicon.svg, /assets/*) for offline reading; explicitly excludes /api/* endpoints.',
           ],
         ],
       },
@@ -312,10 +307,10 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
         {
           id: 'local-tools',
           tag: '02 · ON-DEVICE PROCESSING',
-          title: '100% local Curatorial Guide, voice narration, and museum validator',
+          title: 'Local curatorial guide, browser voice and museum validator',
           paragraphs: [
-            'The Curatorial Guide relies on a deterministic BM25 lexical engine running on Amatohtli’s own backend or local snapshot fallback—queries are never sent to external LLM or third-party AI APIs.',
-            'Audio narration ("Listen to card") uses your browser’s native Web Speech API locally on your device. Likewise, the CSV/JSON museum validator (/museums#validador-museos, up to 2 MB) parses files strictly in browser memory via FileReader and never uploads them to any server.',
+            'The curatorial guide (inside the Ctrl+K search) is a deterministic engine that matches your question against the catalog already loaded in your browser; questions are never sent to external AI providers.',
+            'Audio narration ("Listen to card") uses your browser’s built-in Web Speech API; depending on the voice your browser picks, the browser itself may generate it on its own servers. Amatohtli sends nothing. Likewise, the CSV/JSON museum validator (/museums#validador-museos, up to 2 MB) parses files strictly in browser memory via FileReader and never uploads them to any server.',
           ],
         },
         {
@@ -326,16 +321,14 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
             'To remember your visual preferences, saved objects, custom galleries, and cultural passport progress without requiring an account, the web app writes only the local browser keys listed below.',
           ],
           callout:
-            'You remain in full control: you can clear all localStorage, sessionStorage, and the amatohtli-v4 Service Worker cache at any time from your browser’s site-data settings.',
+            'You remain in full control: you can clear all localStorage and sessionStorage keys at any time from your browser’s site-data settings.',
         },
         {
           id: 'server-submissions',
           tag: '04 · VOLUNTARY API SUBMISSIONS',
-          title: 'Community contributions and anti-abuse protection (IP rate limiting)',
+          title: 'What leaves your browser',
           paragraphs: [
-            'When you voluntarily submit a note in "Voces Plurales" (POST /api/artworks/:id/contributions), the Express + PostgreSQL (Supabase) backend stores your public display name or alias, optional community/role, category, language, content, and optional reference URL so it can appear publicly alongside that artwork.',
-            'Do NOT include sensitive personal information (private email, phone numbers, home addresses, or IDs) in community notes.',
-            'For technical abuse prevention, the backend applies in-memory IP rate limiting (240 requests/min general on /api; 60 requests/min on image proxy, curatorial guide, and contributions) alongside Helmet security headers (Strict-Origin-When-Cross-Origin referrer policy), without building commercial visitor profiles.',
+            'This version sends no personal data. The browser only requests the public catalog from the project API (read-only GET requests) and the images from the open hosts listed below.',
           ],
         },
         {
@@ -343,11 +336,11 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
           tag: '05 · THIRD-PARTY REQUESTS',
           title: 'External fonts, open image hosts, and outbound museum links',
           paragraphs: [
-            'To render typography and archival photography, the browser or server proxy connects only to necessary technical providers:',
+            'To render typography and archival photography, the browser connects only to necessary technical providers:',
           ],
           bullets: [
             'Google Fonts (fonts.googleapis.com, fonts.gstatic.com) for Newsreader, Plus Jakarta Sans, and IBM Plex Mono typefaces.',
-            'Open cultural image hosts (upload.wikimedia.org, commons.wikimedia.org, thumb.wikimedia.org, openaccess-cdn.clevelandart.org, res.cloudinary.com), loaded directly or via /api/proxy (strict host allowlist, SVG blocking, 10 MB streaming cap).',
+            'Open cultural image hosts (upload.wikimedia.org, commons.wikimedia.org, openaccess-cdn.clevelandart.org), loaded directly by the browser.',
             'External links to custodial museums and Wikidata open in a new tab with rel="noopener noreferrer" and strict http:/https: protocol checks, and are governed by each institution’s privacy policy.',
           ],
         },
@@ -360,10 +353,10 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
     title: 'Privacidad, almacenamiento local y tratamiento de datos',
     lead: 'Amatohtli funciona sin cuentas de usuario, sin cookies de rastreo, sin analítica de terceros y sin enviar consultas a inteligencias artificiales externas.',
     updated: 'Última actualización · 2026',
-    highlights: ['Sin cuentas ni cookies', 'Cero rastreadores o Analytics', 'Herramientas locales en dispositivo'],
+    highlights: ['Sin cuentas ni cookies', 'Cero rastreadores o Analytics', 'Sin servicios externos de IA'],
     tablePositionAfterIndex: 2,
     table: {
-      caption: 'Claves exactas de almacenamiento local y caché PWA utilizadas por Amatohtli',
+      caption: 'Claves exactas de almacenamiento del navegador que usa Amatohtli',
       headers: ['Clave / Caché', 'Mecanismo', 'Finalidad y permanencia'],
       rows: [
         ['amatohtli-lang', 'localStorage', 'Guarda la preferencia de idioma de interfaz (es / en).'],
@@ -371,17 +364,13 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
         ['amatohtli_saved_v1', 'localStorage', 'Conserva las obras marcadas como guardadas por el visitante.'],
         ['amatohtli_passport_v1', 'localStorage', 'Registra sellos y regiones recorridas del pasaporte cultural.'],
         ['amatohtli_custom_galleries_v4', 'localStorage', 'Almacena galerías personalizadas creadas localmente en el navegador.'],
-        ['amatohtli_contributions_v1', 'localStorage', 'Respaldo local de aportes enviados cuando no hay conexión con la API.'],
+        ['amatohtli_explorer_badge_v8', 'localStorage', 'Recuerda la insignia de Explorador ganada en la Expedición.'],
+        ['amatohtli_tour_dismissed_v1', 'localStorage', 'Recuerda que cerraste el recorrido de bienvenida.'],
         ['amatohtli_recents_v1', 'sessionStorage', 'Últimas 5 obras consultadas durante la sesión activa de navegación.'],
         [
           'amatohtli:v5:doorState y amatohtli_door_entered_v1',
           'sessionStorage',
           'Recuerdan el estado de apertura de la puerta de bienvenida en la sesión actual.',
-        ],
-        [
-          'amatohtli-v4',
-          'Service Worker (Cache Storage)',
-          'Guarda el cascarón PWA (/, /manifest.webmanifest, /favicon.svg y estáticos en /assets/*) para lectura offline; excluye explícitamente /api/*.',
         ],
       ],
     },
@@ -399,8 +388,8 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
         tag: '02 · PROCESAMIENTO LOCAL',
         title: 'Guía curatorial 100 % local, voz en navegador y validador sin subida',
         paragraphs: [
-          'La Guía Curatorial utiliza un motor léxico determinista (BM25) ejecutado en el servidor propio del proyecto o sobre el catálogo local; ninguna consulta se envía a proveedores externos de inteligencia artificial generativa.',
-          'La lectura en voz alta utiliza la Web Speech API integrada en tu propio navegador. Asimismo, el validador de colecciones CSV/JSON (/museums#validador-museos, límite de 2 MB) procesa los archivos únicamente en la memoria del navegador mediante FileReader y nunca los envía al servidor.',
+          'La guía curatorial (dentro del buscador Ctrl+K) es un motor determinista que busca coincidencias en el catálogo ya cargado en tu navegador; ninguna pregunta se envía a proveedores externos de inteligencia artificial.',
+          'La lectura en voz alta usa la Web Speech API de tu navegador; según la voz que elija, el propio navegador puede generarla en sus servidores. Amatohtli no envía nada. Asimismo, el validador de colecciones CSV/JSON (/museums#validador-museos, límite de 2 MB) procesa los archivos únicamente en la memoria del navegador mediante FileReader y nunca los envía al servidor.',
         ],
       },
       {
@@ -411,16 +400,14 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
           'Para conservar tus preferencias visuales, colecciones personales y avance del pasaporte cultural sin crear cuentas, la aplicación web únicamente utiliza las claves detalladas en la tabla inferior.',
         ],
         callout:
-          'Puedes eliminar por completo todas las claves de localStorage, sessionStorage y la caché amatohtli-v4 en cualquier momento desde la configuración de privacidad o datos del sitio de tu navegador.',
+          'Puedes eliminar por completo todas las claves de localStorage y sessionStorage en cualquier momento desde la configuración de privacidad o datos del sitio de tu navegador.',
       },
       {
         id: 'server-submissions',
         tag: '04 · DATOS ENVIADOS AL SERVIDOR',
-        title: 'Aportes comunitarios públicos y limitación técnica de tráfico',
+        title: 'Qué sale de tu navegador',
         paragraphs: [
-          'Cuando decides enviar voluntariamente una nota en «Voces Plurales» (POST /api/artworks/:id/contributions), el servidor Express con base de datos PostgreSQL (Supabase) guarda tu nombre o alias público, comunidad o rol opcional, tipo de aporte, idioma, contenido y URL de referencia opcional para mostrarlos de manera pública en la ficha correspondiente.',
-          'Advertencia: por favor NO incluyas datos personales sensibles (correos privados, números telefónicos o domicilios) dentro de los aportes comunitarios públicos.',
-          'Para proteger la disponibilidad del servicio, la API aplica limitación de peticiones en memoria por dirección IP (240 req/min general en /api; 60 req/min en proxy de imágenes, guía curatorial y envío de aportes) y cabeceras de seguridad HTTP (Helmet con Referrer-Policy strict-origin-when-cross-origin), sin crear perfiles comerciales.',
+          'Esta versión no envía datos personales. El navegador solo pide el catálogo público a la API del proyecto (consultas GET de lectura) y las imágenes a los servidores abiertos de la lista siguiente.',
         ],
       },
       {
@@ -432,7 +419,7 @@ function getPrivacyCopy(lang: AppLang): LegalSectionCopy {
           ],
         bullets: [
           'Google Fonts (fonts.googleapis.com y fonts.gstatic.com) para cargar las familias Newsreader, Plus Jakarta Sans e IBM Plex Mono.',
-          'Servidores de imágenes abiertas (upload.wikimedia.org, commons.wikimedia.org, thumb.wikimedia.org, openaccess-cdn.clevelandart.org y res.cloudinary.com), cargados directamente o mediante /api/proxy (lista blanca estricta, bloqueo de SVG y límite de 10 MB).',
+          'Servidores de imágenes abiertas (upload.wikimedia.org, commons.wikimedia.org, openaccess-cdn.clevelandart.org), que el navegador carga directamente.',
           'Los enlaces salientes hacia museos y Wikidata se abren en nueva pestaña con rel="noopener noreferrer" y validación estricta http:/https:, rigiéndose por la política de privacidad de cada entidad externa.',
         ],
       },
@@ -483,7 +470,7 @@ function getLegalCopy(lang: AppLang): LegalSectionCopy {
           title: 'Permitted research use and API rate stewardship',
           paragraphs: [
             'Visitors, educators, students, and cultural institutions are welcome to browse, cite, export datasets, and validate catalog readiness using the platform.',
-            'Automated bulk scraping designed to circumvent rate limits (240 req/min general; 60 req/min on proxy, guide, and contribution endpoints) or attempts to abuse the image proxy or write endpoints are prohibited.',
+            'Automated bulk scraping designed to circumvent rate limits or attempts to overload the project API are prohibited.',
           ],
         },
         {
@@ -549,7 +536,7 @@ function getLegalCopy(lang: AppLang): LegalSectionCopy {
         title: 'Uso educativo, descarga abierta y cuidado de la API',
         paragraphs: [
           'Se autoriza el uso de la plataforma, sus herramientas lúdicas, el validador institucional y las descargas abiertas con fines de divulgación, docencia, estudio y reutilización respetando la licencia particular de cada obra.',
-          'Queda prohibido el uso automatizado abusivo que exceda o intente evadir los límites de tráfico de la API (240 req/min general; 60 req/min en proxy, guía y aportes), así como cualquier intento de manipulación de envíos comunitarios o del proxy de imágenes.',
+          'Queda prohibido el uso automatizado abusivo que exceda o intente evadir los límites de tráfico de la API, así como cualquier intento de manipulación de envíos comunitarios o del proxy de imágenes.',
         ],
       },
       {
@@ -638,12 +625,7 @@ export function LegalPage({ section }: { section: LegalSection }) {
   const SectionIcon = getSectionIcon(section);
   const activeTab = LEGAL_TABS.find((t) => t.id === section) ?? LEGAL_TABS[0];
 
-  useEffect(() => {
-    document.title = `${activeTab.label[lang]} — Amatohtli`;
-    return () => {
-      document.title = DEFAULT_DOCUMENT_TITLE;
-    };
-  }, [activeTab, lang]);
+  // T-057: el título de la pestaña lo fija AppShell por ruta e idioma (lib/route-titles.ts).
 
   return (
     <div data-testid={`legal-page-${section}`} className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
@@ -790,7 +772,7 @@ export function LegalPage({ section }: { section: LegalSection }) {
           </p>
           <p className="text-xs sm:text-sm text-[var(--color-ink-secondary)]">
             {lang === 'en'
-              ? 'Inspect open exports, museum attribution schemas, and the client-side validator.'
+              ? 'See the open data sources, the metadata equivalences and the client-side museum validator.'
               : 'Consulta los datasets abiertos, esquemas de atribución por museo y el validador local.'}
           </p>
         </div>

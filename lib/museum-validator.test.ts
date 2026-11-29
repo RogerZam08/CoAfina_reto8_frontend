@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildValidatorReportMarkdown,
   evaluateMuseumCollectionInput,
+  validationTierLabel,
   parseCsvRfc4180,
   SAMPLE_MUSEUM_CSV,
   SAMPLE_MUSEUM_JSON,
@@ -35,7 +36,8 @@ test('evaluateMuseumCollectionInput scores CSV and JSON samples across 5 pillars
 
   const md = buildValidatorReportMarkdown(csvRes.report, 'en');
   assert.ok(md.includes('5 Editorial Pillars'));
-  assert.ok(md.includes(csvRes.report.tier));
+  assert.ok(md.includes(validationTierLabel(csvRes.report.tier, 'en')));
+  assert.ok(buildValidatorReportMarkdown(csvRes.report).includes(csvRes.report.tier));
 });
 
 test('evaluateMuseumCollectionInput flags inverted BCE/CE dates cleanly', () => {
@@ -72,4 +74,15 @@ test('parseCsvRfc4180 resists prototype pollution keys and rejects oversized pay
   const res = evaluateMuseumCollectionInput(huge);
   assert.equal(res.report, null);
   assert.ok(res.error && /2 MB/.test(res.error));
+});
+
+test('evaluateMuseumCollectionInput localizes warnings and errors in English', () => {
+  const es = evaluateMuseumCollectionInput('[{"title":"x"}]');
+  const en = evaluateMuseumCollectionInput('[{"title":"x"}]', 'en');
+  assert.ok(es.report && en.report);
+  assert.ok(es.report.warnings[0].includes('falta'));
+  assert.ok(en.report.warnings[0].includes('is missing'));
+  assert.equal(evaluateMuseumCollectionInput('{"a":1}', 'en').error?.includes('must be an array'), true);
+  assert.equal(validationTierLabel('Oro', 'en'), 'Gold');
+  assert.equal(validationTierLabel('Oro'), 'Oro');
 });

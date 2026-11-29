@@ -1,18 +1,19 @@
-import type { ArtworkObject, ArtworkRegion } from './schema';
+// GeoCultura · Roger Zambrano y Anghelo (7fb505a, 377ba39).
+import type { ArtworkObject, RegionName } from './schema';
 
 export const GEOCULTURA_ROUNDS_TOTAL = 5;
 
 export interface GeoCulturaRound {
   artwork: ArtworkObject;
   options: string[];
-  km: number;
+  km: number | null;
 }
 
 export interface GeoCulturaAnswerRecord {
   artwork: ArtworkObject;
   chosen: string;
   correct: boolean;
-  km: number;
+  km: number | null;
 }
 
 export const MUSEUM_COORDS: Readonly<Record<string, readonly [number, number]>> = {
@@ -24,26 +25,13 @@ export const MUSEUM_COORDS: Readonly<Record<string, readonly [number, number]>> 
   met: [40.7794, -73.9632],
 };
 
-export const REGION_COORDS: Readonly<Record<ArtworkRegion, readonly [number, number]>> = {
+export const REGION_COORDS: Readonly<Partial<Record<RegionName, readonly [number, number]>>> = {
   Mesoamérica: [17.5, -93.5],
   Andes: [-10.0, -75.5],
   Caribe: [18.5, -70.0],
   Amazonía: [-3.4, -62.2],
-  'Región por definir': [-5.0, -75.0],
-};
 
-const ORIGIN_RULES: readonly [RegExp, readonly [number, number]][] = [
-  [/chile|santiago|araucan|mapuche|diaguita|chinchorro|atacama|llolleo|bato|pitren|chemam[uü]ll/i, [-33.5, -70.7]],
-  [/ecuador|valdivia|chorrera|jama|bah[ií]a|mante[ñn]|tolita|carchi|guangala/i, [-1.5, -78.5]],
-  [/per[uú]|inca|moche|nazca|nasca|chim[uú]|chav[ií]n|paracas|chancay|huari|wari|sic[aá]n|vic[uú]s/i, [-10.2, -75.8]],
-  [/colombia|tairona|quimbaya|muisca|sin[uú]|calima|nari[ñn]o|piartal/i, [4.8, -74.3]],
-  [/guatemala|tikal|pet[eé]n|usumacinta/i, [16.2, -90.2]],
-  [/costa rica|guanacaste|nicoya/i, [9.9, -84.1]],
-  [/bolivia|tiwanaku/i, [-16.5, -68.2]],
-  [/brasil|brazil|amazon/i, [-3.4, -62.2]],
-  [/caribe|ta[ií]no|antillas|rep[uú]blica dominicana|puerto rico|cuba|hait[ií]|jamaica/i, [18.5, -70.0]],
-  [/m[eé]xico|maya|aztec|mexica|olmeca|teotihuac|mixtec|zapotec|michoac|chup[ií]cuaro|mezcala|colima|jalisco|nayarit|veracruz|tlatilco|tarasc|pur[eé]pecha/i, [19.4, -99.1]],
-];
+};
 
 export function normalizeGeoCulture(value: string): string {
   return value
@@ -51,10 +39,19 @@ export function normalizeGeoCulture(value: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/^cultura\s+/i, '')
     .toLowerCase()
+    .replace(/nazca/g, 'nasca')
+    .replace(/^azteca \(mexica\)$/, 'azteca')
+    .replace(/^sican \(lambayeque\)$/, 'sican')
     .trim();
 }
 
-export function getOriginCoords(art: ArtworkObject): readonly [number, number] {
+// Some catalog culture fields contain a period or geographic area alone.
+export function catalogCulture(artwork: ArtworkObject): string | null {
+  const value = artwork.culture.trim();
+  return !value || /sin atribuci|desconocid|unattributed|unknown|region|periodo|vertiente|^costa rica$|^panam[aá]( precolombino)?$/i.test(value) ? null : value;
+}
+
+export function getOriginCoords(art: ArtworkObject): readonly [number, number] | null {
   if (
     art.coordinates &&
     typeof art.coordinates.lat === 'number' &&
@@ -64,16 +61,15 @@ export function getOriginCoords(art: ArtworkObject): readonly [number, number] {
   ) {
     return [art.coordinates.lat, art.coordinates.lon];
   }
-  const text = `${art.place_of_origin} ${art.culture}`;
-  for (const [re, coords] of ORIGIN_RULES) {
-    if (re.test(text)) return coords;
-  }
-  return REGION_COORDS[art.region] ?? REGION_COORDS['Región por definir'];
+  return REGION_COORDS[art.region] ?? null;
 }
 
-export function computeMuseumDistanceKm(art: ArtworkObject): number {
-  const [lat1, lon1] = getOriginCoords(art);
-  const [lat2, lon2] = MUSEUM_COORDS[art.museum.id] ?? MUSEUM_COORDS.rietberg;
+export function computeMuseumDistanceKm(art: ArtworkObject): number | null {
+  const origin = getOriginCoords(art);
+  const museum = MUSEUM_COORDS[art.museum.id];
+  if (!origin || !museum) return null;
+  const [lat1, lon1] = origin;
+  const [lat2, lon2] = museum;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
@@ -114,8 +110,7 @@ export function buildGeoCulturaRounds(
   const rng = createMulberry32(seed);
   const eligible = objects.filter(
     (o) =>
-      o.culture &&
-      !/sin atribuci[oó]n|desconocid|unattributed|unknown/i.test(o.culture) &&
+      catalogCulture(o) !== null && o.region !== "Región por definir" &&
       Boolean(o.image_thumb_400 || o.image_full)
   );
 

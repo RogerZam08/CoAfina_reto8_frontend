@@ -1,0 +1,114 @@
+@import './walk-keyframes.css';
+
+/* Figurillas del desfile (T-042). Contorno de obsidiana con grosor variable y relleno de arcilla. */
+.pz-fig {
+  --pz-ink: #141413;
+  --pz-paper: #f7f6f2;
+  --pz-ver: #b52f21;
+  --pz-ver-l: #f07465;
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  line-height: 0;
+  transform-origin: 50% 100%;
+}
+.pz-fig svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pz-fig.is-left svg { transform: scaleX(-1); }
+
+.pz-shade { fill: var(--pz-ink); transform: translate(0.7px, 0.65px); }
+.pz-ink { fill: var(--clay, var(--pz-paper)); stroke: var(--pz-ink); stroke-width: 1.05; stroke-linejoin: round; stroke-linecap: round; }
+.pz-ink.far { fill: var(--clay-far, #dcd8cd); }
+.pz-limb-o { fill: var(--pz-ink); }
+.pz-limb-i { fill: var(--clay, var(--pz-paper)); }
+.pz-limb-i.far { fill: var(--clay-far, #dcd8cd); }
+.pz-line { fill: none; stroke: var(--pz-ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.pz-line-v { fill: none; stroke: var(--pz-ver); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pz-inc { fill: none; stroke: var(--pz-paper); stroke-width: 1.1; stroke-linecap: round; }
+.pz-solid { fill: var(--pz-ink); }
+.pz-paper { fill: var(--pz-paper); }
+.pz-dog { fill: var(--pz-ver); stroke: var(--pz-ink); stroke-width: 1.05; stroke-linejoin: round; }
+.pz-dog-sheen { fill: none; stroke: var(--pz-ver-l); stroke-width: 1.6; stroke-linecap: round; }
+.pz-tail-o { fill: none; stroke: var(--pz-ink); stroke-width: 5.6; stroke-linecap: round; }
+.pz-tail-i { fill: none; stroke: var(--pz-ver); stroke-width: 3; stroke-linecap: round; }
+.pz-fig [data-figurine='perro'] .pz-limb-i, .pz-fig[data-figurine='perro'] .pz-limb-i { fill: var(--pz-ver); }
+.pz-fig[data-figurine='perro'] .pz-limb-i.far, .pz-fig[data-figurine='perro'] .pz-ink.far { fill: #8f2a1d; }
+.pz-fig[data-figurine='perro'] .pz-ink { fill: var(--pz-ver); }
+
+/* Articulaciones: cada grupo .j gira con la pose de poseAt(); la pierna lejana va medio ciclo detrás. */
+.pz-fig .j {
+  animation-duration: var(--cyc, 1.25s);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  animation-delay: var(--d0, 0s);
+}
+.pz-fig .j.far { animation-delay: calc(var(--d0, 0s) - var(--cyc, 1.25s) / 2); }
+.pz-fig .th { animation-name: pz-w-thigh; }
+.pz-fig .kn { animation-name: pz-w-knee; }
+.pz-fig .an { animation-name: pz-w-ankle; }
+.pz-fig .sh { animation-name: pz-w-sh; }
+.pz-fig .el { animation-name: pz-w-el; }
+.pz-fig .hold { animation-name: pz-w-hold; }
+.pz-fig .hipg { animation-name: pz-w-hip; }
+.pz-fig .lean { animation-name: pz-w-lean; transform-origin: 40px 59px; }
+.pz-fig .hd { animation-name: pz-w-head; transform-origin: 44px 35px; }
+.pz-fig .dl { animation-name: pz-d-leg; }
+.pz-fig .db { animation-name: pz-d-body; transform-origin: 32px 22px; }
+.pz-fig .dt { animation-name: pz-d-tail; transform-origin: 15px 16px; }
+
+/* Desfile: cada figura cruza el carril a velocidad constante; las demás van repartidas en el tiempo. */
+.pz-lane { position: absolute; inset-inline: 0; bottom: 0; height: 0; }
+.pz-walker {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  animation: pz-travel var(--T, 60s) linear infinite;
+  animation-delay: var(--td, 0s);
+  /* Con retraso positivo (figura que espera para volver a entrar) se queda en --x0, fuera de pantalla. */
+  animation-fill-mode: backwards;
+  will-change: transform;
+}
+@keyframes pz-travel { from { transform: translateX(var(--x0)); } to { transform: translateX(var(--x1)); } }
+.pz-lane[data-paused='true'] .pz-walker,
+.pz-lane[data-paused='true'] .j { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-fig .j, .pz-walker { animation: none !important; }
+  .pz-walker { transform: translateX(var(--xr)); }
+}
+
+/* Franja del desfile bajo la cabecera del Inicio: aquí aterriza la banda de la portada. */
+.pz-header-strip {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-canvas, #f7f6f2);
+}
+.pz-header-ground { position: absolute; inset-inline: 0; bottom: 0; height: 1.5px; background: var(--color-ink, #141413); }
+.footer-crowd-strip:hover .pz-fig .j,
+.footer-crowd-strip[data-paused='true'] .pz-fig .j { animation-play-state: paused; }
+/* Fuera de pantalla el navegador no pinta ni anima las figuras del pie (38 figurillas). */
+.footer-crowd-strip { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+
+/* T-061: pausa visible de la franja (WCAG 2.2.2), mismo trazo que la del pie (T-055). */
+.pz-header-pause {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 50%;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  translate: 0 -50%;
+  border: 1px solid var(--color-border-strong, #14141359);
+  border-radius: 999px;
+  background: var(--color-canvas-elevated, #fbfaf7);
+  color: var(--color-ink, #141413);
+  cursor: pointer;
+}
+@media (hover: hover) { .pz-header-pause:hover { border-color: var(--color-ink, #141413); } }
+.pz-header-pause[aria-pressed='true'] { background: var(--color-ink, #141413); border-color: var(--color-ink, #141413); color: var(--color-canvas, #f7f6f2); }
+.pz-header-pause:focus-visible { outline: 2px solid #b52f21; outline-offset: 2px; }
+@media (min-width: 640px) { .pz-header-pause { inset-inline-start: 16px; } }
+@media (prefers-reduced-motion: reduce) { .pz-header-pause { display: none; } }

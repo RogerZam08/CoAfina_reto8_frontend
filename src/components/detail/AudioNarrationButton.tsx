@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Pause, Play, Square, Volume2 } from 'lucide-react';
-import { buildNarrationScript, type IndigenousNameEntry } from '../../../lib/citations';
+import { buildNarrationScript } from '../../../lib/narration';
 import type { ArtworkObject } from '../../../lib/schema';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface AudioNarrationButtonProps {
   artwork: ArtworkObject;
-  indigenousNames?: readonly IndigenousNameEntry[];
 }
 
 /**
- * 100% browser-local Web Speech API audio narration (zero cloud TTS calls or keys).
+ * 100 % local: Web Speech API del navegador, sin servicios de voz en la nube ni claves.
+ * T-033 · trabajo de Anghelo (f54e985 / daa612b), integrado en el Detalle sin cambiar su diseño.
  */
-export function AudioNarrationButton({
-  artwork,
-  indigenousNames = [],
-}: AudioNarrationButtonProps) {
+export function AudioNarrationButton({ artwork }: AudioNarrationButtonProps) {
   const { lang, tr } = useLanguage();
   const [speechState, setSpeechState] = useState<'idle' | 'speaking' | 'paused'>('idle');
   const [supported] = useState<boolean>(
@@ -54,7 +51,7 @@ export function AudioNarrationButton({
     }
 
     synth.cancel();
-    const script = buildNarrationScript(artwork, lang, indigenousNames);
+    const script = buildNarrationScript(artwork, lang);
     const utterance = new SpeechSynthesisUtterance(script);
     utterance.lang = lang === 'en' ? 'en-US' : 'es-MX';
     utterance.rate = 0.96;
@@ -74,7 +71,6 @@ export function AudioNarrationButton({
       <button
         type="button"
         data-testid="audio-narration-btn"
-        aria-pressed={speechState === 'speaking'}
         onClick={handleToggle}
         className="pressable inline-flex h-11 items-center gap-2 rounded-[8px] border border-white/25 bg-white/10 px-4 font-mono text-xs text-[#f7f6f2] hover:bg-white/20 cursor-pointer"
       >

@@ -1,0 +1,182 @@
+/* Héroe del Inicio (T-051). Mismo lenguaje que la portada (door.css): papel, Newsreader grande,
+   rótulos en mono, una sola acción en obsidiana. La pieza va en su lámina, sin degradado encima. */
+.home-hero {
+  --hh-ink: #141413;
+  --hh-ink-2: #55534d;
+  --hh-paper: #f7f6f2;
+  --hh-plate: #ebe8df;
+  --hh-ver: #b52f21;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  /* T-061: las cifras siguen al pie de la columna izquierda en D aunque en el DOM van tras la lámina. */
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: 'copy work' 'stats work';
+  column-gap: clamp(32px, 5vw, 88px);
+  align-items: stretch;
+  /* Cabecera (65 px) + franja del desfile (42 px): el héroe llena el resto de la primera pantalla. */
+  min-height: calc(100svh - 107px);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(32px, 6svh, 64px) clamp(20px, 5vw, 72px) clamp(28px, 5svh, 48px);
+  background: var(--hh-paper);
+  color: var(--hh-ink);
+}
+
+.home-hero__copy { grid-area: copy; display: flex; flex-direction: column; min-width: 0; }
+.home-hero__kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin: 0 0 clamp(16px, 3svh, 28px);
+  font: 500 0.75rem / 1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.home-hero__kicker::before { content: ''; width: 2.2em; height: 1.5px; background: var(--hh-ver); }
+.home-hero__title {
+  max-width: 11ch;
+  margin: 0 0 0 -0.04em;
+  /* T-055: rol «display» de la escala común (src/index.css). */
+  font: var(--type-title-weight) var(--type-display-size) / var(--type-display-leading) var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: var(--type-display-tracking);
+  text-wrap: balance;
+  outline: none;
+}
+.home-hero__sub {
+  max-width: 36ch;
+  margin: clamp(16px, 3svh, 28px) 0 0;
+  font: 400 clamp(16px, 1.3vw, 19px) / 1.5 var(--font-sans);
+  text-wrap: pretty;
+}
+.home-hero__cta {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 48px;
+  margin-top: clamp(20px, 4svh, 36px);
+  padding: 0 1.25em 0 1.5em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hh-ink);
+  color: var(--hh-paper);
+  font: 600 0.9375rem / 1 var(--font-sans);
+  text-box: trim-both cap alphabetic;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-magic);
+}
+.home-hero__cta svg { transition: transform 0.35s var(--ease-osmo); }
+@media (hover: hover) {
+  .home-hero__cta:hover { background: var(--hh-ver); }
+  .home-hero__cta:hover svg { transform: translateX(3px); }
+}
+.home-hero__cta:focus-visible,
+.home-hero__record:focus-visible,
+.home-hero__tab:focus-visible { outline: 2px solid var(--hh-ver); outline-offset: 3px; }
+
+/* Cifras: caja fija; mientras sincroniza se ve «—», nunca una cifra que luego cambia. */
+.home-hero__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 15rem));
+  gap: clamp(16px, 2.5vw, 40px);
+  grid-area: stats;
+  margin: 0;
+  padding-top: clamp(28px, 5svh, 48px);
+}
+.home-hero__stats > div { padding-top: 12px; border-top: 1px solid var(--hh-ink); }
+.home-hero__stats dt { font: 500 0.75rem / 1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hh-ink-2); }
+.home-hero__stats dd { margin: 6px 0 0; min-height: 4.6em; font: 400 0.875rem / 1.45 var(--font-sans); color: var(--hh-ink-2); text-wrap: pretty; }
+.home-hero__stats b {
+  display: block;
+  margin-bottom: 4px;
+  font: 400 clamp(34px, 3.2vw, 48px) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+  color: var(--hh-ink);
+}
+
+.home-hero__work { grid-area: work; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.home-hero__plate { display: flex; flex-direction: column; flex: 1; gap: 14px; margin: 0; min-height: 0; }
+.home-hero__frame {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  max-height: calc(100svh - 107px - 300px);
+  background: var(--hh-plate);
+  overflow: hidden;
+}
+.home-hero__frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: clamp(12px, 3%, 28px);
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero__frame img { animation: home-hero-in 420ms var(--ease-magic) both; }
+  @keyframes home-hero-in { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* Cartela: lugar y fecha en mono, título en Newsreader, museo en sans. */
+.home-hero__label { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--hh-ink); }
+.home-hero__label-place { font: 500 0.75rem / 1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hh-ink-2); }
+.home-hero__label-title { font: 400 clamp(20px, 1.6vw, 24px) / 1.2 var(--font-display); text-wrap: balance; }
+.home-hero__label-museum { font: 400 0.875rem / 1.45 var(--font-sans); color: var(--hh-ink-2); }
+.home-hero__record {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 32px;
+  margin-top: 2px;
+  font: 600 0.875rem / 1 var(--font-sans);
+  color: var(--hh-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) { .home-hero__record:hover { color: var(--hh-ver); } }
+
+/* Selector: pestañas de 40 px con número en mono a 12 px y cultura a 13 px. */
+.home-hero__tabs { display: flex; gap: 8px; }
+.home-hero__tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 40px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid #14141333;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hh-ink);
+  font: 500 0.8125rem / 1.2 var(--font-sans);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-magic), border-color 0.2s var(--ease-magic);
+}
+.home-hero__tab > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-hero__tab-num { font: 500 0.75rem / 1 var(--font-mono); color: var(--hh-ink-2); }
+@media (hover: hover) { .home-hero__tab:hover { border-color: var(--hh-ink); } }
+.home-hero__tab[aria-selected='true'] { background: var(--hh-ink); border-color: var(--hh-ink); color: var(--hh-paper); }
+.home-hero__tab[aria-selected='true'] .home-hero__tab-num { color: #f07465; }
+
+@media (max-width: 899px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'copy' 'work' 'stats';
+    /* Del botón a la lámina, 24 px de aire; las cifras cierran el héroe. */
+    row-gap: 24px;
+    min-height: 0;
+    padding: 28px 20px 40px;
+  }
+  .home-hero__title { max-width: 12ch; }
+  .home-hero__stats { padding-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-hero__stats dd { min-height: 2.9em; }
+  .home-hero__frame { flex: none; aspect-ratio: 4 / 3; min-height: 0; max-height: 56svh; }
+}

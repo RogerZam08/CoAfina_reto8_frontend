@@ -1,19 +1,26 @@
 {
-  "name": "Amatohtli — Archivo Precolombino Abierto",
+  "name": "Amatohtli — obras precolombinas en una sola exploración",
   "short_name": "Amatohtli",
-  "description": "Exploración multimuseo y offline-first de patrimonio precolombino en acceso abierto sin llaves propietarias.",
+  "description": "Explora obras precolombinas de varios museos con metadatos armonizados, rangos cronológicos honestos y enlaces permanentes de catálogo.",
+  "id": "/",
   "start_url": "/home",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "theme_color": "#141413",
-  "background_color": "#f5f2eb",
+  "background_color": "#F7F6F2",
   "lang": "es",
+  "dir": "ltr",
+  "categories": ["education", "culture"],
   "icons": [
-    {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Atlas de procedencias", "short_name": "Atlas", "url": "/map", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Colección", "short_name": "Colección", "url": "/collection", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Para los museos y datos abiertos", "short_name": "Museos", "url": "/museums", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

@@ -1,9 +1,22 @@
+import './timeline-route.css';
+import { TimelineRouteInk, useRouteClock, useEncounter } from './TimelineRouteInk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type Variants,
+  type MotionValue,
+} from 'motion/react';
+import { ArrowRight } from 'lucide-react';
 import { useCollection } from '../context/CollectionContext';
 import { ERAS, classifyEra } from '../../lib/dates';
+import { localizedEra, localizedTitle, translateEraSuffix } from '../../lib/i18n-data';
+import { ERA_EDITORIAL_COPY, bubbleText, timelineCopy } from '../../lib/copy-timeline';
+import { useLanguage } from '../context/LanguageContext';
 import { runViewTransition } from '../../lib/view-transition';
 import {
   applyScrollEraReading,
@@ -15,92 +28,219 @@ import { ArtworkImage } from '../components/ui/ArtworkImage';
 import { ArtworkCard } from '../components/ArtworkCard';
 import { QuickViewDrawer } from '../components/QuickViewDrawer';
 import { ScrollPaintedText } from '../components/motion/ScrollPaintedText';
-import { MUSEUM_META, type ArtworkObject, type EraBucketId, type MuseumId } from '../../lib/schema';
+import { EraLineGlyph } from '../components/CrowdFigureGlyph';
+import { Figurine, type FigurineKind } from '../components/procession/Figurine';
+import type { ArtworkObject, EraBucketId } from '../../lib/schema';
+import {
+  BOOM_EASE,
+  BOOM_TIMING,
+  BUBBLE_DRIFT_PX,
+  LINE_EASE,
+  PILL_EASE,
+  SCRUB_SPRING,
+  STROKE_EASE,
+  TRIGGER_TOP_70_MARGIN,
+} from '../../lib/timeline-boom';
 
-// 4 AA-verified chapter tones + editorial highlight + significance
-const ERA_EDITORIAL: Record<
-  EraBucketId,
-  { highlight: string; significance: string; chapterTone: string; dark?: boolean; yearLabel: string }
-> = {
-  'formativo-temprano': {
-    highlight:
-      'Las figurillas Valdivia (c. 2300–2000 a. C.) inauguran la tradición escultórica cerámica de la costa ecuatoriana.',
-    significance:
-      'Por qué importa: corregir la fecha errónea de Wikidata en Valdivia devuelve más de 4 000 años de contexto al inicio del archivo.',
-    chapterTone: 'bg-[#ede5db] text-[#141413]',
-    yearLabel: '2300 a. C.',
-  },
-  'preclasico-tardio': {
-    highlight:
-      'Vasijas polícromas Chupícuaro y estatuillas líticas Mezcala consolidan lenguajes regionales en el occidente mesoamericano.',
-    significance:
-      'Por qué importa: muestra la diversidad estilística anterior al esplendor clásico en formatos portátiles hoy dispersos en museos.',
-    chapterTone: 'bg-[#f7f6f2] text-[#141413]',
-    yearLabel: '700 a. C.',
-  },
-  'intermedio-temprano': {
-    highlight:
-      'La orfebrería Nasca en oro martillado evidencia un dominio temprano del metal en la costa sur andina.',
-    significance:
-      'Por qué importa: documenta tecnologías metalúrgicas prehispánicas con trazabilidad institucional y licencia abierta.',
-    chapterTone: 'bg-[#ede5db] text-[#141413]',
-    yearLabel: '200 a. C.',
-  },
-  clasico: {
-    highlight:
-      'Relieves mayas en piedra caliza, vasos Chocholá y orfebrería Sinú muestran cortes dinásticas y dominio técnico.',
-    significance:
-      'Por qué importa: aquí se concentra la mayor densidad epigráfica e iconográfica repartida hoy entre Cleveland y Zúrich.',
-    chapterTone: 'bg-[#171c24] text-[#f4f3ee]',
-    dark: true,
-    yearLabel: '795 d. C.',
-  },
-  'posclasico-tardio': {
-    highlight:
-      'Tejidos Chancay, vasos chimúes, arte ritual taíno y fajas incas conectan costas, sierras y Antillas hasta 1533.',
-    significance:
-      'Por qué importa: los textiles conservados en clima árido andino documentan técnicas y simbolismos casi ausentes en piedra.',
-    chapterTone: 'bg-[#f7f6f2] text-[#141413]',
-    yearLabel: '1533 d. C.',
-  },
-  'fecha-desconocida': {
-    highlight:
-      'Espacio honesto reservado para obras del catálogo ampliado que no cuentan con rango cronológico verificado.',
-    significance:
-      'Por qué importa: ninguna pieza sin fecha se fuerza dentro de un siglo inventado ni desaparece del índice.',
-    chapterTone: 'bg-[#141413] text-[#f7f6f2]',
-    dark: true,
-    yearLabel: 'Sin fecha',
-  },
+const ERA_TONE: Record<EraBucketId, { chapterTone: string; dark?: boolean }> = {
+  'formativo-temprano': { chapterTone: 'bg-[#ede5db] text-[#141413]' },
+  'preclasico-tardio': { chapterTone: 'bg-[#f7f6f2] text-[#141413]' },
+  'intermedio-temprano': { chapterTone: 'bg-[#ede5db] text-[#141413]' },
+  clasico: { chapterTone: 'bg-[#171c24] text-[#f4f3ee]', dark: true },
+  'posclasico-tardio': { chapterTone: 'bg-[#f7f6f2] text-[#141413]' },
+  'fecha-desconocida': { chapterTone: 'bg-[#141413] text-[#f7f6f2]', dark: true },
 };
 
+const OSMO_EASE = [0.625, 0.05, 0, 1] as const;
 const MAGIC_EASE = [0.33, 0, 0, 1] as const;
 
 /**
- * FIX 3 (v6): Timeline — Eliminate Jump-Back + Elevate Into the Showpiece
- *  1. Pure linear vertical scroll rail (`useTransform(scrollYProgress, [0, 1], [0.08, 1])` — zero spring overshoot).
- *  2. Programmatic jump lock (`jumpStateRef` + `scrollend` + 900ms fallback) so intermediate scroll
- *     frames NEVER pull the range thumb or active era backwards.
- *  3. Range scrubber shows live drag preview while sliding and commits `jumpToEra` on release
- *     (and directly on keyboard/programmatic change).
- *  4. Showpiece chapter choreography: title scale 0.96->1 + fade, hero artwork crossfade,
- *     60ms card stagger, 4 AA chapter tones, one ScrollPaintedText (--paint) paragraph per era,
- *     sticky left era badge, and subtle archival fragment accent.
+ * Personaje de cada época (T-055): figurilla del desfile cuando el capítulo nombra ese tipo real
+ * (Valdivia, Chupícuaro, la noble maya del panel de Cleveland, el cuchimilco Chancay). Nasca y
+ * «sin fecha» no tienen figurilla propia: conservan su dibujo de línea, sin inventar un personaje.
  */
+const ERA_FIGURINE: Partial<Record<EraBucketId, FigurineKind>> = {
+  'formativo-temprano': 'valdivia',
+  'preclasico-tardio': 'chupicuaro',
+  clasico: 'maya',
+  'posclasico-tardio': 'chancay',
+};
+
+/**
+ * Estación del recorrido: el dibujo de la época se sienta sobre su ancla real del zigzag
+ * (mismo x/y que calcula TimelineRouteInk) y aparece con el boom cuando la tinta llega.
+ * Sin caja ni sombra: el trazo entra y sale por detrás del disco del color del capítulo.
+ */
+function EraStation({ clock, index, id, reduced }: {
+  clock: MotionValue<number>; index: number; id: EraBucketId; reduced: boolean | null;
+}) {
+  // El primer capítulo ya está en pantalla al llegar (390×844): su estación entra completa, sin quedarse a medio boom.
+  const encounter = useEncounter(clock, index, ERAS.length, index === 0 ? -0.14 : 0);
+  const kind = ERA_FIGURINE[id];
+  return (
+    <motion.span
+      aria-hidden="true"
+      data-testid={`era-glyph-frame-${id}`}
+      data-figurine={kind ?? 'glyph'}
+      style={reduced ? undefined : encounter}
+      className="timeline-station"
+    >
+      {kind ? (
+        <Figurine kind={kind} adultHeight={kind === 'maya' ? 60 : 64} cycleS={1.25} className="is-still" />
+      ) : (
+        <EraLineGlyph eraId={id} size={56} />
+      )}
+    </motion.span>
+  );
+}
+
+/** Props de entrada: una sola vez en `top 70%`; con movimiento reducido, estado final sin animar. */
+function revealOnce(prefersReduced: boolean | null) {
+  return prefersReduced
+    ? ({ initial: false, animate: 'shown' } as const)
+    : ({
+        initial: 'hidden',
+        whileInView: 'shown',
+        viewport: { once: true, margin: TRIGGER_TOP_70_MARGIN },
+      } as const);
+}
+
+const GROUP: Variants = { hidden: {}, shown: {} };
+
+/** Etiqueta de capítulo: línea que sube dentro de su máscara (H1 de Two26). */
+const LABEL_LINE: Variants = {
+  hidden: { y: '115%', opacity: 0 },
+  shown: {
+    y: '0%',
+    opacity: 1,
+    transition: { duration: BOOM_TIMING.lineS, delay: BOOM_TIMING.lineStaggerS, ease: LINE_EASE },
+  },
+};
+
+/** Botón de capítulo: pastilla del héroe de Two26. */
+const PILL_POP: Variants = {
+  hidden: { scale: 0.4, y: 20, opacity: 0 },
+  shown: {
+    scale: 1,
+    y: 0,
+    opacity: 1,
+    transition: { duration: BOOM_TIMING.pillS, ease: PILL_EASE },
+  },
+};
+
+/** Chispa (el dibujito del globo): aparece con el boom y sus trazos se dibujan. */
+const SPARK_POP: Variants = {
+  hidden: { scale: 0, opacity: 0 },
+  shown: {
+    scale: 1,
+    opacity: 1,
+    transition: { duration: BOOM_TIMING.boomS, ease: BOOM_EASE },
+  },
+};
+const SPARK_RAY: Variants = {
+  hidden: { pathLength: 0, opacity: 0 },
+  shown: (i: number) => ({
+    pathLength: 1,
+    opacity: 1,
+    transition: {
+      pathLength: { duration: BOOM_TIMING.strokeS, delay: i * 0.04, ease: STROKE_EASE },
+      opacity: { duration: 0.12, delay: i * 0.04, ease: STROKE_EASE },
+    },
+  }),
+};
+
+// 8 trazos a mano alrededor de (22, 22): largos en los ejes, cortos en diagonal.
+const SPARK_RAYS = [0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => {
+  const rad = (deg * Math.PI) / 180;
+  const r0 = i % 2 === 0 ? 8 : 10;
+  const r1 = i % 2 === 0 ? 19 : 15.5;
+  const p = (r: number) =>
+    `${(22 + Math.cos(rad) * r).toFixed(1)} ${(22 + Math.sin(rad) * r).toFixed(1)}`;
+  return `M ${p(r0)} L ${p(r1)}`;
+});
+
+function WhyItMattersBubble({
+  clock, index, eraId,
+  text,
+  dark,
+  prefersReduced,
+}: {
+  clock: MotionValue<number>; index: number; eraId: string;
+  text: string;
+  dark?: boolean;
+  prefersReduced: boolean | null;
+}) {
+  const encounter = useEncounter(clock, index, ERAS.length, index === 0 ? -0.12 : 0.02);
+  const rotate = useTransform(encounter.scale, k => -5 * k);
+  const { lang } = useLanguage();
+  const copy = timelineCopy(lang);
+  const driftRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: driftRef,
+    offset: ['start end', 'end start'],
+  });
+  // Más movimiento al bajar: deriva ±20 px a lo largo del paso por la ventana, con el muelle ≈ scrub 1.2.
+  const driftRaw = useTransform(scrollYProgress, [0, 1], [BUBBLE_DRIFT_PX, -BUBBLE_DRIFT_PX]);
+  const drift = useSpring(driftRaw, SCRUB_SPRING);
+
+  return (
+    <div ref={driftRef} className="timeline-bubble relative max-w-[28rem]">
+      <motion.div
+        data-testid={`era-speech-bubble-wrap-${eraId}`}
+        style={{ y: prefersReduced ? 0 : drift }}
+        variants={GROUP}
+        {...revealOnce(prefersReduced)}
+        className="relative"
+      >
+        <motion.aside
+          data-testid={`era-speech-bubble-${eraId}`}
+          data-dark={dark ? 'true' : undefined}
+          aria-label={copy.bubbleAria}
+          style={prefersReduced ? { rotate: -5 } : { ...encounter, rotate }}
+          className="timeline-globe"
+        >
+          <p className="timeline-globe__label font-mono-label font-semibold">{copy.bubbleLabel}</p>
+          <p>
+            {text}
+          </p>
+        </motion.aside>
+        <motion.span
+          aria-hidden="true"
+          variants={SPARK_POP}
+          className="timeline-spark pointer-events-none absolute -right-6 -top-7 h-11 w-11 lg:-right-8"
+        >
+          <svg viewBox="0 0 44 44" width="44" height="44" fill="none" className="block overflow-visible">
+            {SPARK_RAYS.map((d, i) => (
+              <motion.path
+                key={d}
+                d={d}
+                custom={i}
+                variants={SPARK_RAY}
+                // Bermellón claro/oscuro de la Dirección A (#B52F21 / #F07465), como la etiqueta del capítulo
+                stroke={dark ? '#F07465' : '#B52F21'}
+                strokeWidth="2.6"
+                strokeLinecap="round"
+              />
+            ))}
+          </svg>
+        </motion.span>
+      </motion.div>
+    </div>
+  );
+}
+
 export function TimelinePage() {
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const copy = timelineCopy(lang);
+  const editorialCopy = ERA_EDITORIAL_COPY[lang];
   const prefersReduced = useReducedMotion();
   const { objects, loading } = useCollection();
   const [quickViewItem, setQuickViewItem] = useState<ArtworkObject | null>(null);
   const [activeEraIdx, setActiveEraIdx] = useState(0);
-  const [dragPreviewIdx, setDragPreviewIdx] = useState<number | null>(null);
-  const [eraDirection, setEraDirection] = useState<'forward' | 'back'>('forward');
-  const [museumFilter, setMuseumFilter] = useState<MuseumId | 'all'>('all');
-  const [cultureFilter, setCultureFilter] = useState<string>('all');
-  const [comparativeMode, setComparativeMode] = useState(true);
 
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const pointerDraggingRangeRef = useRef(false);
+  const chaptersRef = useRef<HTMLDivElement | null>(null);
+  const { visual, furthest } = useRouteClock(chaptersRef, prefersReduced);
   const jumpStateRef = useRef<TimelineJumpState>({
     activeIdx: 0,
     jumping: false,
@@ -108,63 +248,18 @@ export function TimelinePage() {
   });
   const jumpTimerRef = useRef<number | null>(null);
 
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  });
-
-  // Fix 3 (Decision Log #2): Strictly monotonic linear rail, zero useSpring overshoot
-  const lineScaleY = useTransform(scrollYProgress, [0, 1], [0.08, 1]);
-
-  const availableMuseums = useMemo(() => {
-    const counts = new Map<MuseumId, number>();
-    for (const o of objects) {
-      counts.set(o.museum.id, (counts.get(o.museum.id) ?? 0) + 1);
-    }
-    return Array.from(counts.entries()).map(([id, count]) => ({
-      id,
-      label: MUSEUM_META[id]?.shortName ?? id,
-      count,
-    }));
-  }, [objects]);
-
-  const availableCultures = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const o of objects) {
-      if (museumFilter !== 'all' && o.museum.id !== museumFilter) continue;
-      counts.set(o.culture, (counts.get(o.culture) ?? 0) + 1);
-    }
-    return Array.from(counts.entries())
-      .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
-      .slice(0, 10)
-      .map(([culture, count]) => ({ culture, count }));
-  }, [objects, museumFilter]);
-
-  const filteredObjects = useMemo(
-    () =>
-      objects.filter((o) => {
-        if (museumFilter !== 'all' && o.museum.id !== museumFilter) return false;
-        if (cultureFilter !== 'all' && o.culture !== cultureFilter) return false;
-        return true;
-      }),
-    [objects, museumFilter, cultureFilter]
-  );
-
   const grouped = useMemo(() => {
     const map = new Map<EraBucketId, ArtworkObject[]>();
     for (const b of ERAS) map.set(b.id, []);
-    for (const obj of filteredObjects) {
+    for (const obj of objects) {
       const bucket = classifyEra(obj);
       map.get(bucket)?.push(obj);
     }
-    for (const [eraId, list] of map.entries()) {
-      map.set(
-        eraId,
-        list.toSorted((a, b) => (a.date_start ?? 9999) - (b.date_start ?? 9999))
-      );
+    for (const list of map.values()) {
+      list.sort((a, b) => (a.date_start ?? 9999) - (b.date_start ?? 9999));
     }
     return map;
-  }, [filteredObjects]);
+  }, [objects]);
 
   const releaseJumpLock = useCallback(() => {
     if (jumpTimerRef.current !== null) {
@@ -192,9 +287,6 @@ export function TimelinePage() {
 
       const nextState = applyScrollEraReading(jumpStateRef.current, current);
       if (nextState.activeIdx !== jumpStateRef.current.activeIdx) {
-        setEraDirection(
-          nextState.activeIdx > jumpStateRef.current.activeIdx ? 'forward' : 'back'
-        );
         jumpStateRef.current = nextState;
         setActiveEraIdx(nextState.activeIdx);
       }
@@ -204,6 +296,7 @@ export function TimelinePage() {
       releaseJumpLock();
     };
 
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('scrollend', onScrollEnd, { passive: true });
     return () => {
@@ -218,10 +311,8 @@ export function TimelinePage() {
   const jumpToEra = useCallback(
     (nextIdx: number) => {
       const clamped = Math.max(0, Math.min(ERAS.length - 1, nextIdx));
-      setEraDirection(clamped >= jumpStateRef.current.activeIdx ? 'forward' : 'back');
       jumpStateRef.current = beginTimelineJump(ERAS.length, clamped);
       setActiveEraIdx(clamped);
-      setDragPreviewIdx(null);
 
       if (jumpTimerRef.current !== null) {
         window.clearTimeout(jumpTimerRef.current);
@@ -241,351 +332,109 @@ export function TimelinePage() {
     [prefersReduced, releaseJumpLock]
   );
 
-  const displayEraIdx = dragPreviewIdx ?? activeEraIdx;
-
   return (
-    <div ref={containerRef} className="relative bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      {/* Intro header + "Línea de tiempo viva" monotonic scrubber */}
-      <header className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 border-b border-[var(--color-border)] space-y-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl space-y-2">
-            <p className="font-mono-label text-[var(--color-muted)]">
-              [ LÍNEA DE TIEMPO VIVA EN CAPÍTULOS · c. 2300 A. C. → 1533 D. C. ]
-            </p>
-            <h1 className="font-display heading-hero font-medium leading-[0.96] tracking-[-0.04em] text-[var(--color-ink)]">
-              Cuatro mil años en capítulos
-            </h1>
-            <p className="text-sm text-[var(--color-muted)] sm:text-base">
-              Arrastra el selector cronológico o desplázate para recorrer cada época verificada, con su hallazgo central y por qué importa hoy.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => jumpToEra(activeEraIdx - 1)}
-              disabled={activeEraIdx <= 0}
-              aria-label="Época anterior"
-              className="pressable inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] text-[var(--color-ink)] disabled:opacity-35 cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <div className="flex items-center gap-2.5 rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] px-3.5 py-2 font-mono text-xs">
-              <span className="text-[var(--color-accent)] font-semibold tabular-nums">
-                0{displayEraIdx + 1} / 0{ERAS.length}
-              </span>
-              <span className="text-[var(--color-ink)]">{ERAS[displayEraIdx]?.label}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => jumpToEra(activeEraIdx + 1)}
-              disabled={activeEraIdx >= ERAS.length - 1}
-              aria-label="Época siguiente"
-              className="pressable inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--color-border-strong)] bg-[var(--color-canvas-elevated)] text-[var(--color-ink)] disabled:opacity-35 cursor-pointer"
-            >
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        {/* Interactive Scrubber with drag-preview + monotonic jump lock */}
-        <div
-          data-testid="timeline-scrubber"
-          className="card-surface p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-            <span className="text-[var(--color-muted)]">
-              [ SELECTOR CRONOLÓGICO · AVANCE LINEAL ]
-            </span>
-            <span className="text-[var(--color-accent)] font-medium">
-              {ERAS[displayEraIdx]?.rangeLabel} · {(grouped.get(ERAS[displayEraIdx].id) ?? []).length} obras
-            </span>
-          </div>
-          <input
-            type="range"
-            data-testid="timeline-range"
-            min={0}
-            max={ERAS.length - 1}
-            step={1}
-            value={displayEraIdx}
-            aria-label="Deslizar entre épocas de la línea de tiempo (2300 a. C. a 1533 d. C.)"
-            onPointerDown={() => {
-              pointerDraggingRangeRef.current = true;
-            }}
-            onChange={(e) => {
-              const idx = Number(e.target.value);
-              if (pointerDraggingRangeRef.current) {
-                setDragPreviewIdx(idx);
-              } else {
-                jumpToEra(idx);
-              }
-            }}
-            onPointerUp={(e) => {
-              pointerDraggingRangeRef.current = false;
-              const idx = Number((e.currentTarget as HTMLInputElement).value);
-              jumpToEra(idx);
-            }}
-            onPointerCancel={() => {
-              pointerDraggingRangeRef.current = false;
-              setDragPreviewIdx(null);
-            }}
-            className="h-2 w-full cursor-pointer accent-[#b52f21]"
-          />
-          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-            {ERAS.map((bucket, idx) => {
-              const active = idx === displayEraIdx;
-              return (
-                <button
-                  key={bucket.id}
-                  type="button"
-                  data-testid={`timeline-era-btn-${idx}`}
-                  onClick={() => jumpToEra(idx)}
-                  aria-current={active ? 'step' : undefined}
-                  className={`rounded-[6px] border px-2 py-1.5 text-left font-mono text-[10px] transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[var(--color-accent)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
-                      : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
-                  }`}
-                >
-                  <span className="block font-semibold">{ERA_EDITORIAL[bucket.id].yearLabel}</span>
-                  <span className="block truncate opacity-80">{bucket.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Museum, Culture & Mesoamerica-vs-Andes comparative controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar línea de tiempo por museo">
-              <button
-                type="button"
-                onClick={() => {
-                  setMuseumFilter('all');
-                  setCultureFilter('all');
-                }}
-                aria-pressed={museumFilter === 'all'}
-                className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] cursor-pointer ${
-                  museumFilter === 'all'
-                    ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                }`}
-              >
-                Todos ({objects.length})
-              </button>
-              {availableMuseums.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => {
-                    setMuseumFilter((cur) => (cur === m.id ? 'all' : m.id));
-                    setCultureFilter('all');
-                  }}
-                  aria-pressed={museumFilter === m.id}
-                  className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] cursor-pointer ${
-                    museumFilter === m.id
-                      ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
-                      : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                  }`}
-                >
-                  {m.label} ({m.count})
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setComparativeMode((v) => !v)}
-              aria-pressed={comparativeMode}
-              data-testid="timeline-comparative-toggle"
-              className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] cursor-pointer ${
-                comparativeMode
-                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold'
-                  : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-muted)]'
-              }`}
-            >
-              {comparativeMode ? '✓ Paralelo Mesoamérica · Andes activo' : 'Ver paralelo Mesoamérica · Andes'}
-            </button>
-          </div>
-
-          {availableCultures.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filtrar por cultura">
-              <button
-                type="button"
-                onClick={() => setCultureFilter('all')}
-                aria-pressed={cultureFilter === 'all'}
-                className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] cursor-pointer ${
-                  cultureFilter === 'all'
-                    ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
-                    : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                }`}
-              >
-                Todas las culturas
-              </button>
-              {availableCultures.map((c) => (
-                <button
-                  key={c.culture}
-                  type="button"
-                  onClick={() => setCultureFilter((cur) => (cur === c.culture ? 'all' : c.culture))}
-                  aria-pressed={cultureFilter === c.culture}
-                  className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] cursor-pointer ${
-                    cultureFilter === c.culture
-                      ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                      : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                  }`}
-                >
-                  {c.culture} ({c.count})
-                </button>
-              ))}
-            </div>
-          )}
+    <div className="relative bg-[var(--color-canvas)] text-[var(--color-ink)]">
+      {/* Intro header */}
+      <header className="timeline-head mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl space-y-3">
+          <p className="font-mono-label text-[var(--color-muted)]">
+            {copy.eyebrow}
+          </p>
+          <h1 className="type-display text-[var(--color-ink)]">
+            {copy.title}
+          </h1>
+          <p className="text-base text-[var(--color-muted)]">
+            {copy.intro}
+          </p>
         </div>
       </header>
 
-      {/* Pure Linear Vertical Scroll Rail (zero spring overshoot) */}
-      <aside
-        aria-label="Progreso cronológico interactivo"
-        data-testid="timeline-vertical-rail"
-        data-rail-mode="linear"
-        className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 xl:flex flex-col items-center gap-3 rounded-full border border-[var(--color-border)] bg-[var(--color-canvas-elevated)]/90 px-2 py-3 backdrop-blur-sm shadow-xs"
-      >
-        <div className="relative h-36 w-[3px] overflow-hidden rounded-full bg-[var(--color-border-strong)]">
-          <motion.div
-            data-testid="timeline-rail-bar"
-            style={{
-              scaleY: prefersReduced ? 1 : lineScaleY,
-              transformOrigin: 'top center',
-            }}
-            className="h-full w-full bg-[var(--color-accent)]"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          {ERAS.map((b, i) => (
+      <nav aria-label={copy.navAria} className="sticky top-16 z-30 bg-[var(--color-canvas-elevated)] shadow-xs">
+        <div className="mx-auto grid max-w-7xl grid-cols-3 px-4 py-1 sm:grid-cols-6 sm:px-6 lg:px-8">
+          {ERAS.map((era, idx) => (
             <button
-              key={b.id}
+              key={era.id}
               type="button"
-              onClick={() => jumpToEra(i)}
-              aria-label={`Ir a ${b.label}`}
-              title={`${b.label} (${b.rangeLabel})`}
-              className={`h-2.5 w-2.5 rounded-full transition-transform cursor-pointer ${
-                i === activeEraIdx
-                  ? 'scale-125 bg-[var(--color-accent)]'
-                  : 'bg-[var(--color-border-strong)] hover:bg-[var(--color-ink)]'
-              }`}
-            />
+              data-testid={`timeline-era-btn-${idx}`}
+              aria-label={era.id === 'fecha-desconocida' ? copy.undatedNavAria : localizedEra(era, lang).label}
+              aria-controls={`era-${era.id}`}
+              aria-current={idx === activeEraIdx ? 'location' : undefined}
+              onClick={() => jumpToEra(idx)}
+              className="min-h-11 cursor-pointer rounded px-1 text-sm text-[var(--color-ink)] hover:bg-[var(--color-canvas)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] aria-[current=location]:font-bold aria-[current=location]:text-[var(--color-accent)]"
+            >
+              {editorialCopy[era.id].navLabel}
+            </button>
           ))}
         </div>
-        <span className="font-mono text-[10px] tabular-nums text-[var(--color-muted)]">
-          0{activeEraIdx + 1}/0{ERAS.length}
-        </span>
-      </aside>
+      </nav>
 
-      {/* Showpiece Era Chapters */}
-      <div>
+      {/* El recorrido ilustrado comparte las anclas de los capítulos. */}
+      <div ref={chaptersRef} className="relative">
+        <TimelineRouteInk clock={visual} reduced={prefersReduced} />
         {ERAS.map((bucket, idx) => {
           const eraItems = grouped.get(bucket.id) ?? [];
-          const editorial = ERA_EDITORIAL[bucket.id];
-          const heroPiece = eraItems[0];
-          const supportingItems = eraItems.length > 1 ? eraItems.slice(1, 4) : [];
-          const enterX = eraDirection === 'forward' ? 24 : -24;
+          const editorial = { ...ERA_TONE[bucket.id], ...editorialCopy[bucket.id] };
+          const eraText = localizedEra(bucket, lang);
+          // V8-S2: Prefer featured canonical work as era hero (e.g. Maya limestone relief in Clásico)
+          const heroPiece = eraItems.find((item) => item.featured) ?? eraItems[0];
+          const supportingItems = heroPiece
+            ? eraItems.filter((item) => item.id !== heroPiece.id)
+            : [];
+          const heroTitle = heroPiece ? localizedTitle(heroPiece, lang) : null;
 
           return (
             <section
               key={bucket.id}
               id={`era-${bucket.id}`}
+              data-testid={`era-chapter-${bucket.id}`}
               aria-labelledby={`era-title-${bucket.id}`}
-              className={`relative overflow-x-clip scroll-mt-16 border-b border-black/10 py-16 sm:py-20 ${editorial.chapterTone}`}
+              data-ink={editorial.dark ? '#F07465' : '#B52F21'}
+              className={`timeline-chapter ${idx % 2 ? 'timeline-reverse' : ''} relative overflow-x-clip scroll-mt-40 sm:scroll-mt-32 border-b border-black/10 ${editorial.chapterTone}`}
             >
-              {/* Subtle drifting archival fragment accent */}
-              {!prefersReduced && (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 120 120"
-                  className="pointer-events-none absolute top-8 right-10 hidden h-20 w-20 opacity-15 lg:block"
-                >
-                  <polygon
-                    points="60,10 105,58 60,106 15,58"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    className="map-fragment-drift"
-                  />
-                </svg>
-              )}
-
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
-                <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-                  {/* Sticky left era header + title scale 0.96 -> 1 + ScrollPaintedText */}
+              <EraStation clock={furthest} index={idx} id={bucket.id} reduced={prefersReduced} />
+              <div className="timeline-spread space-y-10">
+                <div className="timeline-lead grid gap-y-8">
+                  {/* Entrada del capítulo (una vez, en top 70 %): dibujito boom → etiqueta que sube; h2 sin animar */}
                   <motion.div
-                    initial={prefersReduced ? false : { opacity: 0, scale: 0.96, x: enterX }}
-                    whileInView={{ opacity: 1, scale: 1, x: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: prefersReduced ? 0.15 : 0.5, ease: MAGIC_EASE }}
-                    className="lg:col-span-7 lg:sticky lg:top-24 space-y-4"
+                    data-testid={`era-boom-title-${bucket.id}`}
+                    variants={GROUP}
+                    {...revealOnce(prefersReduced)}
+                    className="timeline-title min-w-0 space-y-3"
                   >
-                    <p
-                      className={`font-mono-label ${
-                        editorial.dark ? 'text-[#f07465]' : 'text-[var(--color-accent)]'
-                      }`}
-                    >
-                      [ CAPÍTULO 0{idx + 1} · {bucket.rangeLabel} · {eraItems.length}{' '}
-                      {eraItems.length === 1 ? 'OBRA' : 'OBRAS'} ]
-                    </p>
-                    <h2
-                      id={`era-title-${bucket.id}`}
-                      className="font-display text-[clamp(2.4rem,5.5vw,4.6rem)] font-medium leading-[0.98] tracking-[-0.035em]"
-                    >
-                      {bucket.label}
-                    </h2>
-
-                    {/* One ScrollPaintedText (--paint) paragraph per era + Significance */}
-                    <div className="space-y-3 max-w-2xl pt-1">
-                      <ScrollPaintedText
-                        className="text-base font-medium leading-relaxed sm:text-lg"
-                        dark={editorial.dark}
-                      >
-                        {editorial.highlight}
-                      </ScrollPaintedText>
-                      <p
-                        className={`text-sm leading-relaxed ${
-                          editorial.dark ? 'text-[#b8b5ad]' : 'text-[#524b42]'
+                    <span className="block overflow-hidden pb-0.5">
+                      <motion.span
+                        variants={LABEL_LINE}
+                        className={`block font-mono-label ${
+                          editorial.dark ? 'text-[#f07465]' : 'text-[var(--color-accent)]'
                         }`}
                       >
-                        {editorial.significance}
-                      </p>
+                        {copy.chapterTag(idx + 1, eraText.rangeLabel, eraItems.length)}
+                      </motion.span>
+                    </span>
+                    <div>
+                      <h2
+                        id={`era-title-${bucket.id}`}
+                        className="type-section"
+                      >
+                        {eraText.label}
+                      </h2>
                     </div>
-
-                    {eraItems.length > 0 && (
-                      <div className="pt-2">
-                        <Link
-                          to={`/collection?era=${encodeURIComponent(bucket.id)}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            runViewTransition(
-                              () => navigate(`/collection?era=${encodeURIComponent(bucket.id)}`),
-                              'forward'
-                            );
-                          }}
-                          className={`pressable inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium ${
-                            editorial.dark
-                              ? 'bg-[#f7f6f2] text-[#141413] hover:bg-[#e3dfd4]'
-                              : 'bg-[#141413] text-[#f7f6f2] hover:bg-[#2d2c28]'
-                          }`}
-                        >
-                          <span>Filtrar en colección ({eraItems.length})</span>
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </Link>
-                      </div>
-                    )}
                   </motion.div>
 
-                  {/* Hero artwork crossfade */}
+                  {/* Pieza clave: pop de 300 ms --ease-osmo (sin cambios en T-017) */}
                   {heroPiece && (
                     <motion.div
-                      initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.55, delay: 0.08, ease: MAGIC_EASE }}
-                      className="lg:col-span-5"
+                      data-testid={`era-boom-hero-${bucket.id}`}
+                      initial={prefersReduced ? false : { opacity: 0, scale: 0.86, rotate: -2 }}
+                      animate={prefersReduced ? { opacity: 1, scale: 1, rotate: 0 } : undefined}
+                      whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
+                      viewport={{ once: true, amount: 0.18 }}
+                      transition={{
+                        duration: prefersReduced ? 0.15 : 0.3,
+                        delay: prefersReduced ? 0 : 0.06,
+                        ease: OSMO_EASE,
+                      }}
+                      className="timeline-piece min-w-0"
                     >
                       <Link
                         to={`/object/${encodeURIComponent(heroPiece.id)}`}
@@ -602,135 +451,110 @@ export function TimelinePage() {
                           src={heroPiece.image_thumb_400}
                           fullSrc={heroPiece.image_full}
                           fallbackSrc={heroPiece.image_fallback}
-                          alt={heroPiece.title_es}
+                          alt={heroTitle?.text ?? heroPiece.title_es}
                           dominantTone={heroPiece.dominant_tone}
                           variant="cover"
                           aspectClassName="aspect-[16/11]"
                           imgClassName="transition-transform duration-700 group-hover:scale-[1.03]"
                         />
-                        <div className="flex items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] bg-black/10">
-                          <span className="truncate">{heroPiece.title_es}</span>
-                          <span className="shrink-0 opacity-80">{heroPiece.date_label}</span>
+                        <div className="flex items-start justify-between gap-2 px-4 py-3 font-mono text-[11px] bg-black/10">
+                          <span className="line-clamp-2" lang={heroTitle?.spanishFallback ? 'es' : undefined}>{heroTitle?.text ?? heroPiece.title_es}</span>
+                          <span className="shrink-0 opacity-80">{translateEraSuffix(heroPiece.date_label, lang)}</span>
                         </div>
                       </Link>
                     </motion.div>
                   )}
+
+                  <div className="timeline-copy min-w-0 space-y-5">
+                    {/* ScrollPaintedText editorial highlight */}
+                    <div className="max-w-2xl">
+                      <ScrollPaintedText
+                        className="text-base font-medium leading-relaxed sm:text-lg"
+                        once
+                      >
+                        {editorial.highlight}
+                      </ScrollPaintedText>
+                    </div>
+
+                    {/* Globo «Por qué importa»: dibujito → globo inclinado (boom Two26) + deriva con el scroll */}
+                    <WhyItMattersBubble
+                      clock={furthest} index={idx} eraId={bucket.id}
+                      dark={editorial.dark}
+                      text={bubbleText(editorial.significance)}
+                      prefersReduced={prefersReduced}
+                    />
+
+                    {eraItems.length > 0 && (
+                      <motion.div
+                        variants={PILL_POP}
+                        {...revealOnce(prefersReduced)}
+                        style={{ transformOrigin: '0% 50%' }}
+                        className="w-fit pt-1"
+                      >
+                        <Link
+                          to={`/collection?era=${encodeURIComponent(bucket.id)}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            runViewTransition(
+                              () => navigate(`/collection?era=${encodeURIComponent(bucket.id)}`),
+                              'forward'
+                            );
+                          }}
+                          className={`pressable inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium ${
+                            editorial.dark
+                              ? 'bg-[#f7f6f2] text-[#141413] hover:bg-[#e3dfd4]'
+                              : 'bg-[#141413] text-[#f7f6f2] hover:bg-[#2d2c28]'
+                          }`}
+                        >
+                          <span>{copy.filterCollection(eraItems.length)}</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      </motion.div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Horizontal Comparative Horizon: Mesoamérica vs. Andes */}
-                {comparativeMode &&
-                  bucket.id !== 'fecha-desconocida' &&
-                  eraItems.length > 0 &&
-                  (() => {
-                    const meso = eraItems.filter((o) => o.region === 'Mesoamérica');
-                    const andes = eraItems.filter((o) => o.region === 'Andes');
-                    const caribe = eraItems.filter((o) => o.region === 'Caribe');
-                    if (meso.length === 0 && andes.length === 0) return null;
-                    return (
-                      <div
-                        data-testid={`timeline-comparative-${bucket.id}`}
-                        className="grid gap-3 rounded-[10px] border border-current/15 bg-black/[0.04] p-4 sm:grid-cols-2"
-                      >
-                        <div className="space-y-1.5">
-                          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] opacity-75">
-                            Mesoamérica en esta época ({meso.length})
-                          </p>
-                          {meso.length > 0 ? (
-                            <ul className="space-y-1 text-xs">
-                              {meso.slice(0, 3).map((item) => (
-                                <li key={item.id} className="truncate">
-                                  <Link
-                                    to={`/object/${encodeURIComponent(item.id)}`}
-                                    className="underline decoration-current/35 underline-offset-2 hover:decoration-current"
-                                  >
-                                    {item.culture} — {item.title_es}
-                                  </Link>{' '}
-                                  <span className="font-mono text-[10px] opacity-75">({item.date_label})</span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <p className="text-xs opacity-65">Sin obras mesoamericanas en este corte.</p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] opacity-75">
-                            Andes {caribe.length > 0 ? '& Caribe ' : ''}en paralelo ({andes.length + caribe.length})
-                          </p>
-                          {andes.length + caribe.length > 0 ? (
-                            <ul className="space-y-1 text-xs">
-                              {[...andes, ...caribe].slice(0, 3).map((item) => (
-                                <li key={item.id} className="truncate">
-                                  <Link
-                                    to={`/object/${encodeURIComponent(item.id)}`}
-                                    className="underline decoration-current/35 underline-offset-2 hover:decoration-current"
-                                  >
-                                    {item.culture} — {item.title_es}
-                                  </Link>{' '}
-                                  <span className="font-mono text-[10px] opacity-75">({item.date_label})</span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <p className="text-xs opacity-65">Sin obras andinas/caribeñas en este corte.</p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                {/* Supporting works with 60ms stagger (without duplicating heroPiece) */}
-                {loading && objects.length === 0 ? (
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 pt-2">
-                    {Array.from({ length: 3 }).map((_, skIdx) => (
-                      <div
-                        key={skIdx}
-                        className="h-[260px] rounded-[10px] border border-current/15 bg-current/5 animate-pulse"
-                      />
-                    ))}
-                  </div>
-                ) : supportingItems.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 pt-2">
-                    {supportingItems.map((item, cardIdx) => (
-                      <motion.div
-                        key={item.id}
-                        initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.15 }}
-                        transition={{
-                          duration: 0.42,
-                          delay: prefersReduced ? 0 : cardIdx * 0.06,
-                          ease: MAGIC_EASE,
-                        }}
-                      >
-                        <ArtworkCard
-                          artwork={item}
-                          onQuickView={(art) => setQuickViewItem(art)}
-                        />
-                      </motion.div>
-                    ))}
-                  </div>
-                ) : eraItems.length === 1 ? (
+                {/* Supporting works */}
+                {!loading && supportingItems.length > 0 ? (
+                  <details className="timeline-works rounded-xl border border-current/20 p-4">
+                    <summary className="cursor-pointer font-medium">{copy.moreWorks(supportingItems.length)}</summary>
+                    <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {supportingItems.slice(0, 6).map((item, cardIdx) => (
+                        <motion.div
+                          key={item.id}
+                          initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: 0.15 }}
+                          transition={{
+                            duration: 0.4,
+                            delay: prefersReduced ? 0 : cardIdx * 0.06,
+                            ease: MAGIC_EASE,
+                          }}
+                        >
+                          <ArtworkCard
+                            artwork={item}
+                            onQuickView={(art) => setQuickViewItem(art)}
+                          />
+                        </motion.div>
+                      ))}
+                    </div>
+                    {supportingItems.length > 6 ? (
+                      <Link to={`/collection?era=${encodeURIComponent(bucket.id)}`} className="mt-4 inline-block font-mono text-xs underline underline-offset-4">
+                        {copy.seeAllInCollection(eraItems.length)}
+                      </Link>
+                    ) : null}
+                  </details>
+                ) : !loading && eraItems.length === 1 ? (
                   <p
-                    className={`font-mono text-xs ${
+                    className={`timeline-note font-mono text-xs ${
                       editorial.dark ? 'text-[#b8b5ad]' : 'text-[#524b42]'
                     }`}
                   >
-                    Pieza representativa única de este horizonte ({objects.length} obras en el catálogo cargado)
+                    {copy.singleNote}
                   </p>
                 ) : (
-                  <div
-                    className={`rounded-[10px] border border-dashed p-6 text-sm ${
-                      editorial.dark
-                        ? 'border-white/25 text-[#b8b5ad]'
-                        : 'border-black/25 text-[#524b42]'
-                    }`}
-                  >
-                    {museumFilter !== 'all' || cultureFilter !== 'all'
-                      ? 'Ninguna obra del filtro actual coincide con esta época cronológica.'
-                      : bucket.id === 'fecha-desconocida'
-                        ? `En el conjunto verificado de ${objects.length} obras todas cuentan con rango cronológico documentado (incluyendo Valdivia c. 2300–2000 a. C.). Este capítulo permanece abierto para recibir con transparencia futuras obras sin datación del catálogo ampliado.`
-                        : 'No hay obras registradas en este período dentro de la selección actual.'}
+                  <div className="timeline-note rounded-[10px] border border-dashed border-white/25 p-6 text-sm text-[#b8b5ad]">
+                    {copy.emptyNote}
                   </div>
                 )}
               </div>

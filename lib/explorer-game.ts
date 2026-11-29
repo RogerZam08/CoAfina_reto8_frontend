@@ -1,4 +1,7 @@
 import type { ArtworkObject, MuseumId, RegionName } from './schema';
+import { translateRegionLabel, type AppLang } from './i18n';
+import { translatePlace } from './i18n-data';
+import { COPY_GAMES } from './copy-games';
 
 /**
  * Pure domain logic for Amatohtli v4's two Memorama replacements and custom galleries:
@@ -178,6 +181,11 @@ export function getChallengeRating(score: number): ExplorerRating {
   return 'EN CAMINO';
 }
 
+/** Texto visible de una valoración; el id interno (`ExplorerRating`) no cambia. */
+export function getChallengeRatingLabel(rating: ExplorerRating, lang: AppLang = 'es'): string {
+  return COPY_GAMES[lang].ratings[rating];
+}
+
 /* ==========================================================================
    DELTA QUIZ: "¿Cuál es tu perfil de explorador?"
    ========================================================================== */
@@ -207,94 +215,65 @@ export interface QuizQuestion {
   choices: [QuizChoice, QuizChoice, QuizChoice];
 }
 
-export const EXPLORER_QUIZ_QUESTIONS: readonly QuizQuestion[] = [
+interface QuizQuestionBase {
+  id: string;
+  choices: [
+    Pick<QuizChoice, 'id' | 'artworkId' | 'pointsTo'>,
+    Pick<QuizChoice, 'id' | 'artworkId' | 'pointsTo'>,
+    Pick<QuizChoice, 'id' | 'artworkId' | 'pointsTo'>,
+  ];
+}
+
+/** Estructura fija (ids, obras, perfil al que apunta cada opción): sin texto. */
+const QUIZ_BASE: readonly QuizQuestionBase[] = [
   {
     id: 'materia',
-    prompt: '1. Si entras primero a una vitrina sin cartela, ¿qué materia te detiene?',
     choices: [
-      {
-        id: 'piedra',
-        label: 'Piedra tallada y relieve',
-        caption: 'Inscripciones mayas y lítica ceremonial',
-        artworkId: 'cleveland-1962-32',
-        pointsTo: 'maya-piedra',
-      },
-      {
-        id: 'oro-textil',
-        label: 'Oro martillado y tejido',
-        caption: 'Hilos Chancay y metalurgia andina',
-        artworkId: 'rietberg-2025-1172',
-        pointsTo: 'oro-textil',
-      },
-      {
-        id: 'arcilla',
-        label: 'Barro antiguo modelado a mano',
-        caption: 'Figurillas Valdivia y Chupícuaro',
-        artworkId: 'rietberg-2025-614',
-        pointsTo: 'formativo-antiguo',
-      },
+      { id: 'piedra', artworkId: 'cleveland-1962-32', pointsTo: 'maya-piedra' },
+      { id: 'oro-textil', artworkId: 'rietberg-2025-1172', pointsTo: 'oro-textil' },
+      { id: 'arcilla', artworkId: 'rietberg-2025-614', pointsTo: 'formativo-antiguo' },
     ],
   },
   {
     id: 'paisaje',
-    prompt: '2. ¿Qué paisaje te gustaría recorrer siguiendo las huellas de una obra?',
     choices: [
-      {
-        id: 'selva-caliza',
-        label: 'Cuenca del Usumacinta y Yucatán',
-        caption: 'Ciudades clásicas de Mesoamérica',
-        artworkId: 'cleveland-1990-181',
-        pointsTo: 'maya-piedra',
-      },
-      {
-        id: 'costa-andes',
-        label: 'Costa desértica y valles andinos',
-        caption: 'De Colombia hasta el sur del Perú',
-        artworkId: 'cleveland-1954-588',
-        pointsTo: 'oro-textil',
-      },
-      {
-        id: 'costa-temprana',
-        label: 'Aldeas costeras de hace 4 000 años',
-        caption: 'Los orígenes cerámicos de América',
-        artworkId: 'rietberg-2025-497',
-        pointsTo: 'formativo-antiguo',
-      },
+      { id: 'selva-caliza', artworkId: 'cleveland-1990-181', pointsTo: 'maya-piedra' },
+      { id: 'costa-andes', artworkId: 'cleveland-1954-588', pointsTo: 'oro-textil' },
+      { id: 'costa-temprana', artworkId: 'rietberg-2025-497', pointsTo: 'formativo-antiguo' },
     ],
   },
   {
     id: 'pregunta',
-    prompt: '3. Al abrir el expediente de un museo, ¿qué dato miras primero?',
     choices: [
-      {
-        id: 'epigrafia',
-        label: 'Qué dice la escena o el glifo',
-        caption: 'Escritura, linajes y corte ceremonial',
-        artworkId: 'cleveland-1990-180',
-        pointsTo: 'maya-piedra',
-      },
-      {
-        id: 'tecnica',
-        label: 'Cómo fue tejida o fundida la pieza',
-        caption: 'Técnicas que sobrevivieron siglos',
-        artworkId: 'cleveland-1940-509',
-        pointsTo: 'oro-textil',
-      },
-      {
-        id: 'fecha',
-        label: 'Qué tan antigua es y qué fechas corrigió el archivo',
-        caption: 'Cronología verificada del Formativo',
-        artworkId: 'rietberg-2025-616',
-        pointsTo: 'formativo-antiguo',
-      },
+      { id: 'epigrafia', artworkId: 'cleveland-1990-180', pointsTo: 'maya-piedra' },
+      { id: 'tecnica', artworkId: 'cleveland-1940-509', pointsTo: 'oro-textil' },
+      { id: 'fecha', artworkId: 'rietberg-2025-616', pointsTo: 'formativo-antiguo' },
     ],
   },
 ];
 
+/** Preguntas del cuestionario en el idioma pedido. El resultado se decide por `pointsTo`, no por texto. */
+export function getExplorerQuizQuestions(lang: AppLang = 'es'): readonly QuizQuestion[] {
+  const texts = COPY_GAMES[lang].quiz.questions;
+  return QUIZ_BASE.map((q, qi) => ({
+    id: q.id,
+    prompt: texts[qi].prompt,
+    choices: q.choices.map((c, ci) => ({
+      ...c,
+      label: texts[qi].choices[ci].label,
+      caption: texts[qi].choices[ci].caption,
+    })) as QuizQuestion['choices'],
+  }));
+}
+
+export const EXPLORER_QUIZ_QUESTIONS: readonly QuizQuestion[] = getExplorerQuizQuestions('es');
+
 export function computeExplorerProfile(
   answers: readonly ExplorerProfileId[],
-  objects: readonly ArtworkObject[]
+  objects: readonly ArtworkObject[],
+  lang: AppLang = 'es'
 ): ExplorerProfileResult {
+  const profiles = COPY_GAMES[lang].quiz.profiles;
   const counts: Record<ExplorerProfileId, number> = {
     'maya-piedra': 0,
     'oro-textil': 0,
@@ -312,10 +291,9 @@ export function computeExplorerProfile(
     }).length;
     return {
       id: 'oro-textil',
-      routeTitle: 'Ruta del Oro y el Textil',
-      badge: 'Perfil: Mirada material',
-      reason:
-        'Te detienes en el oficio exacto: metalurgia Sinú y Nasca junto a los tejidos de Chancay e Inca que sobreviven en Zúrich y Cleveland.',
+      routeTitle: profiles['oro-textil'].routeTitle,
+      badge: profiles['oro-textil'].badge,
+      reason: profiles['oro-textil'].reason,
       collectionUrl: '/collection?material=Oro+y+metalurgia,Textil',
       matchCount,
     };
@@ -325,10 +303,9 @@ export function computeExplorerProfile(
     const matchCount = objects.filter((o) => o.date_start !== null && o.date_start < 0).length;
     return {
       id: 'formativo-antiguo',
-      routeTitle: 'Ruta del Formativo Antiguo',
-      badge: 'Perfil: Cronista del origen',
-      reason:
-        'Buscas las piezas más antiguas del archivo: figurillas Valdivia (c. 2300–2000 a. C.) y cerámica Chupícuaro anteriores a nuestra era.',
+      routeTitle: profiles['formativo-antiguo'].routeTitle,
+      badge: profiles['formativo-antiguo'].badge,
+      reason: profiles['formativo-antiguo'].reason,
       collectionUrl: '/collection?era=formativo-temprano',
       matchCount,
     };
@@ -337,10 +314,9 @@ export function computeExplorerProfile(
   const matchCount = objects.filter((o) => o.region === 'Mesoamérica').length;
   return {
     id: 'maya-piedra',
-    routeTitle: 'Ruta Maya y Mesoamérica',
-    badge: 'Perfil: Lector de relieves',
-    reason:
-      'Te atraen las narrativas talladas y pintadas: el panel calizo del Usumacinta, vasos Chocholá y cerámica polícroma de cortes mayas.',
+    routeTitle: profiles['maya-piedra'].routeTitle,
+    badge: profiles['maya-piedra'].badge,
+    reason: profiles['maya-piedra'].reason,
     collectionUrl: '/collection?region=Mesoam%C3%A9rica',
     matchCount,
   };
@@ -393,7 +369,7 @@ export function saveCustomGallery(gallery: CustomGallery): CustomGallery[] {
 
 export function encodeGalleryShareParam(gallery: Pick<CustomGallery, 'name' | 'objectIds'>): string {
   const safeName = gallery.name.trim().slice(0, 48).replace(/[|~]/g, '');
-  const safeIds = gallery.objectIds.slice(0, 30).join(',');
+  const safeIds = gallery.objectIds.slice(0, 19).join(',');
   return `${safeName}|${safeIds}`;
 }
 
@@ -409,3 +385,288 @@ export function decodeGalleryShareParam(
   if (!namePart?.trim() || ids.length === 0) return null;
   return { name: namePart.trim(), objectIds: ids };
 }
+
+/* ==========================================================================
+   V8 FIX 4: GEOGRAPHY DRAG-AND-DROP ON THE REAL AMERICAS MAP
+   ========================================================================== */
+
+export type GeoDropZoneId = `region:${RegionName}` | `museum:${MuseumId}`;
+
+export interface GeoDropZone {
+  id: GeoDropZoneId;
+  kind: 'region' | 'museum';
+  label: string;
+  subtitle: string;
+  region?: RegionName;
+  museumId?: MuseumId;
+  /** SVG 820x740 viewBox center coordinate */
+  x: number;
+  y: number;
+}
+
+export const GEO_DROP_ZONES: readonly GeoDropZone[] = [
+  {
+    id: 'region:Mesoamérica',
+    kind: 'region',
+    label: 'Mesoamérica',
+    subtitle: 'México y Guatemala',
+    region: 'Mesoamérica',
+    x: 204,
+    y: 162,
+  },
+  {
+    id: 'region:Caribe',
+    kind: 'region',
+    label: 'Caribe',
+    subtitle: 'Antillas Mayores',
+    region: 'Caribe',
+    x: 374,
+    y: 138,
+  },
+  {
+    id: 'region:Andes',
+    kind: 'region',
+    label: 'Andes',
+    subtitle: 'Colombia, Ecuador y Perú',
+    region: 'Andes',
+    x: 332,
+    y: 356,
+  },
+  {
+    id: 'region:Amazonía',
+    kind: 'region',
+    label: 'Amazonía',
+    subtitle: '0 obras',
+    region: 'Amazonía',
+    x: 512,
+    y: 432,
+  },
+  {
+    id: 'museum:cleveland',
+    kind: 'museum',
+    label: 'Cleveland Museum',
+    subtitle: 'Cleveland, EE. UU.',
+    museumId: 'cleveland',
+    x: 688,
+    y: 126,
+  },
+  {
+    id: 'museum:rietberg',
+    kind: 'museum',
+    label: 'Museum Rietberg',
+    subtitle: 'Zúrich, Suiza',
+    museumId: 'rietberg',
+    x: 694,
+    y: 282,
+  },
+] as const;
+
+/** Etiqueta y subtítulo de una zona en el idioma pedido (regiones por vocabulario controlado, museos tal cual). */
+export function getGeoDropZoneText(
+  zone: GeoDropZone,
+  lang: AppLang = 'es'
+): { label: string; subtitle: string } {
+  return {
+    label: zone.kind === 'region' ? translateRegionLabel(zone.label, lang) : zone.label,
+    subtitle: (COPY_GAMES[lang].geography.zoneSubtitles as Record<string, string>)[zone.id] ?? zone.subtitle,
+  };
+}
+
+export type GeoRoundStage = 'origin' | 'museum' | 'revealed';
+
+export interface GeographyDragState {
+  roundIdx: number;
+  totalRounds: number;
+  stage: GeoRoundStage;
+  score: number;
+  streak: number;
+  bestStreak: number;
+  perfectRounds: number;
+  exploradorBadgeUnlocked: boolean;
+  placedOrigin: RegionName | null;
+  placedMuseum: MuseumId | null;
+  /** Increments once when card pins to its origin so the two 64px museum targets pulse once (600ms --ease-osmo) */
+  museumPulseSeq: number;
+  /** Only populated for wrong-drop notes (e.g. Amazonía 0 obras) or the final first-person sentence */
+  lastFeedback: string | null;
+  lastError: boolean;
+  shakeSeq: number;
+  completed: boolean;
+}
+
+const EXPLORADOR_BADGE_KEY = 'amatohtli_explorer_badge_v8';
+const EXPLORADOR_BADGE_EVENT = 'amatohtli:explorer-badge-change';
+
+export function readExplorerBadge(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(EXPLORADOR_BADGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function saveExplorerBadge(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(EXPLORADOR_BADGE_KEY, 'true');
+    window.dispatchEvent(new CustomEvent(EXPLORADOR_BADGE_EVENT));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function createGeographyDragState(
+  totalRounds: number = CHALLENGE_RULES.totalRounds,
+  initialBadge = false
+): GeographyDragState {
+  return {
+    roundIdx: 0,
+    totalRounds,
+    stage: 'origin',
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    perfectRounds: 0,
+    exploradorBadgeUnlocked: initialBadge,
+    placedOrigin: null,
+    placedMuseum: null,
+    museumPulseSeq: 0,
+    lastFeedback: null,
+    lastError: false,
+    shakeSeq: 0,
+    completed: false,
+  };
+}
+
+/**
+ * Verified first-person reveal sentence built strictly from data/objects.json fields.
+ */
+export function buildGeographyRevealSentence(obj: ArtworkObject, lang: AppLang = 'es'): string {
+  return COPY_GAMES[lang].geography.reveal(
+    translatePlace(obj.place_of_origin, lang),
+    obj.museum.name,
+    obj.inventory_number
+  );
+}
+
+export interface GeographyDropResult {
+  correct: boolean;
+  nextState: GeographyDragState;
+  pointsAwarded: number;
+}
+
+/**
+ * Fix 4 (v9): One-journey Geography drag evaluation:
+ *  - Stage `'origin'`: card starts in tray -> drag to origin region -> +100, card PINS to origin
+ *    on the map ("✓ Origen"), museum targets pulse once (600ms --ease-osmo), NO duplicate text box.
+ *  - Stage `'museum'`: drag the SAME pinned card FROM the origin -> to its museum -> +100,
+ *    arc completes, first-person sentence appears, streak increments (3-streak unlocks Explorador).
+ */
+export function evaluateGeographyDrop(
+  state: GeographyDragState,
+  target: ArtworkObject,
+  zoneId: GeoDropZoneId,
+  lang: AppLang = 'es'
+): GeographyDropResult {
+  const geo = COPY_GAMES[lang].geography;
+  const zone = GEO_DROP_ZONES.find((z) => z.id === zoneId);
+  if (!zone || state.stage === 'revealed' || state.completed) {
+    return { correct: false, nextState: state, pointsAwarded: 0 };
+  }
+
+  if (state.stage === 'origin') {
+    if (zone.kind === 'region' && zone.region === target.region) {
+      return {
+        correct: true,
+        pointsAwarded: 100,
+        nextState: {
+          ...state,
+          stage: 'museum',
+          score: state.score + 100,
+          placedOrigin: target.region,
+          museumPulseSeq: state.museumPulseSeq + 1,
+          lastFeedback: null,
+          lastError: false,
+        },
+      };
+    }
+
+    const reason =
+      zone.region === 'Amazonía'
+        ? geo.noAmazonia
+        : zone.kind === 'museum'
+          ? geo.originFirst
+          : geo.wrongRegion(getGeoDropZoneText(zone, lang).label);
+
+    return {
+      correct: false,
+      pointsAwarded: 0,
+      nextState: {
+        ...state,
+        streak: 0,
+        lastFeedback: reason,
+        lastError: true,
+        shakeSeq: state.shakeSeq + 1,
+      },
+    };
+  }
+
+  // Stage === 'museum' (dragging the pinned card FROM its origin to its museum)
+  if (zone.kind === 'museum' && zone.museumId === target.museum.id) {
+    const nextStreak = state.streak + 1;
+    const nextBest = Math.max(state.bestStreak, nextStreak);
+    const unlocked = state.exploradorBadgeUnlocked || nextStreak >= 3;
+    return {
+      correct: true,
+      pointsAwarded: 100,
+      nextState: {
+        ...state,
+        stage: 'revealed',
+        score: state.score + 100,
+        streak: nextStreak,
+        bestStreak: nextBest,
+        perfectRounds: state.perfectRounds + 1,
+        exploradorBadgeUnlocked: unlocked,
+        placedMuseum: target.museum.id,
+        lastFeedback: buildGeographyRevealSentence(target, lang),
+        lastError: false,
+      },
+    };
+  }
+
+  const museumReason =
+    zone.kind === 'region' ? geo.originPinned : geo.wrongMuseum(zone.label);
+
+  return {
+    correct: false,
+    pointsAwarded: 0,
+    nextState: {
+      ...state,
+      streak: 0,
+      lastFeedback: museumReason,
+      lastError: true,
+      shakeSeq: state.shakeSeq + 1,
+    },
+  };
+}
+
+export function advanceGeographyRound(state: GeographyDragState): GeographyDragState {
+  if (state.roundIdx + 1 >= state.totalRounds) {
+    return {
+      ...state,
+      completed: true,
+    };
+  }
+  return {
+    ...state,
+    roundIdx: state.roundIdx + 1,
+    stage: 'origin',
+    placedOrigin: null,
+    placedMuseum: null,
+    lastFeedback: null,
+    lastError: false,
+  };
+}
+
+
