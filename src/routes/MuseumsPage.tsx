@@ -15,8 +15,10 @@ import {
 import { useCollection } from '../context/CollectionContext';
 import { CollectionValidator } from '../components/museums/CollectionValidator';
 import { OpenDataSourcesSection } from '../components/museums/OpenDataSourcesSection';
+import { MuseumMaturity } from '../components/museums/MuseumMaturity';
+import { OpenDataExport } from '../components/museums/OpenDataExport';
 import { runViewTransition } from '../../lib/view-transition';
-import { PassingBarTitle, ScrollPaintedText } from '../components/motion/ScrollPaintedText';
+import { PassingBarTitle } from '../components/motion/ScrollPaintedText';
 import { cn } from '../../lib/utils';
 
 import type { ArtworkObject } from '../../lib/schema';
@@ -94,7 +96,7 @@ export function MuseumsPage() {
   const t = siteCopy(lang).museums;
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
-  const { objects, curatedObjects } = useCollection();
+  const { objects } = useCollection();
 
   const museums = useMemo(() => extractFacets(objects).museums, [objects]);
 
@@ -142,39 +144,53 @@ export function MuseumsPage() {
   }, [objects, t]);
 
   const fields = useMemo(() => comparisonFields(lang, t.comparator), [lang, t.comparator]);
-  const sampleStats: SampleStats | null = curatedObjects ? {
-    total: curatedObjects.length,
-    qid: curatedObjects.filter(work => work.wikidata_qid).length,
-    amazonia: curatedObjects.filter(work => work.region === 'Amazonía').length,
-    cc0: curatedObjects.filter(work => work.license === 'CC0').length,
+  const catalogStats: SampleStats | null = objects.length > 0 ? {
+    total: objects.length,
+    qid: objects.filter(work => work.wikidata_qid).length,
+    amazonia: objects.filter(work => work.region === 'Amazonía').length,
+    cc0: objects.filter(work => work.license === 'CC0').length,
+    dated: objects.filter(work => work.date_start !== null).length,
+    regions: objects.filter(work => work.region && work.region !== 'Región por definir').length,
+    originals: objects.filter(work => work.title_original?.trim()).length,
+    museums: museums.length,
   } : null;
+
+  const navItems = [
+    { id: 'preparacion-datos', label: t.navReadiness },
+    { id: 'recomendaciones-museos', label: t.navRecommendations },
+    { id: 'equivalencias-metadatos', label: t.navEquivalences },
+    { id: 'herramientas', label: t.navValidator },
+    { id: 'portal-datos-abiertos', label: t.navOpenData },
+  ];
 
   return (
     <div className="bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      {/* Editorial intro + live scorecard */}
-      <div className="mx-auto max-w-6xl space-y-7 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-12 lg:px-8">
-        <header className="grid gap-8 border-b border-[var(--color-border)] pb-8 lg:grid-cols-12 lg:items-start">
+      <div className="mx-auto max-w-6xl space-y-14 px-4 py-8 sm:space-y-16 sm:px-6 sm:py-12 lg:px-8">
+        {/* 1 · Por qué publicar abierto + 2 · qué museos ya participan */}
+        <header className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="space-y-5 lg:col-span-7">
             <p className="font-mono-label text-[var(--color-muted)]">
               {t.eyebrow}
             </p>
             <PassingBarTitle
               as="h1"
-              className="type-section text-[var(--color-ink)]"
+              className="type-section text-balance text-[var(--color-ink)]"
             >
               {t.heroTitle}
             </PassingBarTitle>
-            <p className="max-w-prose text-base leading-relaxed text-[var(--color-ink-secondary)]">
+            <p className="max-w-[60ch] text-lg leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
               {t.heroDek}
             </p>
-            <nav aria-label={t.onThisPage} className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
-              {[
-                { id: 'recomendaciones-museos', label: t.navRecommendations },
-                { id: 'equivalencias-metadatos', label: t.navEquivalences },
-                ...(selections.length > 0 ? [{ id: 'comparador-de-museos', label: t.navComparator }] : []),
-                { id: 'portal-datos-abiertos', label: t.navOpenData },
-                { id: 'aportar-museos', label: t.navValidator },
-              ].map(({ id, label }) => (
+            <Link
+              data-testid="museums-guided-btn"
+              to="/home?visita=guiada"
+              className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
+            >
+              <span>{t.guidedBtn}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <nav aria-label={t.onThisPage} className="flex flex-wrap gap-x-5 gap-y-0 border-t border-[var(--color-border)] pt-3 text-sm font-medium">
+              {navItems.map(({ id, label }) => (
                 <a
                   key={id}
                   href={`#${id}`}
@@ -192,11 +208,11 @@ export function MuseumsPage() {
             className="card-surface space-y-4 p-5 lg:col-span-5"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
-              <h2 id="connected-heading" className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-ink)]">
+              <h2 id="connected-heading" className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-ink)]">
                 <Database className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
                 <span>{t.connected.title}</span>
               </h2>
-              <span className="rounded-[5px] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--color-ink)]">
+              <span className="rounded-[5px] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--color-ink)]">
                 {t.connected.works(objects.length)}
               </span>
             </div>
@@ -209,15 +225,15 @@ export function MuseumsPage() {
                     className="flex min-h-11 items-center justify-between gap-3 rounded-[7px] border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5 hover:border-[var(--color-ink)]"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
+                      <Building2 className="h-4 w-4 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-[var(--color-ink)]">{m.name}</span>
-                        <span className="block font-mono text-[10px] text-[var(--color-muted)]">
+                        <span className="block truncate text-base font-medium text-[var(--color-ink)]">{m.name}</span>
+                        <span className="block text-xs text-[var(--color-muted)]">
                           {translateCountry(MUSEUMS[m.id].country, lang)}
                         </span>
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--color-accent)]">
+                    <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-[var(--color-accent)]">
                       {m.count} →
                     </span>
                   </Link>
@@ -227,22 +243,28 @@ export function MuseumsPage() {
           </aside>
         </header>
 
-        <section aria-labelledby="scorecard-heading" className="space-y-4">
-          <div className="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3">
-            <div>
-              <p className="font-mono-label text-[var(--color-muted)]">
-                {t.auditEyebrow}
-              </p>
-              <h2 id="scorecard-heading" className="mt-1 font-display text-3xl font-medium">
-                {t.auditTitle(objects.length)}
-              </h2>
-            </div>
+        {/* 3 · Qué tan listos están: el total del catálogo y luego cada museo */}
+        <section
+          id="preparacion-datos"
+          tabIndex={-1}
+          aria-labelledby="scorecard-heading"
+          className="scroll-mt-20 space-y-8"
+        >
+          <div className="max-w-3xl space-y-2">
+            <p className="font-mono-label text-[var(--color-muted)]">
+              {t.auditEyebrow}
+            </p>
+            <h2 id="scorecard-heading" className="font-display text-3xl font-medium text-balance sm:text-4xl">
+              {t.auditTitle(objects.length)}
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">{t.auditLead}</p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {scorecard.map((item) => (
-              <div key={item.label} className="card-surface p-5 space-y-3">
-                <div className="flex items-baseline justify-between">
+              <div key={item.label} className="card-surface flex flex-col gap-3 p-4 sm:p-5">
+                <p className="min-h-[3.75rem] text-sm font-medium leading-snug text-[var(--color-ink)]">{item.label}</p>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="font-display text-4xl font-medium tabular-nums">
                     {item.pct}%
                   </span>
@@ -250,55 +272,46 @@ export function MuseumsPage() {
                     {item.count}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface)]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface)]" aria-hidden="true">
                   <div
                     className="h-full bg-[var(--color-ink)]"
                     style={{ width: `${item.pct}%` }}
                   />
                 </div>
-                <p className="text-xs text-[var(--color-ink-secondary)]">{item.label}</p>
               </div>
             ))}
           </div>
-        </section>
 
-        <div className="max-w-4xl space-y-5">
-          <ScrollPaintedText className="font-display text-2xl leading-[1.45] sm:text-3xl">
-            {t.lead}
-          </ScrollPaintedText>
-          <div className="pt-1">
-            <Link
-              data-testid="museums-guided-btn"
-              to="/home?visita=guiada"
-              className="btn-journey-accent inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-sm font-medium cursor-pointer"
-            >
-              <span>{t.guidedBtn}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
+          <MuseumMaturity />
+        </section>
       </div>
 
-      {/* 9 Recommendations in 3 AA Chapters + Proof Chips (Fix 11) */}
+      {/* 4 · Qué hacer: nueve recomendaciones en tres bloques */}
       <section
         id="recomendaciones-museos"
         tabIndex={-1}
         aria-labelledby="recommendations-heading"
         data-testid="museums-faq-accordion"
-        className="scroll-mt-20"
+        className="scroll-mt-20 border-t border-[var(--color-border)]"
       >
-        <h2 id="recommendations-heading" className="sr-only">
-          {t.recommendationsHeading}
-        </h2>
+        <div className="mx-auto max-w-6xl space-y-3 px-4 pb-10 pt-14 sm:px-6 lg:px-8">
+          <p className="font-mono-label text-[var(--color-muted)]">{t.recommendationsEyebrow}</p>
+          <h2 id="recommendations-heading" className="font-display text-3xl font-medium text-balance sm:text-4xl">
+            {t.recommendationsHeading}
+          </h2>
+          <p className="max-w-[62ch] text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
+            {t.lead}
+          </p>
+        </div>
         {RECOMMENDATION_CHAPTERS.map((chapter) => {
           const chapterCopy = t.recs[chapter.id];
           return (
           <div
             key={chapter.id}
-            className={`border-y border-black/10 py-14 sm:py-16 ${chapter.bgClass}`}
+            className={`border-y border-black/10 py-12 sm:py-14 ${chapter.bgClass}`}
           >
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <p
                   className={`font-mono-label ${
                     chapter.dark ? 'text-[#f07465]' : 'text-[var(--color-accent)]'
@@ -306,7 +319,7 @@ export function MuseumsPage() {
                 >
                   [ {chapterCopy.tag} ]
                 </p>
-                <h3 className="font-display text-3xl font-medium leading-[1.06] sm:text-4xl">
+                <h3 className="max-w-3xl font-display text-2xl font-medium leading-[1.1] text-balance sm:text-4xl">
                   {chapterCopy.title}
                 </h3>
               </div>
@@ -321,31 +334,31 @@ export function MuseumsPage() {
                   const isOpen = openRecId === rec.id;
                   const panelId = `panel-${rec.id}`;
                   return (
-                    <div key={rec.id} className="py-1">
+                    <div key={rec.id}>
                       <button
                         type="button"
                         data-testid={`faq-trigger-${rec.id}`}
                         aria-expanded={isOpen}
                         aria-controls={panelId}
                         onClick={() => setOpenRecId((cur) => (cur === rec.id ? null : rec.id))}
-                        className="flex w-full items-center justify-between gap-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-[#b52f21] cursor-pointer"
+                        className="flex min-h-14 w-full items-center justify-between gap-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b52f21] cursor-pointer"
                       >
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
-                          <span className="font-display text-xl font-medium leading-snug sm:text-2xl">
+                        <span className="min-w-0 space-y-2">
+                          <span className="block font-display text-xl font-medium leading-snug text-pretty sm:text-2xl">
                             {rec.q}
                           </span>
                           <span
                             data-testid={`faq-proof-${rec.id}`}
                             className={cn(
-                              'inline-flex items-center rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap',
+                              'inline-flex items-center rounded-[5px] border px-2 py-0.5 font-mono text-xs font-medium',
                               chapter.dark
                                 ? 'border-[#f07465]/40 bg-[#f07465]/12 text-[#f7f6f2]'
                                 : 'border-black/15 bg-black/[0.05] text-[#3f3d39]'
                             )}
                           >
-                            {typeof rec.proof === 'string' ? rec.proof : sampleStats ? rec.proof(sampleStats) : t.loadingSample}
+                            {typeof rec.proof === 'string' ? rec.proof : catalogStats ? rec.proof(catalogStats) : t.loadingSample}
                           </span>
-                        </div>
+                        </span>
                         <ChevronDown
                           aria-hidden="true"
                           className={cn(
@@ -360,6 +373,7 @@ export function MuseumsPage() {
                           <motion.div
                             id={panelId}
                             role="region"
+                            aria-label={rec.q}
                             initial={prefersReduced ? false : { opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: 'auto' }}
                             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -370,7 +384,7 @@ export function MuseumsPage() {
                             className="overflow-hidden"
                           >
                             <p
-                              className={`pb-5 text-sm leading-relaxed w-3/4 lg:w-1/2 ${
+                              className={`max-w-[62ch] pb-5 text-base leading-relaxed text-pretty ${
                                 chapter.dark ? 'text-[#d4d1c9]' : 'text-[#3f3d39]'
                               }`}
                             >
@@ -389,27 +403,49 @@ export function MuseumsPage() {
         })}
       </section>
 
-      {/* FIX 10b (NEW SECTION): "COMPARADOR DE MUSEOS" + Schema Equivalence Table + Taller */}
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-14">
+      <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+        {/* 4 · Qué hacer (cont.): tabla de equivalencias y un ejemplo con piezas reales */}
+        <section
+          id="equivalencias-metadatos"
+          tabIndex={-1}
+          aria-labelledby="equivalence-heading"
+          className="scroll-mt-20 space-y-5"
+        >
+          <div className="max-w-3xl space-y-2">
+            <p className="font-mono-label text-[var(--color-muted)]">
+              {t.equivalences.eyebrow}
+            </p>
+            <h2 id="equivalence-heading" className="font-display text-3xl font-medium text-balance sm:text-4xl">
+              {t.equivalences.title}
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">{t.equivalences.lead}</p>
+          </div>
+
+          <FieldComparison headingId="equivalence-heading" regionLabel={t.equivalences.regionLabel} fieldLabel={t.equivalences.fieldLabel}
+            columns={[...MUSEUM_IDS.map(id => MUSEUMS[id].name), t.equivalences.metColumn, t.equivalences.ruleColumn]}
+            rows={t.equivalences.rows.map(row => ({
+              field: row.amatohtli,
+              values: [...MUSEUM_IDS.map(id => row[id] ?? t.equivalences.undocumented), row.met, row.rule],
+            }))} />
+        </section>
+
         {selections.length > 0 && (
           <section
             id="comparador-de-museos"
             tabIndex={-1}
             data-testid="museum-comparator"
             aria-labelledby="comparator-heading"
-            className="scroll-mt-20 card-surface p-6 sm:p-8 space-y-6"
+            className="scroll-mt-20 card-surface p-5 sm:p-8 space-y-6"
           >
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
-              <div className="space-y-1">
-                <p className="inline-flex items-center gap-1.5 font-mono-label text-[var(--color-accent)]">
-                  <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t.comparator.eyebrow}</span>
-                </p>
-                <h2 id="comparator-heading" className="font-display text-3xl font-medium">
-                  {t.comparator.title}
-                </h2>
-              </div>
-              <p className="max-w-md text-xs leading-relaxed text-[var(--color-muted)]">
+            <div className="max-w-3xl space-y-2 border-b border-[var(--color-border)] pb-5">
+              <p className="inline-flex items-center gap-1.5 font-mono-label text-[var(--color-accent)]">
+                <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.comparator.eyebrow}</span>
+              </p>
+              <h2 id="comparator-heading" className="font-display text-3xl font-medium text-balance">
+                {t.comparator.title}
+              </h2>
+              <p className="text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
                 {t.comparator.hint}
               </p>
             </div>
@@ -436,10 +472,10 @@ export function MuseumsPage() {
             <FieldComparison headingId="comparator-heading" regionLabel={t.comparator.regionLabel} fieldLabel={t.comparator.fieldLabel}
               columns={selections.map(group => group.name)}
               rows={fields.map(({ field, read }) => ({ field, values: selections.map(({ piece }) => read(piece)) }))} />
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <div className="flex flex-wrap gap-x-6">
               {selections.map(({ id, name, piece }) => (
                 <Link key={id} to={`/object/${encodeURIComponent(piece.id)}`}
-                  className="text-sm text-[var(--color-accent)] underline underline-offset-4">
+                  className="inline-flex min-h-11 items-center text-sm text-[var(--color-accent)] underline underline-offset-4">
                   {t.comparator.openRecord(name, localizedTitle(piece, lang).text)}
                 </Link>
               ))}
@@ -447,48 +483,32 @@ export function MuseumsPage() {
           </section>
         )}
 
-        {/* Schema Equivalence Table */}
+        {/* 5 · Herramientas: validador y descargas */}
         <section
-          id="equivalencias-metadatos"
+          id="herramientas"
           tabIndex={-1}
-          aria-labelledby="equivalence-heading"
-          className="scroll-mt-20 space-y-4"
+          aria-labelledby="tools-heading"
+          className="scroll-mt-20 space-y-10 border-t border-[var(--color-border)] pt-14"
         >
-          <div>
-            <p className="font-mono-label text-[var(--color-muted)]">
-              {t.equivalences.eyebrow}
-            </p>
-            <h2 id="equivalence-heading" className="mt-1 font-display text-3xl font-medium">
-              {t.equivalences.title}
+          <div className="max-w-3xl space-y-2">
+            <p className="font-mono-label text-[var(--color-muted)]">{t.tools.eyebrow}</p>
+            <h2 id="tools-heading" className="font-display text-3xl font-medium text-balance sm:text-4xl">
+              {t.tools.title}
             </h2>
+            <p className="text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">{t.tools.lead}</p>
           </div>
 
-          <FieldComparison headingId="equivalence-heading" regionLabel={t.equivalences.regionLabel} fieldLabel={t.equivalences.fieldLabel}
-            columns={[...MUSEUM_IDS.map(id => MUSEUMS[id].name), t.equivalences.metColumn, t.equivalences.ruleColumn]}
-            rows={t.equivalences.rows.map(row => ({
-              field: row.amatohtli,
-              values: [...MUSEUM_IDS.map(id => row[id] ?? t.equivalences.undocumented), row.met, row.rule],
-            }))} />
+          <div id="aportar-museos" aria-labelledby="validator-heading" role="group" className="scroll-mt-20 space-y-4">
+            <p className="max-w-3xl text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
+              {t.contribute.body}
+            </p>
+            <CollectionValidator />
+          </div>
+
+          <OpenDataExport />
         </section>
 
         <OpenDataSourcesSection />
-
-        <section
-          id="aportar-museos"
-          aria-labelledby="aportar-heading"
-          className="scroll-mt-20 border-t border-[var(--color-border)] pt-12 space-y-4"
-        >
-          <div className="max-w-3xl space-y-2">
-            <p className="font-mono-label text-[var(--color-muted)]">{t.contribute.eyebrow}</p>
-            <h2 id="aportar-heading" className="font-display text-3xl font-medium">
-              {t.contribute.title}
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
-              {t.contribute.body}
-            </p>
-          </div>
-          <CollectionValidator />
-        </section>
 
         {/* Taller */}
         <section
@@ -496,17 +516,15 @@ export function MuseumsPage() {
           data-testid="museums-taller"
           className="border-t border-[var(--color-border)] pt-12 space-y-5"
         >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1">
-              <p className="inline-flex items-center gap-1.5 font-mono-label text-[var(--color-muted)]">
-                <FlaskConical className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
-                <span>{t.workshop.eyebrow}</span>
-              </p>
-              <h2 id="taller-heading" className="font-display text-3xl font-medium">
-                {t.workshop.title}
-              </h2>
-            </div>
-            <p className="max-w-md text-xs leading-relaxed text-[var(--color-muted)]">
+          <div className="max-w-3xl space-y-2">
+            <p className="inline-flex items-center gap-1.5 font-mono-label text-[var(--color-muted)]">
+              <FlaskConical className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
+              <span>{t.workshop.eyebrow}</span>
+            </p>
+            <h2 id="taller-heading" className="font-display text-3xl font-medium text-balance">
+              {t.workshop.title}
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
               {t.workshop.hint}
             </p>
           </div>
@@ -517,16 +535,16 @@ export function MuseumsPage() {
               return (
               <div
                 key={exp.id}
-                className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)]/55 p-5 flex flex-col justify-between gap-4"
+                className="flex flex-col justify-between gap-4 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)]/55 p-5"
               >
                 <div className="space-y-1.5">
-                  <p className="font-mono text-[10px] tracking-[0.12em] text-[var(--color-accent)]">
+                  <p className="font-mono text-xs tracking-[0.12em] text-[var(--color-accent)]">
                     {t.workshop.experiment(idx + 1)}
                   </p>
                   <h3 className="font-display text-xl font-medium text-[var(--color-ink)]">
                     {exp.name}
                   </h3>
-                  <p className="text-xs leading-relaxed text-[var(--color-ink-secondary)]">
+                  <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
                     {exp.tests}
                   </p>
                 </div>
@@ -536,7 +554,7 @@ export function MuseumsPage() {
                     e.preventDefault();
                     runViewTransition(() => navigate(exp.to), 'forward');
                   }}
-                  className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-ink)] hover:text-[var(--color-accent)] hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1.5 font-mono text-sm text-[var(--color-ink)] hover:text-[var(--color-accent)] hover:underline"
                 >
                   <span>{exp.cta}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -547,11 +565,11 @@ export function MuseumsPage() {
           </div>
         </section>
 
-        {/* Closing invitation (Decision Log #1: 'forward' intent so /map starts cleanly at top) */}
+        {/* Invitación final (intención 'forward' para que /map empiece arriba) */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] bg-[#141413] p-6 sm:p-8 text-[#f7f6f2]">
           <div className="space-y-1 max-w-xl">
             <p className="font-mono-label text-[#f07465]">{t.closing.eyebrow}</p>
-            <p className="font-display text-2xl font-medium">
+            <p className="font-display text-2xl font-medium text-balance">
               {t.closing.title}
             </p>
           </div>

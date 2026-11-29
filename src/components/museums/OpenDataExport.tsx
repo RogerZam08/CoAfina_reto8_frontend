@@ -55,10 +55,10 @@ export function OpenDataExport() {
       className="card-surface space-y-4 p-5 sm:p-6"
     >
       <div className="max-w-3xl space-y-1.5">
-        <h3 id="open-data-export-heading" className="font-display text-xl font-medium text-[var(--color-ink)]">
+        <h3 id="open-data-export-heading" className="font-display text-2xl font-medium text-[var(--color-ink)]">
           {t.title}
         </h3>
-        <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+        <p className="text-base leading-relaxed text-[var(--color-ink-secondary)] text-pretty">
           {ready ? t.lead(objects.length, stats.museums) : loading ? t.loading : t.empty}
         </p>
       </div>
@@ -78,7 +78,7 @@ export function OpenDataExport() {
               >
                 <span className="min-w-0">
                   <span className="block font-mono text-sm font-semibold">{copy.label}</span>
-                  <span className="block text-xs text-[var(--color-ink-secondary)] group-hover:text-inherit group-disabled:text-[var(--color-ink-secondary)]">
+                  <span className="block text-sm text-[var(--color-ink-secondary)] group-hover:text-inherit group-disabled:text-[var(--color-ink-secondary)]">
                     {copy.hint}
                   </span>
                 </span>
@@ -93,7 +93,7 @@ export function OpenDataExport() {
         {status}
       </p>
 
-      <ul className="space-y-1 text-xs leading-relaxed text-[var(--color-muted)]">
+      <ul className="space-y-1 text-sm leading-relaxed text-[var(--color-muted)]">
         <li>{t.licenseNote}</li>
         <li>{t.missingNote}</li>
         {ready && <li>{t.coordsNote(stats.withCoords, objects.length)}</li>}

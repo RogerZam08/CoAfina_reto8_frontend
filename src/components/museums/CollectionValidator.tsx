@@ -70,7 +70,7 @@ export function CollectionValidator() {
           <h3 id="validator-heading" className="font-display text-2xl font-medium text-[var(--color-ink)]">
             {tr.validator.title}
           </h3>
-          <p className="text-xs leading-relaxed text-[var(--color-muted)]">
+          <p className="text-sm leading-relaxed text-[var(--color-muted)]">
             {tr.validator.subtitle}
           </p>
         </div>

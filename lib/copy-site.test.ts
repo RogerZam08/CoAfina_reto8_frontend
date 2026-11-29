@@ -25,7 +25,7 @@ test('T-053 site: es y en tienen las mismas claves', () => {
 });
 
 test('T-053 site: ningún valor EN está vacío y las funciones devuelven texto', () => {
-  const sample: SampleStats = { total: 13, qid: 9, amazonia: 0, cc0: 6 };
+  const sample: SampleStats = { total: 13, qid: 9, amazonia: 0, cc0: 6, dated: 11, regions: 12, originals: 13, museums: 4 };
   for (const v of leaves(SITE_COPY.en)) {
     if (typeof v === 'string') assert.ok(v.trim().length > 0);
     if (typeof v === 'function') {
@@ -39,8 +39,8 @@ test('T-053 site: las pruebas con cifras llevan los números en ES y EN', () => 
   const es = SITE_COPY.es.museums.recs['rec-04'].proof;
   const en = SITE_COPY.en.museums.recs['rec-04'].proof;
   assert.equal(typeof es, 'function');
-  assert.equal((es as (s: SampleStats) => string)({ total: 13, qid: 9, amazonia: 0, cc0: 6 }), '9 de 13 fichas curadas con QID');
-  assert.equal((en as (s: SampleStats) => string)({ total: 13, qid: 9, amazonia: 0, cc0: 6 }), '9 of 13 curated records with QID');
+  assert.equal((es as (s: SampleStats) => string)({ total: 13, qid: 9, amazonia: 0, cc0: 6, dated: 11, regions: 12, originals: 13, museums: 4 }), '9 de 13 obras con Wikidata');
+  assert.equal((en as (s: SampleStats) => string)({ total: 13, qid: 9, amazonia: 0, cc0: 6, dated: 11, regions: 12, originals: 13, museums: 4 }), '9 of 13 works with Wikidata');
 });
 
 test('T-053 site: el EN no deja signos de español en la interfaz de la portada', () => {
