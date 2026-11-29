@@ -3,6 +3,7 @@
 process.env.NODE_ENV = 'test';
 delete process.env.DB_HOST;
 
+process.env.CONTRIBUTIONS_WRITE = 'on'; // estas pruebas cubren el envío de aportes (cerrado por defecto en público)
 const assert = require('node:assert/strict');
 const test = require('node:test');
 

@@ -391,6 +391,14 @@ exports.listContributions = async (req, res) => {
 };
 
 exports.createContribution = async (req, res) => {
+  // Con la web publicada en internet (túnel), los aportes se cierran por defecto:
+  // nada escrito desde fuera llega a la base sin revisión. CONTRIBUTIONS_WRITE=on los reabre.
+  if (String(process.env.CONTRIBUTIONS_WRITE || 'off').toLowerCase() !== 'on') {
+    return res.status(403).json({
+      error: 'Contributions Closed',
+      message: 'Los aportes están en revisión durante la demostración pública. Gracias por tu interés: vuelve pronto.',
+    });
+  }
   const artworkId = String(req.params.id || '').trim();
   const { dbConnected, artworks } = await loadCatalogData();
   const exists = artworks.find((a) => a.id === artworkId);
